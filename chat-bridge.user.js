@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.9.0
+// @version      0.10.0
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -18,7 +18,7 @@
 // ==/UserScript==
 (function(){
 'use strict';
-const TTL=5*60*1000;
+const TTL=30*60*1000;
 const id=x=>typeof x==='string'&&/^\d{1,18}$/.test(x);
 function parsePayload(hash,now=Date.now()){
   if(typeof hash!=='string'||!hash.startsWith('#chatbridge=')||hash.length>10000)return null;
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.9.0'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.10.0'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -143,8 +143,9 @@ function individualRank(raw,p){
   if(!m||!t||t.length>160||scopeOf(t,p)==='wrong')return 0;
   const n=m[1],other=n==='1'?'2':'1',team=normalizeLabel(n==='1'?p.t1:p.t2),opponent=normalizeLabel(n==='1'?p.t2:p.t1);
   const individual=/^(?:индивидуальн(?:ый|ые|ого)\s+тотал(?:ы)?|инд\.?\s*тотал(?:ы)?|тотал(?:ы)?\s+(?:команд(?:ы)?|[12]\s*[- ]?\s*(?:й|ой|ая)?\s*команды)|ит\s*[12](?:\s|$|\())/.test(t);
-  const named=/^тотал(?:\s|\()/.test(t)&&(t.includes(team)||t.includes(opponent));
-  if(!individual&&!named)return 0;
+  const named=(/^(?:тотал|голы)(?:\s|\()/.test(t)||((t.startsWith(team)||t.startsWith(opponent))&&/\bтотал\b|тотал|голы/.test(t)))&&(t.includes(team)||t.includes(opponent));
+  if(/углов|карточ|удар|офсайд|фол|аут|сейв|точн|четн|нечетн|пенальти|сочетан|комбинир/.test(t))return 0;
+  if(!individual&&!named&&!/^тотал\s+голов\s+команд[ы]?\s*[12]/.test(t))return 0;
   const numbered=x=>new RegExp('(?:^ит\\s*'+x+'(?:\\s|$|\\()|(?:команды?\\s*'+x+'|'+x+'\\s*[- ]?\\s*(?:й|ой|ая)?\\s*команды)|^(?:индивидуальный|инд\\.?\\s*)\\s*тотал\\s*'+x+'(?:\\s|$|\\())').test(t);
   const yes=!!team&&t.includes(team),no=!!opponent&&t.includes(opponent);
   if((no&&!yes)||numbered(other)&&!numbered(n))return 0;
@@ -233,12 +234,16 @@ function headingScope(e,p){
   const t=normalizeLabel(smallText(e));
   // Infer full-match scope only for a standalone BTTS market on a confirmed
   // selected Match tab. Never infer it on Popular or for mixed-market headings.
-  if(!p.period&&bttsHeading(t)&&targetTabSelected(p))return 'exact';
+  if(!p.period&&targetTabSelected(p)&&(bttsHeading(t)||individualRank(t,p)===2&&!/углов|карточ|удар|офсайд|фол|аут|сейв|точн|четн|нечетн|пенальти|сочетан|комбинир/.test(t)))return 'exact';
   return scope;
 }
+function matchingHeadings(p){
+  const spec=marketSpec(p);if(!spec||!hasTeams())return [];
+  return smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&groupMatches(smallText(e),spec,p))).slice(0,20);
+}
 function locateSection(p){
-  const spec=marketSpec(p);if(!spec||!hasTeams())return null;
-  let groups=smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&groupMatches(smallText(e),spec,p)));
+  const spec=marketSpec(p);if(!spec)return null;
+  let groups=matchingHeadings(p);
   if(!groups.length)return null;
   const rank=e=>spec.group==='индивидуальный тотал'?individualRank(smallText(e),p):2;
   const best=Math.max(...groups.map(rank));groups=groups.filter(e=>rank(e)===best);
@@ -301,8 +306,8 @@ function exactCell(r,p){
   const node=candidates[0],odd=displayedPrice(node);
   return odd!==null&&Math.abs(odd-p.odd)<1e-8?node:null;
 }
-let overlay=null,outlineBox=null,cellBox=null,region=null,targetCell=null,tabButton=null,headingInfo=null,lastRegionKind='';
-function clearHighlight(){region=null;targetCell=null;if(overlay)overlay.hidden=true;if(cellBox)cellBox.hidden=true;}
+let overlay=null,outlineBox=null,cellBox=null,headingLayer=null,headingTargets=[],region=null,targetCell=null,tabButton=null,headingInfo=null,lastRegionKind='';
+function clearHighlight(){region=null;targetCell=null;if(outlineBox)outlineBox.hidden=true;if(cellBox)cellBox.hidden=true;if(overlay)overlay.hidden=!headingTargets.length;}
 function regionRect(nodes,w,h){
   const rs=nodes.filter(e=>e.isConnected&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   if(!rs.length)return null;
@@ -315,17 +320,22 @@ function makeOverlay(){
   overlay=document.createElement('div');overlay.setAttribute('data-chat-bridge-outline','1');
   overlay.style.cssText='all:initial;position:fixed;inset:0;pointer-events:none!important;z-index:2147483646!important';
   const sh=overlay.attachShadow({mode:'closed'}),style=document.createElement('style');
-  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.cell[hidden]{display:none!important}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
+  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell,.heading-mark{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.frame[hidden],.cell[hidden]{display:none!important}.heading-mark{border:3px solid #00a84a;border-radius:7px;box-shadow:0 0 0 1px #fff,0 0 8px #00a84a88}.heading-mark.uncertain{border-color:#e4a300;box-shadow:0 0 0 1px #fff,0 0 6px #b17a00}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
   outlineBox=document.createElement('div');outlineBox.className='frame';
   cellBox=document.createElement('div');cellBox.className='cell';cellBox.hidden=true;
-  sh.append(style,outlineBox,cellBox);
+  headingLayer=document.createElement('div');sh.append(style,outlineBox,headingLayer,cellBox);outlineBox.hidden=true;
   overlay.hidden=true;document.body.append(overlay);
 }
 function drawRegion(){
-  if(!region||!overlay)return;
-  if(!routeMatches(location.pathname,payload)||!region.heading.isConnected){clearHighlight();return;}
-  const rect=regionRect(region.nodes,window.innerWidth,window.innerHeight);
-  overlay.hidden=!rect;
+  if(!overlay)return;
+  if(!routeMatches(location.pathname,payload)){headingTargets=[];headingLayer.replaceChildren();clearHighlight();return;}
+  if(region&&!region.heading.isConnected)clearHighlight();
+  const rect=region?regionRect(region.nodes,window.innerWidth,window.innerHeight):null;
+  outlineBox.hidden=!rect;
+  headingLayer.replaceChildren();
+  let visibleHeads=0;
+  for(const item of headingTargets){const hr=regionRect([item.node],window.innerWidth,window.innerHeight);if(!hr)continue;const box=document.createElement('div');box.className='heading-mark'+(item.verified?'':' uncertain');Object.assign(box.style,{left:hr.left+'px',top:hr.top+'px',width:hr.width+'px',height:hr.height+'px'});headingLayer.append(box);visibleHeads++;}
+  overlay.hidden=!rect&&!visibleHeads;
   if(rect)Object.assign(outlineBox.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
   const valid=rect&&targetCell&&targetCell.isConnected&&available(targetCell)&&displayedPrice(targetCell)===payload.odd;
   const cr=valid?regionRect([targetCell],window.innerWidth,window.innerHeight):null;
@@ -340,16 +350,19 @@ function markRegion(r){
   if(!scrolled){scrolled=true;r.heading.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
 function stop(message){
-  clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',drawRegion,true);window.removeEventListener('resize',drawRegion);closed=true;if(status)status.textContent=message;
+  headingTargets=[];if(headingLayer)headingLayer.replaceChildren();clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',drawRegion,true);window.removeEventListener('resize',drawRegion);closed=true;if(status)status.textContent=message;
 }
 function scan(){
   if(closed||!payload)return;
   if(Date.now()-payload.at>TTL){stop('Подсказка устарела. Вернитесь в программу и откройте матч заново.');return;}
   if(!routeMatches(location.pathname,payload)){stop('Открыт другой матч. Подсветка отключена.');return;}
   const r=locateSection(payload);
+  headingTargets=matchingHeadings(payload).map(node=>({node,verified:!!(r?.verified&&r.heading===node)}));
+  if(headingTargets.length)makeOverlay();
   const headings=marketHeadingList();
   if(headingInfo)headingInfo.textContent=headings.length?'Видимые заголовки рынков: '+headings.join(' · '):'Видимые заголовки рынков пока не распознаны.';
   if(!r){
+    if(headingTargets.length){lastRegionKind='';clearHighlight();drawRegion();if(tabButton)tabButton.hidden=true;status.textContent='Выделены возможные заголовки рынка. Проверьте команду и период; точный исход пока не подтверждён.';return;}
     const tab=findMarketTab(payload);
     const selected=tab&&targetTabSelected(payload),recentTap=tappedTab===wantedTab(payload)&&Date.now()-tappedTabAt<60000;
     if(tabButton)tabButton.hidden=!tab||selected||recentTap;
@@ -386,12 +399,12 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.9';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.10';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.9 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.10 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
