@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.8.0
+// @version      0.9.0
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.8.0'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.9.0'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -131,6 +131,7 @@ function marketSpec(p){
 }
 function scopeOf(text,p){
   const t=normalizeLabel(text),period=normalizeLabel(p.period);
+  if(/с учетом дополнительного|включая дополнительное|с учетом овертайма|дополнительное время|овертайм|серия пенальти|по пенальти/.test(t)&&!period)return 'wrong';
   const detected=/(?:[1-9]\s*[- ]?\s*(?:й|я|ый|ая)?\s*(?:тайм|период|четверть|сет)|дополнительное время|овертайм|серия пенальти)/.test(t);
   if(period)return t.includes(period)?'exact':detected||/основное время|весь матч/.test(t)?'wrong':'unknown';
   if(detected)return 'wrong';
@@ -151,6 +152,12 @@ function individualRank(raw,p){
   // A generic heading may contain both teams; never claim it identifies one.
   return individual?1:0;
 }
+// Standalone both-teams-to-score heading, not a combination with a total or result.
+function bttsHeading(raw){
+  const t=normalizeLabel(raw).replace(/\s*[?？]\s*/g,' ').trim();
+  const base=t.replace(/\s*\((?:основное время|весь матч|матч|[1-9]\s*[- ]?\s*(?:й|я|ый|ая)?\s*(?:тайм|период|четверть|сет))\)\s*$/,'').trim();
+  return /^(?:обе (?:команды )?забьют(?: (?:гол|голы))?|забьют ли обе команды(?: гол)?|голы обеих команд|обе команды забьют голы|обе команды забьют по голу)(?:\s+да\s*[/\-]\s*нет)?$/.test(base);
+}
 function groupMatches(text,spec,p){
   const t=normalizeLabel(text);
   if(!spec||!t||t.length>160||scopeOf(t,p)==='wrong')return false;
@@ -159,14 +166,14 @@ function groupMatches(text,spec,p){
   if(spec.group==='тотал')return /^тотал(?:\s|\(|$)/.test(t)&&!t.includes('команд')&&!t.includes(normalizeLabel(p.t1))&&!t.includes(normalizeLabel(p.t2))&&!/индивидуальн/.test(t);
   if(spec.group==='исход')return /^исход(?: матча)?(?:\s*\([^)]*\))?$/.test(t);
   if(spec.group==='двойной шанс')return /^(?:двойной шанс|исход матча)(?:\s*\((?:основное время|весь матч)\))?$/.test(t)||/^двойной шанс\s*\([^)]*\)$/.test(t)&&scopeOf(t,p)==='exact';
-  if(spec.group==='обе забьют')return /^(?:обе (?:команды )?забьют|обе забьют)(?:\s|\(|$)/.test(t);
+  if(spec.group==='обе забьют')return bttsHeading(t);
   if(spec.group==='фора')return /^фора(?:\s|\(|$)/.test(t);
   return false;
 }
 function cellTextMatches(raw,spec){
   const t=normalizeLabel(raw);
   if(!spec||!t||t.length>90||spec.group==='фора')return false;
-  if(spec.line===null){const side=spec.side.replace(/[xх]/g,'[xх]');return new RegExp('^'+side+'\\s+\\d{1,4}\\.\\d{1,4}$').test(t);}
+  if(spec.line===null){const side=spec.side.replace(/[xх]/g,'[xх]');return new RegExp('^'+side+'\\s+\\d{1,4}(?:\\.\\d{1,4})?$').test(t);}
   const m=t.match(/^(больше|меньше)\s+([+-]?\d+(?:\.\d+)?)\s+(\d{1,4}\.\d{1,4})$/)||t.match(/^([+-]?\d+(?:\.\d+)?)\s+(больше|меньше)\s+(\d{1,4}\.\d{1,4})$/);
   return !!m&&((m[1]===spec.side&&Number(m[2])===spec.line)||(m[2]===spec.side&&Number(m[1])===spec.line));
 }
@@ -177,6 +184,7 @@ function textsOf(e){
 }
 function anyMarketHeading(t){
   t=normalizeLabel(t);
+  if(bttsHeading(t))return true;
   return t.length<=160&&/^(?:исход(?: матча)?|двойной шанс|проход|тотал(?: команды)?|индивидуальн(?:ый|ые) тотал(?:ы)?|инд\.?\s*тотал(?:ы)?|ит\s*[12]|фора|обе (?:команды )?забьют|точный счет|результат|четный|нечетный)(?:\s|\(|$)/.test(t)&&!/\d+\.\d+$/.test(t);
 }
 function nodeTextMatch(e,spec){return textsOf(e).some(t=>cellTextMatches(t,spec));}
@@ -202,16 +210,42 @@ function sectionRegion(heading){
   return {heading,nodes:[heading],complete:false};
 }
 const HEADING_SELECTOR='h1,h2,h3,h4,[role="heading"],button,div,span';
+let tappedTab='',tappedTabAt=0;
+function tabIsSelected(node){
+  for(let e=node,i=0;e&&i<3;e=e.parentElement,i++){
+    if(i>0&&smallText(e)!==smallText(node))break;
+    if(e.getAttribute('aria-selected')==='true'||e.getAttribute('aria-current')==='page'||e.getAttribute('aria-current')==='true'||e.getAttribute('data-state')==='active'||e.getAttribute('data-active')==='true')return true;
+    const cls=String(e.getAttribute('class')||'');
+    if(/(?:^|[\s_-])(?:active|selected|current)(?:$|[\s_-])/i.test(cls)&&!/(?:inactive|unselected|not[-_]active)/i.test(cls))return true;
+  }
+  return false;
+}
+function targetTabSelected(p){
+  const tab=findMarketTab(p);if(!tab)return false;
+  if(tabIsSelected(tab))return true;
+  // A manual tap is only a navigation hint. It does not confirm the period
+  // of an otherwise ambiguous market; semantic selection is required for that.
+  return false;
+}
+function headingScope(e,p){
+  const scope=scopeOf(smallText(e),p);
+  if(scope!=='unknown')return scope;
+  const t=normalizeLabel(smallText(e));
+  // Infer full-match scope only for a standalone BTTS market on a confirmed
+  // selected Match tab. Never infer it on Popular or for mixed-market headings.
+  if(!p.period&&bttsHeading(t)&&targetTabSelected(p))return 'exact';
+  return scope;
+}
 function locateSection(p){
   const spec=marketSpec(p);if(!spec||!hasTeams())return null;
   let groups=smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&groupMatches(smallText(e),spec,p)));
   if(!groups.length)return null;
   const rank=e=>spec.group==='индивидуальный тотал'?individualRank(smallText(e),p):2;
   const best=Math.max(...groups.map(rank));groups=groups.filter(e=>rank(e)===best);
-  const exact=groups.filter(e=>scopeOf(smallText(e),p)==='exact');
+  const exact=groups.filter(e=>headingScope(e,p)==='exact');
   const chosen=exact.length===1?exact[0]:exact.length===0&&groups.length===1?groups[0]:null;
   if(!chosen)return null;
-  return {...sectionRegion(chosen),verified:best===2&&scopeOf(smallText(chosen),p)==='exact',generic:best===1};
+  return {...sectionRegion(chosen),verified:best===2&&headingScope(chosen,p)==='exact',generic:best===1};
 }
 function wantedTab(p){return normalizeLabel(p.period||'Матч');}
 function findMarketTab(p){
@@ -232,6 +266,19 @@ function findMarketTab(p){
     }
   }
   const unique=[...new Set(hits)];return unique.length===1?unique[0]:null;
+}
+function recordTabTap(e){
+  if(!e.isTrusted||!payload)return;
+  const labels=['Матч','1-й тайм','2-й тайм','Популярное'];
+  for(const name of labels){
+    const tab=findMarketTab({...payload,period:name==='Матч'?'':name});
+    if(tab&&tab.contains(e.target)){
+      tappedTab=wantedTab({...payload,period:name==='Матч'?'':name});tappedTabAt=Date.now();scrolled=false;
+      setTimeout(scan,350);setTimeout(scan,1100);return;
+    }
+  }
+  // Popular may not be a valid target for findMarketTab; clear any tap hint.
+  if(e.target?.closest&&smallText(e.target.closest('button,[role="tab"],a')||e.target)==='популярное'){tappedTab='';tappedTabAt=0;}
 }
 function marketHeadingList(){
   const nodes=smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&anyMarketHeading(smallText(e))));
@@ -293,7 +340,7 @@ function markRegion(r){
   if(!scrolled){scrolled=true;r.heading.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
 function stop(message){
-  clearHighlight();observer?.disconnect();clearInterval(timer);window.removeEventListener('scroll',drawRegion,true);window.removeEventListener('resize',drawRegion);closed=true;if(status)status.textContent=message;
+  clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',drawRegion,true);window.removeEventListener('resize',drawRegion);closed=true;if(status)status.textContent=message;
 }
 function scan(){
   if(closed||!payload)return;
@@ -304,8 +351,12 @@ function scan(){
   if(headingInfo)headingInfo.textContent=headings.length?'Видимые заголовки рынков: '+headings.join(' · '):'Видимые заголовки рынков пока не распознаны.';
   if(!r){
     const tab=findMarketTab(payload);
-    if(tabButton)tabButton.hidden=!tab;
-    if(tab){
+    const selected=tab&&targetTabSelected(payload),recentTap=tappedTab===wantedTab(payload)&&Date.now()-tappedTabAt<60000;
+    if(tabButton)tabButton.hidden=!tab||selected||recentTap;
+    if(tab&&(selected||recentTap)){
+      lastRegionKind='';clearHighlight();
+      status.textContent='Вкладка «'+(payload.period||'Матч')+'» '+(selected?'уже открыта.':'была нажата. ')+' Прокрутите список рынков ниже. Поиск продолжается автоматически; если рынок закрыт, раскройте его. Не выделяю другой раздел вместо нужного.';
+    }else if(tab){
       if(lastRegionKind!=='nav')scrolled=false;
       lastRegionKind='nav';markRegion({heading:tab,nodes:[tab],verified:false,nav:true});
       status.textContent='Нужный рынок пока не виден. Жёлтой рамкой выделена вкладка «'+(payload.period||'Матч')+'». Откройте её; поиск продолжится автоматически.';
@@ -335,12 +386,12 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.8';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.9';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.8 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.9 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
@@ -352,8 +403,9 @@ function mount(){
   tabButton.addEventListener('click',()=>{scrolled=false;scan();const tab=findMarketTab(payload);if(tab)tab.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});});
   content.append(tabButton);
   const retry=document.createElement('button');retry.type='button';retry.textContent='Найти';retry.addEventListener('click',()=>{scrolled=false;scan();});content.append(retry);shadow.append(section);document.body.append(panel);
+  document.addEventListener('click',recordTabTap,true);
   const schedule=()=>{if(scheduled||closed)return;scheduled=true;setTimeout(()=>{scheduled=false;scan();},250);};
-  observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-event-id','data-factor-id','data-factor','data-line','data-param','data-pt','disabled','aria-disabled','aria-selected','aria-expanded','class','hidden']});
+  observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-event-id','data-factor-id','data-factor','data-line','data-param','data-pt','disabled','aria-disabled','aria-selected','aria-current','data-state','data-active','aria-expanded','class','hidden']});
   window.addEventListener('scroll',drawRegion,{capture:true,passive:true});window.addEventListener('resize',drawRegion,{passive:true});timer=setInterval(scan,1500);scan();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
