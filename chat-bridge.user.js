@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.6.0
+// @version      0.7.0
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.6.0'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.7.0'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -237,8 +237,25 @@ function marketHeadingList(){
   const nodes=smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&anyMarketHeading(smallText(e))));
   return [...new Set(nodes.map(smallText))].slice(0,30);
 }
-let overlay=null,outlineBox=null,outlineLabel=null,region=null,tabButton=null,headingInfo=null,lastRegionKind='';
-function clearHighlight(){region=null;if(overlay)overlay.hidden=true;}
+// A matching price is a final guard, never a way to identify the outcome.
+function displayedPrice(e){
+  const values=textsOf(e).map(t=>normalizeLabel(t).match(/(?:^|\s)(\d{1,4}(?:\.\d{1,4})?)$/)?.[1]).filter(x=>x!=null).map(Number).filter(x=>Number.isFinite(x)&&x>1);
+  const unique=[...new Set(values)];return unique.length===1?unique[0]:null;
+}
+function exactCell(r,p){
+  if(!r?.verified||!r.complete||r.nav)return null;
+  const spec=marketSpec(p);if(!spec)return null;
+  const pool=[...new Set(r.nodes.flatMap(node=>[node,...node.querySelectorAll('button,[role="button"],[data-factor-id],[data-factor],div,span')]))].filter(e=>available(e)&&!e.contains(r.heading)&&!r.heading.contains(e));
+  const compatible=e=>{const d=identity(e);return (d.event===null||d.event===p.eid)&&(d.factor===null||p.factor===null||d.factor===p.factor)&&(d.line===null||p.line===null||sameLine(d.line,p.line));};
+  const ids=smallest(pool.filter(e=>compatible(e)&&exactIdentity(identity(e),p)));
+  // Never use the price to disambiguate multiple matching outcomes.
+  const candidates=ids.length?ids:smallest(pool.filter(e=>compatible(e)&&nodeTextMatch(e,spec)));
+  if(candidates.length!==1)return null;
+  const node=candidates[0],odd=displayedPrice(node);
+  return odd!==null&&Math.abs(odd-p.odd)<1e-8?node:null;
+}
+let overlay=null,outlineBox=null,cellBox=null,region=null,targetCell=null,tabButton=null,headingInfo=null,lastRegionKind='';
+function clearHighlight(){region=null;targetCell=null;if(overlay)overlay.hidden=true;if(cellBox)cellBox.hidden=true;}
 function regionRect(nodes,w,h){
   const rs=nodes.filter(e=>e.isConnected&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   if(!rs.length)return null;
@@ -251,8 +268,10 @@ function makeOverlay(){
   overlay=document.createElement('div');overlay.setAttribute('data-chat-bridge-outline','1');
   overlay.style.cssText='all:initial;position:fixed;inset:0;pointer-events:none!important;z-index:2147483646!important';
   const sh=overlay.attachShadow({mode:'closed'}),style=document.createElement('style');
-  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame{position:absolute;box-sizing:border-box;border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99;pointer-events:none!important}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.tag{position:absolute;right:5px;top:5px;max-width:85%;padding:5px 9px;border-radius:6px;background:#00682a;color:white;font:700 13px/1.3 system-ui,sans-serif;box-shadow:0 1px 5px #0005;overflow-wrap:anywhere;pointer-events:none!important}.uncertain .tag{background:#795200}';
-  outlineBox=document.createElement('div');outlineBox.className='frame';outlineLabel=document.createElement('div');outlineLabel.className='tag';outlineBox.append(outlineLabel);sh.append(style,outlineBox);
+  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.cell[hidden]{display:none!important}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
+  outlineBox=document.createElement('div');outlineBox.className='frame';
+  cellBox=document.createElement('div');cellBox.className='cell';cellBox.hidden=true;
+  sh.append(style,outlineBox,cellBox);
   overlay.hidden=true;document.body.append(overlay);
 }
 function drawRegion(){
@@ -261,11 +280,15 @@ function drawRegion(){
   const rect=regionRect(region.nodes,window.innerWidth,window.innerHeight);
   overlay.hidden=!rect;
   if(rect)Object.assign(outlineBox.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+  const valid=rect&&targetCell&&targetCell.isConnected&&available(targetCell)&&displayedPrice(targetCell)===payload.odd;
+  const cr=valid?regionRect([targetCell],window.innerWidth,window.innerHeight):null;
+  cellBox.hidden=!cr;
+  if(cr)Object.assign(cellBox.style,{left:cr.left+'px',top:cr.top+'px',width:cr.width+'px',height:cr.height+'px'});
 }
 function markRegion(r){
   makeOverlay();region=r;
   outlineBox.className='frame'+(r.verified?'':' uncertain');
-  outlineLabel.textContent=r.nav?'Откройте вкладку «'+(payload.period||'Матч')+'»':(r.verified?'Нужный раздел · ':r.generic?'Проверьте команду и период · ':'Проверьте период · ')+payload.market;
+  targetCell=exactCell(r,payload);
   drawRegion();
   if(!scrolled){scrolled=true;r.heading.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
@@ -295,7 +318,7 @@ function scan(){
   if(tabButton)tabButton.hidden=true;
   if(lastRegionKind!=='market')scrolled=false;
   lastRegionKind='market';markRegion(r);
-  status.textContent=(r.verified?'Найден раздел рынка. ':r.generic?'Найден общий раздел индивидуальных тоталов; проверьте команду и период. ':'Найден возможный раздел; проверьте игровой период. ')+(r.complete?'Рамкой выделен блок. ':'Выделен заголовок; раскройте раздел вручную. ')+'Сверьте '+payload.market+' и условия. Коэффициент не участвует в поиске.';
+  status.textContent=(r.verified?'Найден раздел рынка. ':r.generic?'Найден общий раздел индивидуальных тоталов; проверьте команду и период. ':'Найден возможный раздел; проверьте игровой период. ')+(r.complete?'Рамкой выделен блок. ':'Выделен заголовок; раскройте раздел вручную. ')+(targetCell?'Жёлтая пульсирующая рамка: совпали исход и коэффициент. ':'Точная ячейка не подтверждена или коэффициент изменился. Остаётся рамка раздела. ')+'Сверьте '+payload.market+' и условия.';
 }
 function mount(){
   if(!document.body||closed||panel)return;
@@ -305,10 +328,10 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button');
-  title.textContent='Chat Bridge 0.6';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});header.append(title,close);section.append(header);
+  title.textContent='Chat Bridge 0.7';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});header.append(title,close);section.append(header);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;section.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.6 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.7 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
