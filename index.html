@@ -379,6 +379,8 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 @media(prefers-reduced-motion:reduce){.report-card .report-status{animation:none!important}}
 .report-card .report-go{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
 .report-card .report-go .pick-link{background:#243e59;color:#d9ecff;border:1px solid #639dd5;border-radius:7px;padding:8px 10px;font-size:12px;font-weight:650}
+.hx>.history-fold{margin-top:12px;border-top:1px solid var(--border);padding-top:8px}.hx>.history-fold>summary{cursor:pointer;font-size:13px;font-weight:650;padding:8px 0;color:var(--text);touch-action:manipulation}
+.quick-pick .pick-link{background:#243e59;color:#d9ecff;border:1px solid #639dd5}
 </style>
 </head>
 <body>
@@ -562,7 +564,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <div class="d-title">🔗 Chat Bridge · помощник поиска исхода</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bridgeEnabled"> Передавать исход в Chat Bridge</label>
       <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки и резервное хранилище скрипта.</div>
-      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.3</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
+      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.4</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
       <div class="hint" style="text-align:left">Экспериментальная версия: точная структура сайта пока не проверена. Если рынок не найден, используйте подсказку и проверьте условия самостоятельно. При отключении остаётся прежнее открытие матча.</div>
     </div>
     <div class="stab" data-stab="move">
@@ -624,8 +626,8 @@ window.addEventListener('load', () => {
   initSettings();
   initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
-  document.addEventListener('chatbridge:ready',e=>{if(e.detail==='0.3.0')$('bridgeStatus').textContent='Chat Bridge 0.3 подключён в этом браузере.';});
-  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.3 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
+  document.addEventListener('chatbridge:ready',e=>{if(e.detail==='0.4.0')$('bridgeStatus').textContent='Chat Bridge 0.4 подключён в этом браузере.';});
+  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.4 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
   $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
   $('aiOutput').addEventListener('click',handlePickTap);
   document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav],.odd-btn[role="button"][data-pk]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
@@ -2558,7 +2560,7 @@ function handlePickTap(e){
     if(btn.hasAttribute('data-quick-table'))quickMarket(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');
     else if(btn.hasAttribute('data-quick-detail')){
       const root=btn.closest('.hx,.ai-box'),target=[...(root?.querySelectorAll('.bet[data-bd]')||[])].find(x=>x.dataset.bd===btn.dataset.quickDetail);
-      if(target){const dv=target.querySelector('.bet-detail');if(dv){betOpen.add(target.dataset.bd);dv.classList.add('open');}target.scrollIntoView({block:'start',behavior:'smooth'});}
+      if(target){for(let d=target.parentElement;d&&d!==root;d=d.parentElement){if(d.tagName==='DETAILS'){d.open=true;if(d.dataset.historyFold)historyPanelOpen.add(d.dataset.historyFold);}}const dv=target.querySelector('.bet-detail');if(dv){betOpen.add(target.dataset.bd);dv.classList.add('open');}target.scrollIntoView({block:'start',behavior:'smooth'});}
     }
     else if(btn.hasAttribute('data-pick-table')){if(bt&&!showInTable(bt))toast('Исход сейчас отсутствует в таблице.');}
     else if(btn.hasAttribute('data-pick-detail')){if(bt)toggleBetDetail(bt);}
@@ -5557,8 +5559,8 @@ function analysisCard(A){
   let h = `<div class="hx"><div class="hx-head" data-omid="${esc(A.mid)}"><b>${A.icon || ''} ${esc(A.t1)} — ${esc(A.t2)} <span class="open-hint">· открыть ›</span></b><span class="hx-sub" style="margin:0">${hasMine ? `⭐ Мои ставки: ${mine.length} · ` : ''}${fmtDT(A.at)}</span></div>
     <div class="hx-sub">${esc(A.league)}</div>
     ${matchClockHtml({mid:A.mid,ms:A.ms,sk:A.sk,final:A.final})}
-    ${quickSavedPicks(A,rows)}
-    <div>${fbBtn(A,true)}${analysisQualityLabel(A)}</div>
+    ${quickSavedPicks(A,rows)}`;
+  let detail = `<div>${fbBtn(A,true)}${analysisQualityLabel(A)}</div>
     ${aiTagHtml(A)}
     ${pending ? '<div class="mon">👁 Слежу за матчем автоматически</div>' : ''}
     ${A.recheck ? `<div class="hx-n">${esc(A.recheck)}</div>` : ''}
@@ -5566,11 +5568,11 @@ function analysisCard(A){
     ${savedEvidenceHtml(A)}
     ${A.chatModules ? `<details class="man"><summary>🤖 Подробности четырёх модулей Chat</summary><div class="why"><b>Аналитик команд</b><br>${esc((A.chatModules.teams && A.chatModules.teams.summary) || 'Нет отдельного вывода')}<br><br><b>Аналитик игроков</b><br>${esc((A.chatModules.players && A.chatModules.players.summary) || 'Нет отдельного вывода')}<br><br><b>Независимая математика</b><br>${esc((A.chatModules.math && A.chatModules.math.summary) || 'Нет отдельного вывода')}<br><br><b>Критик</b><br>${esc((A.chatModules.critic && (A.chatModules.critic.notes || A.chatModules.critic.summary)) || 'Нет замечаний')}</div>${A.chatWeights ? `<div class="hint">Веса факторов на момент анализа: ${esc(Object.entries(A.chatWeights).map(([k,v])=>`${CHAT_WEIGHT_LABELS[k]||k} ${v}%`).join(' · '))}</div>` : ''}</details>` : ''}
     <div class="tl">Ход матча: ${tl}${A.ended ? (A.final ? ` → итог <b>${esc(A.final)}</b> 🏁` : ' → итог не получен') : ''}</div>`;
-  rows.forEach(x => { h += analysisBetHtml(A, x.b, x.i); });
-  if (others.length) h += `<details class="man"><summary>Другие прогнозы ИИ в этом разборе (${others.length}): не отслеживаются как мои ставки</summary>${others.map(x => analysisBetHtml(A, x.b, x.i)).join('')}</details>`;
+  rows.forEach(x => { detail += analysisBetHtml(A, x.b, x.i); });
+  if (others.length) detail += `<details class="man"><summary>Другие прогнозы ИИ в этом разборе (${others.length}): не отслеживаются как мои ставки</summary>${others.map(x => analysisBetHtml(A, x.b, x.i)).join('')}</details>`;
   const unconf = !hasMine && A.bets.some(b => { const p = predOf(b); return p && p.virtual && p.state === 'pending'; });
-  h += `<div class="cf-row">${unconf && A.bets.length > 1 ? `<button class="cf-btn" data-cact="all" data-aid="${esc(A.aid)}">✅ Подтвердить все</button>` : ''}<button class="cf-btn ghost" data-cact="open" data-mid="${esc(A.mid)}">📂 Открыть матч</button><button class="cf-btn ghost" data-cact="del" data-aid="${esc(A.aid)}">🗑 Удалить</button></div></div>`;
-  return h;
+  detail += `<div class="cf-row">${unconf && A.bets.length > 1 ? `<button class="cf-btn" data-cact="all" data-aid="${esc(A.aid)}">✅ Подтвердить все</button>` : ''}<button class="cf-btn ghost" data-cact="open" data-mid="${esc(A.mid)}">📂 Открыть матч</button><button class="cf-btn ghost" data-cact="del" data-aid="${esc(A.aid)}">🗑 Удалить</button></div>`;
+  return h+historyPanel("analysis-extra-"+A.aid,"Подробная информация о матче и анализе",detail)+"</div>";
 }
 /* как «по числу событий» у экспрессов: короткая таблица по уровню риска с деньгами */
 function riskTable(ps, who){

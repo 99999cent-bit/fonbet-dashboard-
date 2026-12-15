@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.3.0
+// @version      0.4.0
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.3.0'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.4.0'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -142,40 +142,60 @@ function groupMatches(text,spec,p){
   const team=normalizeLabel(spec.team);
   if(spec.group==='индивидуальный тотал')return (t.includes('индивидуальный тотал')||t.includes('тотал команды')||t.startsWith('тотал '+team))&&t.includes(team);
   if(spec.group==='тотал')return /^тотал(?:\s|\(|$)/.test(t)&&!t.includes('команд')&&!t.includes(normalizeLabel(p.t1))&&!t.includes(normalizeLabel(p.t2))&&!/индивидуальн/.test(t);
-  if(spec.group==='исход')return /^исход(?: матча)?(?:\s|\(|$)/.test(t)&&!/двойной|тайм.*матч/.test(t);
-  if(spec.group==='двойной шанс')return /^двойной шанс(?:\s|\(|$)/.test(t);
+  if(spec.group==='исход')return /^исход(?: матча)?(?:\s*\([^)]*\))?$/.test(t);
+  if(spec.group==='двойной шанс')return /^(?:двойной шанс|исход матча)(?:\s*\((?:основное время|весь матч)\))?$/.test(t)||/^двойной шанс\s*\([^)]*\)$/.test(t)&&scopeOf(t,p)==='exact';
   if(spec.group==='обе забьют')return /^(?:обе (?:команды )?забьют|обе забьют)(?:\s|\(|$)/.test(t);
   if(spec.group==='фора')return /^фора(?:\s|\(|$)/.test(t);
   return false;
 }
 function cellTextMatches(raw,spec){
   const t=normalizeLabel(raw);
-  if(!spec||!t||t.length>90||spec.group==='фора')return false; // team/line layout not yet verified
+  if(!spec||!t||t.length>90||spec.group==='фора')return false;
   if(spec.line===null){const side=spec.side.replace(/[xх]/g,'[xх]');return new RegExp('^'+side+'\\s+\\d{1,4}\\.\\d{1,4}$').test(t);}
   const m=t.match(/^(больше|меньше)\s+([+-]?\d+(?:\.\d+)?)\s+(\d{1,4}\.\d{1,4})$/)||t.match(/^([+-]?\d+(?:\.\d+)?)\s+(больше|меньше)\s+(\d{1,4}\.\d{1,4})$/);
-  if(!m)return false;
-  return (m[1]===spec.side&&Number(m[2])===spec.line)||(m[2]===spec.side&&Number(m[1])===spec.line);
+  return !!m&&((m[1]===spec.side&&Number(m[2])===spec.line)||(m[2]===spec.side&&Number(m[1])===spec.line));
 }
 function smallest(nodes){return nodes.filter(e=>!nodes.some(x=>x!==e&&e.contains(x)));}
+function textsOf(e){
+  const parts=[...e.children].map(c=>c.innerText||c.textContent||'').filter(Boolean);
+  return [e.innerText||'',e.textContent||'',parts.join(' ')].filter(Boolean);
+}
+function anyMarketHeading(t){
+  t=normalizeLabel(t);
+  return t.length<=160&&/^(?:исход(?: матча)?|двойной шанс|проход|тотал(?: команды)?|индивидуальный тотал|фора|обе (?:команды )?забьют|точный счет|результат|четный|нечетный)(?:\s|\(|$)/.test(t)&&!/\d+\.\d+$/.test(t);
+}
+function nodeTextMatch(e,spec){return textsOf(e).some(t=>cellTextMatches(t,spec));}
+function available(e){return visible(e)&&!panel?.contains(e)&&!e.closest('nav,footer,aside,[role="dialog"],[disabled],[aria-disabled="true"]');}
+function sectionCells(heading,spec){
+  // Walk only following sibling branches of the title; never the entire event.
+  // Stop before a second market heading, including ordinary div/span headings.
+  let branch=heading;
+  for(let i=0;branch?.parentElement&&i<6;i++,branch=branch.parentElement){
+    const root=branch.parentElement;
+    if(root===document.body||smallText(root).length>3000)break;
+    const siblings=[...root.children],after=siblings.slice(siblings.indexOf(branch)+1);
+    const cells=[];
+    for(const node of after){
+      if(!available(node))continue;
+      const elems=[node,...node.querySelectorAll('h1,h2,h3,h4,[role="heading"],button,[role="button"],div,span')].filter(available);
+      if(elems.some(e=>anyMarketHeading(smallText(e))))break;
+      cells.push(...smallest(elems.filter(e=>nodeTextMatch(e,spec))));
+    }
+    if(cells.length)return [...new Set(cells)];
+    // Do not climb out of a section when a following market was encountered.
+    if(after.some(e=>available(e)&&[e,...e.querySelectorAll('h1,h2,h3,h4,[role="heading"],div,span')].some(x=>available(x)&&anyMarketHeading(smallText(x)))))break;
+  }
+  return [];
+}
 function visibleMarket(p){
   const spec=marketSpec(p);if(!spec||!hasTeams())return {groups:[],cells:[]};
-  const groups=smallest([...document.querySelectorAll('h1,h2,h3,h4,[role="heading"],button,div,span')].filter(e=>visible(e)&&!e.closest('nav,footer,aside,[role="dialog"]')&&e.children.length<=5&&groupMatches(smallText(e),spec,p)));
-  if(groups.length!==1)return {groups,cells:[]};
-  const heading=groups[0];
-  // For a full outcome highlight the period must be explicit, not inferred
-  // from "Популярное" or from the position of a row.
-  if(scopeOf(smallText(heading),p)!=='exact')return {groups,cells:[]};
-  let root=heading.parentElement;
-  for(let i=0;root&&i<4;i++,root=root.parentElement){
-    if(root===document.body||smallText(root).length>3000)break;
-    const competing=[...root.querySelectorAll('h1,h2,h3,h4,[role="heading"]')].filter(e=>e!==heading&&!e.contains(heading)&&!heading.contains(e)&&visible(e));
-    if(competing.length)break;
-    const cells=smallest([...root.querySelectorAll('button,[role="button"],div')].filter(e=>visible(e)&&!e.closest('[disabled],[aria-disabled="true"]')&&!e.contains(heading)&&cellTextMatches(smallText(e),spec)));
-    if(cells.length)return {groups,cells};
-  }
-  return {groups,cells:[]};
+  const groups=smallest([...document.querySelectorAll('h1,h2,h3,h4,[role="heading"],button,div,span')].filter(e=>available(e)&&e.children.length<=5&&groupMatches(smallText(e),spec,p)));
+  const exact=groups.filter(e=>scopeOf(smallText(e),p)==='exact');
+  if(exact.length!==1)return {groups,cells:[]};
+  const cells=sectionCells(exact[0],spec);
+  return {groups:exact,cells};
 }
-let groupTarget=null;
+let groupTarget=null,highlightGroup=false;
 function clearHighlight(){
   if(!highlight)return;
   const o=original.get(highlight);
@@ -183,12 +203,12 @@ function clearHighlight(){
   highlight=null;
 }
 function mark(e,group=false){
-  if(highlight===e)return;
+  if(highlight===e&&highlightGroup===group)return;
   clearHighlight();
   const css={'outline':'3px solid '+(group?'#e5b34b':'#38e8a0'),'outline-offset':'2px','box-shadow':group?'0 0 0 4px rgba(229,179,75,.22)':'0 0 0 5px rgba(56,232,160,.23)'};
   original.set(e,Object.keys(css).map(k=>[k,e.style.getPropertyValue(k),e.style.getPropertyPriority(k)]));
   for(const [k,v] of Object.entries(css))e.style.setProperty(k,v,'important');
-  highlight=e;
+  highlight=e;highlightGroup=group;
   if(!scrolled){scrolled=true;e.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
 function stop(message){
@@ -218,9 +238,9 @@ function scan(){
   }
   const node=candidates[0];
   const raw=String(node.innerText||node.textContent||'').trim();
-  const observed=/^\d{1,4}[.,]\d{1,4}$/.test(raw)?Number(raw.replace(',','.')):null;
+  const price=raw.match(/(?:^|\s)(\d{1,4}[.,]\d{1,4})\s*$/);const observed=price?Number(price[1].replace(',','.')):null;
   mark(node);
-  status.textContent='Совпадение: '+method+'. '+(observed!==null&&observed>1?(Math.abs(observed-payload.odd)>1e-8?'Внимание: отображаемый коэффициент изменился ('+payload.odd+' → '+observed+'). ':'Отображаемый коэффициент: '+observed+'. '):'Текущий коэффициент не удалось однозначно прочитать. ')+'Сверьте название и период. Никаких действий в купоне не выполнено.';
+  status.textContent='Исход найден: '+method+'. '+(observed!==null&&observed>1?(Math.abs(observed-payload.odd)>1e-8?'Внимание: отображаемый коэффициент изменился ('+payload.odd+' → '+observed+'). ':'Отображаемый коэффициент: '+observed+'. '):'Текущий коэффициент не удалось однозначно прочитать. ')+'Сверьте название и период. Никаких действий в купоне не выполнено.';
 }
 function mount(){
   if(!document.body||closed||panel)return;
@@ -230,10 +250,10 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button');
-  title.textContent='Chat Bridge 0.3';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');panel.remove();});header.append(title,close);section.append(header);
+  title.textContent='Chat Bridge 0.4';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');panel.remove();});header.append(title,close);section.append(header);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;section.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.3 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.4 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
