@@ -446,9 +446,9 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
     </div>
     <div class="stab" data-stab="move">
       <div class="d-title">💾 Перенос на другое устройство</div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="expKeys" checked> Включить в файл ключи ИИ и API-Football</label>
-      <div class="ex-row"><button id="btnExport">📤 Сохранить всё в файл</button><button id="btnImport">📥 Загрузить из файла</button><input type="file" id="impFile" accept=".json,application/json" style="display:none"></div>
-      <div class="hint" id="expNote" style="text-align:left">Сохраняются настройки, ключи (по желанию), ставки с суммами, экспрессы и разборы. На другом устройстве нажмите «Загрузить из файла»: ставки объединятся, настройки и ключи заменятся. Файл с ключами храните как пароль.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="expKeys"> Включить секретные ключи ИИ и API-Football (файл не зашифрован)</label>
+      <div class="ex-row"><button id="btnExport">📤 Полная резервная копия</button><button id="btnImport">📥 Восстановить на устройстве</button><input type="file" id="impFile" accept=".json,application/json" style="display:none"></div>
+      <div class="hint" id="expNote" style="text-align:left">Сохраняются все доступные прогнозы, суммы, результаты, экспрессы, архив Фонбета, аналитика и настройки. На другом устройстве восстановите JSON: история объединится по идентификаторам, настройки загрузятся. Ключи — только по выбору; файл с ключами не зашифрован.</div>
     </div>
   </div>
 </div>
@@ -543,6 +543,7 @@ window.addEventListener('load', () => {
   initExpress();
   initMatchModal();
   initStats();
+  restoreBackupPreferences();
 
   loadModels();
   loadOdds();
@@ -2158,12 +2159,12 @@ function aiBox(m){
 
 /* ----- база итогов: приложение запоминает итоговые счета матчей, которые видело ----- */
 let histTimer = null;
-function saveHistSoon(){ clearTimeout(histTimer); histTimer = setTimeout(() => { if (importLock) return; try { localStorage.setItem('fb_hist', JSON.stringify(hist.slice(-4000))); } catch (e){} }, 2000); }
+function saveHistSoon(){ clearTimeout(histTimer); histTimer = setTimeout(() => { if (importLock) return; try { localStorage.setItem('fb_hist', JSON.stringify(hist)); } catch (e){backupStorageWarning();} }, 2000); }
 function addResult(mm, a, b){
   if (!mm || isNaN(a) || isNaN(b)) return;
   const id = String(mm.id); if (hist.some(h => h.id === id)) return;
   hist.push({ id, t1: mm.team1, t2: mm.team2, a, b, lg: mm.league, sk: mm.sportKey || '', at: Date.now() });
-  if (hist.length > 4500) hist = hist.slice(-4000);
+  // Keep the entire available result history; export is not limited by browser storage quota.
   saveHistSoon();
 }
 function histAddPred(p, a, b){ addResult({ id: p.mid, team1: p.t1, team2: p.t2, league: p.league, sportKey: p.sk }, Number(a), Number(b)); }
@@ -2400,7 +2401,7 @@ function computeElo(){
   ARC.elo = R; ARC.eloN = N;
 }
 async function archiveSync(){
-  if (ARC.busy) return;
+  if (ARC.busy||importLock) return;
   const depth = arcDepth();
   if (!depth){ ARC.info = '📚 Архив Фонбета выключен в ⚙️'; return; }
   ARC.busy = true;
@@ -2410,12 +2411,14 @@ async function archiveSync(){
     const want = []; for (let k = 0; k <= dl; k++) want.push(mskDate(Date.now() - k * 864e5));
     const oldest = want[want.length - 1];
     Object.keys(ARC.days).forEach(d => { if (d < memCut) delete ARC.days[d]; });   // в памяти держим не больше 120 дней
-    if (!unlim) Object.keys(ARC.days).concat([...ARC.stored]).forEach(d => { if (d < oldest){ delete ARC.days[d]; if (ARC.stored.delete(d)) idbDel(d); } });
+    // Depth controls fetching and working memory, not deletion of saved archive days.
     const todo = want.filter(d => { const D = ARC.days[d]; return !D || (!D.final && Date.now() - D.at > 30 * 60e3); });
     let n = 0, err = '';
     for (const d of todo){
+      if(importLock)break;
       try {
         const j = await fetchResultsDay(d);
+        if(importLock)break;
         const rec = compactDay(j, d);
         rec.final = Date.now() - Date.parse(d + 'T21:00:00Z') > 12 * 3600e3;
         ARC.days[d] = rec; await idbPut(rec); ARC.stored.add(d); n++;
@@ -4532,52 +4535,170 @@ function loadStore(){
   preds = get('fb_preds', []); exps = get('fb_exps', []); track = get('fb_track', {}); analyses = get('fb_analyses', []); hist = get('fb_hist', []);
 }
 /* ----- перенос данных между устройствами ----- */
-const EXP_SKIP = /^fb_(open|scout|afb_used|expres)$/, KEY_ITEMS = /^fb_(ai_keys|ai_idx|keys|key_idx|gemini)$/;
-const MERGE_ID = { fb_preds: 'pid', fb_exps: 'eid', fb_analyses: 'aid', fb_hist: 'id' };
-function exportAll(){
-  const withKeys = $('expKeys').checked, out = { app: 'fonbet-ai-predictor', v: 1, at: new Date().toISOString(), keys: withKeys, data: {} };
-  saveStore(); saveAi();
-  for (let i = 0; i < localStorage.length; i++){
-    const k = localStorage.key(i);
-    if (!/^fb_/.test(k) || EXP_SKIP.test(k) || (!withKeys && KEY_ITEMS.test(k))) continue;
-    out.data[k] = localStorage.getItem(k);
+/* Version 2 portable backup: memory snapshot + persisted settings + IndexedDB archive. */
+const KEY_ITEMS=/^fb_(ai_keys|ai_idx|ai_info|keys|key_idx|gemini)$/;
+const MERGE_ID={fb_preds:'pid',fb_exps:'eid',fb_analyses:'aid',fb_hist:'id'};
+let backupBusy=false,backupWarnAt=0;
+function backupStorageWarning(){
+  if(Date.now()-backupWarnAt<60000)return;backupWarnAt=Date.now();
+  const msg='Память браузера заполнена или недоступна. Сохраните полную резервную копию сейчас, не закрывая страницу.';
+  const el=$('expNote');if(el)el.textContent=msg;toast(msg);
+}
+function backupKey(k,withKeys){return /^fb_[a-zA-Z0-9_]+$/.test(k)&&k!=='fb_devid'&&(withKeys||!KEY_ITEMS.test(k));}
+function backupPreferences(){
+  const fields={};for(const id of ['dateMode','dateCustom','dateEnd','timeFrom','timeTo','searchInput','stPeriod','stFrom','stTo'])fields[id]=$(id).value;
+  return {fields,expScope,expN,expRisk:{...expRisk},expSel:[...expSel],stakeDraft:{...stakeDraft},currentSport,HF:{...HF},reportMode,reportState};
+}
+function backupRecordMap(a,b,id,choose){
+  const m=new Map();for(const x of [...a,...b]){
+    if(!x||typeof x!=='object'||Array.isArray(x)||!['string','number'].includes(typeof x[id])||String(x[id])==='')throw Error('Некорректный идентификатор '+id);
+    const k=String(x[id]);m.set(k,m.has(k)?choose(m.get(k),x):x);
+  }return [...m.values()].sort((x,y)=>(Number(x.at)||0)-(Number(y.at)||0));
+}
+function backupChoose(key,a,b){
+  const closed=x=>['won','lost','void'].includes(x.state);
+  if(key==='fb_preds'){
+    const terminal=closed(a)&&closed(b), newer=(Number(b.settledAt)||0)>(Number(a.settledAt)||0);
+    const winner=closed(b)&&!closed(a)||terminal&&newer||!closed(a)&&!closed(b)&&b.final&&!a.final?b:a;
+    const other=winner===a?b:a,result={...other,...winner};
+    // Preserve a confirmed stake when merging a previously virtual copy of the same prediction.
+    const real=[a,b].filter(x=>x.virtual===false||Number(x.stake)>0);
+    if(real.length){const p=real.sort((x,y)=>(Number(y.at)||0)-(Number(x.at)||0))[0];result.virtual=false;if(Number(p.stake)>0){result.stake=p.stake;result.odd=p.odd;}result.predictedAt=p.predictedAt||result.predictedAt;}
+    return result;
   }
-  const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fonbet-ai-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  $('expNote').textContent = `✅ Файл сохранён: ${Object.keys(out.data).length} разделов, ставок ${preds.length}${withKeys ? ', с ключами (храните как пароль)' : ', без ключей'}.`;
-  return out;
+  if(key==='fb_analyses'){
+    const winner=b.final&&!a.final||b.final&&a.final&&Number(b.ended)>Number(a.ended)?b:a,other=winner===a?b:a;
+    const bets=new Map();for(const x of [...(other.bets||[]),...(winner.bets||[])])bets.set(String(x.pid||[x.market,x.sub].join('|')),x);
+    const timeline=new Map();for(const x of [...(a.timeline||[]),...(b.timeline||[])])timeline.set(JSON.stringify(x),x);
+    return {...other,...winner,bets:[...bets.values()],timeline:[...timeline.values()].sort((x,y)=>(x.t||0)-(y.t||0))};
+  }
+  if(key==='fb_exps')return {...b,...a,stake:Number(a.stake)>0?a.stake:b.stake,legs:[...new Set([...(a.legs||[]),...(b.legs||[])])]};
+  return {...b,...a};
 }
-function importData(j){
-  if (!j || j.app !== 'fonbet-ai-predictor' || !j.data || typeof j.data !== 'object') throw new Error('это не файл этой программы');
-  let n = 0;
-  Object.keys(j.data).filter(k => /^fb_/.test(k) && !EXP_SKIP.test(k)).forEach(k => {
-    const v = String(j.data[k]), id = MERGE_ID[k];
-    if (id){
-      let mine = [], theirs = [];
-      try { mine = JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e){}
-      try { theirs = JSON.parse(v) || []; } catch (e){}
-      const map = new Map(); mine.concat(theirs).forEach(x => { if (x && x[id] !== undefined){ const o = map.get(x[id]); if (!o || (o.state === 'pending' && x.state && x.state !== 'pending') || (!o.final && x.final)) map.set(x[id], x); } });
-      const arr = [...map.values()].sort((a, b) => (a.at || 0) - (b.at || 0));
-      localStorage.setItem(k, JSON.stringify(arr));
-    } else localStorage.setItem(k, v);
-    n++;
+function backupArchiveMerge(a,b){
+  const m=new Map();for(const d of [...a,...b]){
+    if(!d||!/^\d{4}-\d\d-\d\d$/.test(d.date)||!Array.isArray(d.rows))throw Error('Некорректная запись спортивного архива');
+    const old=m.get(d.date);
+    if(!old){m.set(d.date,d);continue;}
+    const recent=(Number(d.at)||0)>=(Number(old.at)||0)?d:old,prior=recent===d?old:d;
+    const rows=new Map();for(const x of [...prior.rows,...recent.rows])if(x&&x.i!=null)rows.set(String(x.i),x);
+    m.set(d.date,{...prior,...recent,final:!!(old.final||d.final),rows:[...rows.values()],comps:{...prior.comps,...recent.comps}});
+  }return [...m.values()];
+}
+async function backupWriteArchive(incoming){
+  if(!incoming.length)return;
+  const db=await idb();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('days','readwrite'),st=tx.objectStore('days'),rq=st.getAll();let failure=null;
+    rq.onsuccess=()=>{try{for(const rec of backupArchiveMerge(rq.result||[],incoming))st.put(rec);}catch(e){failure=e;tx.abort();}};
+    tx.oncomplete=resolve;tx.onerror=()=>reject(failure||tx.error||Error('Ошибка архива'));tx.onabort=()=>reject(failure||tx.error||Error('Запись архива отменена'));
   });
-  return n;
 }
-function importAll(file){
-  const rd = new FileReader();
-  rd.onload = () => {
-    try {
-      const j = JSON.parse(rd.result);
-      if (window.confirm && !window.confirm(`Загрузить данные из файла от ${String(j.at || '').slice(0, 10)}? Ставки объединятся с текущими, настройки${j.keys ? ' и ключи' : ''} заменятся.`)) return;
-      saveStore(); importLock = true;
-      const n = importData(j);
-      $('expNote').textContent = `✅ Загружено разделов: ${n}. Перезапускаю...`; toast('✅ Данные загружены, перезапускаю...');
-      setTimeout(() => location.reload(), 900);
-    } catch (e){ $('expNote').textContent = '❌ Не удалось загрузить: ' + e.message; }
-  };
-  rd.readAsText(file);
+function backupSnapshot(withKeys){
+  const data=Object.create(null);
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(backupKey(k,withKeys))data[k]=localStorage.getItem(k);}
+  // Read directly from memory, including changes waiting for debounced storage writes.
+  const current={fb_preds:preds,fb_exps:exps,fb_analyses:analyses,fb_track:track,fb_hist:hist,fb_ai:aiCfg,fb_open:openOdds,fb_scout:scoutCache,fb_afb_used:afbUsed,fb_transfer_ui:backupPreferences()};
+  current.fb_scan_filters={sports:[...scanSports],types:[...expTypes],policy:$('scanPolicy').value,min:$('scanMin').value,limit:$('scanLimit').value,topN:$('scanTopN').value};
+  for(const [k,id] of [['fb_backend','backendUrl'],['fb_tracker','trackerUrl'],['fb_interval','intervalSelect'],['fb_src','srcMode'],['fb_anmode','anMode'],['fb_arc_days','arcDays'],['fb_stake_def','stakeDef']])data[k]=$(id).value;
+  data.fb_detail=$('detailChk').checked?'1':'0';
+  if(withKeys){current.fb_ai_keys=aiKeys;current.fb_ai_idx=aiIdx;}
+  if(expResult&&expResult.state==='done'&&!expResult.saved)current.fb_expres=expResult;
+  else if(expResult&&expResult.saved)delete data.fb_expres;
+  for(const [k,v] of Object.entries(current))data[k]=JSON.stringify(v);
+  return data;
+}
+async function exportAll(){
+  if(backupBusy||importLock)return;backupBusy=true;$('btnExport').disabled=true;$('btnImport').disabled=true;
+  const note=$('expNote'),withKeys=$('expKeys').checked;
+  try{
+    note.textContent='Собираю настройки, историю и спортивный архив…';
+    try{saveConfig();saveAi();saveScan();}catch(e){}
+    const data=backupSnapshot(withKeys);
+    let archive=[],archiveComplete=true;
+    try{archive=backupArchiveMerge(await idbAll(),Object.values(ARC.days));}
+    catch(e){archiveComplete=false;archive=backupArchiveMerge([],Object.values(ARC.days));}
+    if(!archiveComplete&&!window.confirm('Не удалось прочитать весь архив Фонбета. Сохранить доступную историю и настройки без части спортивного архива?')){note.textContent='Сохранение отменено: архив недоступен.';return;}
+    const out={app:'fonbet-ai-predictor',v:2,at:new Date().toISOString(),keys:withKeys,data,archive,archiveComplete};
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='fonbet-full-'+out.at.replace(/[:.]/g,'-')+'.json';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
+    note.textContent='Резервная копия подготовлена: '+JSON.parse(data.fb_preds).length+' прогнозов/ставок, '+JSON.parse(data.fb_exps).length+' экспрессов, '+JSON.parse(data.fb_analyses).length+' разборов, '+archive.length+' дней архива. '+(archiveComplete?'':'Архив частичный. ')+(withKeys?'Содержит секретные ключи, храните как пароль.':'Без секретных ключей.');
+  }catch(e){note.textContent='Не удалось сохранить: '+e.message;}finally{backupBusy=false;$('btnExport').disabled=false;$('btnImport').disabled=false;}
+}
+function backupPlan(j){
+  if(!j||j.app!=='fonbet-ai-predictor'||![1,2].includes(j.v)||!j.data||typeof j.data!=='object'||Array.isArray(j.data))throw Error('Это не поддерживаемая резервная копия программы');
+  const incoming=j.v===2?j.archive||[]:[];
+  if(!Array.isArray(incoming))throw Error('Некорректный архив');
+  backupArchiveMerge([],incoming);
+  const plan=new Map(),memory={fb_preds:preds,fb_exps:exps,fb_analyses:analyses,fb_hist:hist};
+  for(const [k,v] of Object.entries(j.data)){
+    if(!backupKey(k,j.keys===true))continue;
+    if(typeof v!=='string')throw Error('Некорректный раздел '+k);
+    if(MERGE_ID[k]){
+      const theirs=JSON.parse(v);if(!Array.isArray(theirs))throw Error('Некорректный раздел '+k);
+      const mine=memory[k];
+      plan.set(k,JSON.stringify(backupRecordMap(mine,theirs,MERGE_ID[k],(a,b)=>backupChoose(k,a,b))));
+    }else if(['fb_track','fb_open','fb_scout'].includes(k)){
+      const theirs=JSON.parse(v);if(!theirs||typeof theirs!=='object'||Array.isArray(theirs))throw Error('Некорректный раздел '+k);
+      const mine=k==='fb_track'?track:k==='fb_open'?openOdds:scoutCache,merged={...mine};
+      for(const [id,x] of Object.entries(theirs)){if(['__proto__','constructor','prototype'].includes(id))continue;const old=mine[id];if(!old||Number(x?.lastSeen||x?.at||0)>=Number(old?.lastSeen||old?.at||0))merged[id]=x;}
+      plan.set(k,JSON.stringify(merged));
+    }else if(k==='fb_afb_used'){
+      const x=JSON.parse(v);if(!x||typeof x.d!=='string'||!Number.isFinite(Number(x.n)))throw Error('Некорректный счётчик API');
+      const d=new Date().toISOString().slice(0,10);plan.set(k,JSON.stringify({d,n:Math.max(x.d===d?Number(x.n):0,afbUsed.d===d?Number(afbUsed.n)||0:0)}));
+    }else if(k==='fb_expres'){
+      const d=JSON.parse(v);if(!d||d.state!=='done'||!Array.isArray(d.legs))throw Error('Некорректный черновик экспресса');
+      const old=expResult;if(!old||old.state!=='done'||Number(d.at)>=Number(old.at))plan.set(k,v);
+    }else{
+      if(['fb_ai','fb_ai_keys','fb_ai_idx','fb_ai_info','fb_transfer_ui','fb_scan_filters','fb_dc'].includes(k)){const obj=JSON.parse(v);if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error('Некорректные настройки '+k);}
+      plan.set(k,v);
+    }
+  }
+  return {plan,incoming};
+}
+async function importAll(file){
+  if(backupBusy||importLock)return;backupBusy=true;$('btnExport').disabled=true;$('btnImport').disabled=true;
+  const note=$('expNote');let rollback=null,applied=false,success=false;
+  try{
+    note.textContent='Проверяю резервную копию…';
+    const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=()=>reject(rd.error);rd.readAsText(file);});
+    const j=JSON.parse(raw);
+    backupPlan(j);
+    if(!window.confirm('Восстановить резервную копию от '+String(j.at||'').slice(0,10)+'? История объединится без дублирования идентификаторов, настройки из файла загрузятся. '+(j.keys?'Ключи из файла заменят текущие.':'Текущие ключи сохранятся.')+(j.v===1?' Старый формат: спортивный архив отсутствует.':'')))return;
+    importLock=true;
+    const {plan,incoming}=backupPlan(j);
+    rollback=new Map([...plan.keys()].map(k=>[k,localStorage.getItem(k)]));
+    applied=true;
+    for(const [k,v] of plan)localStorage.setItem(k,v);
+    await backupWriteArchive(incoming);
+    success=true;note.textContent='Восстановлено разделов: '+plan.size+', дней архива из файла: '+incoming.length+'. Перезапуск…';
+    setTimeout(()=>location.reload(),600);
+  }catch(e){
+    let restoreError=false;
+    if(applied&&!success&&rollback)for(const [k,v] of rollback)try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(x){restoreError=true;}
+    note.textContent='Не удалось восстановить: '+e.message+(restoreError?'. Не удалось полностью откатить локальные изменения; сохраните текущую историю.':'. Изменения отменены.');
+  }finally{if(!success){importLock=false;backupBusy=false;$('btnExport').disabled=false;$('btnImport').disabled=false;}}
+}
+function restoreBackupPreferences(){
+  try{
+    const x=JSON.parse(localStorage.getItem('fb_transfer_ui')||'null');if(!x)return;
+    for(const id of ['dateMode','dateCustom','dateEnd','timeFrom','timeTo','searchInput','stPeriod','stFrom','stTo'])if(typeof x.fields?.[id]==='string')$(id).value=x.fields[id];
+    $('dateCustom').style.display=['custom','range'].includes($('dateMode').value)?'':'none';$('dateEnd').style.display=$('dateMode').value==='range'?'':'none';
+    $('stFrom').style.display=$('stTo').style.display=$('stPeriod').value==='custom'?'':'none';
+    if(['live','upcoming','all'].includes(x.expScope))expScope=x.expScope;
+    expN=Math.max(2,Math.min(30,Number(x.expN)||5));$('exN').value=$('exNin').value=expN;$('exNv').textContent=expN;
+    if(x.expRisk&&['low','medium','high'].some(k=>x.expRisk[k]===true))expRisk=Object.fromEntries(['low','medium','high'].map(k=>[k,x.expRisk[k]===true]));
+    document.querySelectorAll('#expressPanel [data-scope]').forEach(b=>b.classList.toggle('active',b.dataset.scope===expScope));
+    document.querySelectorAll('#expressPanel [data-risk]').forEach(b=>b.classList.toggle('active',!!expRisk[b.dataset.risk]));
+    if(Array.isArray(x.expSel))x.expSel.slice(0,30).forEach(id=>expSel.add(String(id)));
+    if(typeof x.currentSport==='string')currentSport=x.currentSport;
+    if(x.stakeDraft&&typeof x.stakeDraft==='object')for(const [k,v] of Object.entries(x.stakeDraft))if(/^(p:|ex:|a:|exp:)/.test(k)&&Number.isFinite(Number(v)))stakeDraft[k]=String(v);
+    if(x.HF)for(const k of ['per','from','to','res','q'])if(typeof x.HF[k]==='string')HF[k]=x.HF[k];
+    if(['real','forecast','all'].includes(x.reportMode))reportMode=x.reportMode;
+    if(Object.prototype.hasOwnProperty.call(REPORT_STATES,x.reportState))reportState=x.reportState;
+    localStorage.removeItem('fb_transfer_ui');renderStats();renderMatches();
+  }catch(e){}
 }
 let swReg = null, notifState = null;
 function initNotif(){
@@ -4620,11 +4741,11 @@ function saveStore(){
   if (importLock) return;
   try { notifyChanges(); } catch (e){}
   try {
-    localStorage.setItem('fb_preds', JSON.stringify(preds.slice(-3000)));
-    localStorage.setItem('fb_exps', JSON.stringify(exps.slice(-400)));
+    localStorage.setItem('fb_preds', JSON.stringify(preds));
+    localStorage.setItem('fb_exps', JSON.stringify(exps));
     localStorage.setItem('fb_track', JSON.stringify(track));
-    localStorage.setItem('fb_analyses', JSON.stringify(analyses.slice(-300)));
-  } catch (e){}
+    localStorage.setItem('fb_analyses', JSON.stringify(analyses));
+  } catch (e){backupStorageWarning();}
 }
 function snap(m){
   const [a, b] = String(m.score).split(':').map(x => parseInt(x, 10));
