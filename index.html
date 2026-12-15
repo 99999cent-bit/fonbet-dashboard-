@@ -336,6 +336,29 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .report-prob-explain{border-left:3px solid var(--blue,#79b7ff);background:rgba(105,165,255,.07);padding:9px;margin:0 0 9px;border-radius:5px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .report-prob-explain .report-prob-line{margin-top:4px}
 .report-prob-explain .report-prob-reason{white-space:pre-wrap;margin:6px 0}
+
+/* Journal: keep a consistent hierarchy and readable numeric values on phones. */
+.report-card{margin:14px 0;border-radius:12px}
+.report-card>summary{padding:12px}
+.report-card .report-title{font-size:16px;line-height:1.35;gap:6px;flex-wrap:wrap}
+.report-card .report-title>span:first-child{flex:1 1 100%;font-weight:750;color:var(--text)}
+.report-card .report-status{font-size:12px;line-height:1.4;padding:3px 8px;border:1px solid var(--result);border-radius:5px;text-align:left}
+.report-card .report-league{font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.35}
+.report-card .report-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0;padding:9px 0;border-top:1px solid var(--border,#41454c);border-bottom:1px solid var(--border,#41454c)}
+.report-card .report-date-cell{min-width:0}
+.report-card .report-date-cell small,.report-card .report-number small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.35;margin-bottom:4px}
+.report-card .report-date-cell b{display:block;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.4;overflow-wrap:anywhere}
+.report-card .report-pick{font-size:14px;font-weight:650;line-height:1.4;margin:10px 0 7px}
+.report-card .report-quote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin:0 0 10px}
+.report-card .report-quote>span{font-size:13px;font-weight:600}
+.report-card .report-score{font-size:12px;margin:7px 0;color:var(--muted);line-height:1.4}
+.report-card .report-score b{color:var(--text);font-size:14px}
+.report-card .report-finance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:11px 0 0;padding:10px 0;border-top:1px solid var(--border,#41454c);align-items:start}
+.report-card .report-number{min-width:0;overflow-wrap:anywhere}
+.report-card .report-number b{font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.report-card .report-potential-note{grid-column:1/-1;font-size:11px;margin-top:3px}
+.report-card .report-expand{margin-top:5px;padding-top:8px;border-top:1px solid var(--border,#41454c);font-size:12px}
+@media(max-width:340px){.report-card .report-finance{grid-template-columns:repeat(2,minmax(0,1fr))}.report-card .report-number b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1071,7 +1094,7 @@ function fmtStart(m){
   let rel = '';
   if (diffMin > 0) rel = diffMin >= 60 ? ` (через ${Math.floor(diffMin/60)} ч ${diffMin%60} мин)` : ` (через ${diffMin} мин)`;
   else rel = ' (скоро начнётся)';
-  return d.toLocaleDateString([], { day:'numeric', month:'short' }) + ' ' + d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) + rel;
+  return d.toLocaleDateString('ru-RU', { day:'numeric', month:'long' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' }) + rel;
 }
 
 const chip = (label, val, dir) => `<span class="chip ${dir || ''}"><span style="color:var(--muted)">${esc(label)}</span> <b>${esc(val)}${dir === 'up' ? ' ▲' : dir === 'down' ? ' ▼' : ''}</b></span>`;
@@ -5852,20 +5875,31 @@ function reportDate(ts,seconds=false){
   return Number.isFinite(v)&&v>0&&Number.isFinite(new Date(v).getTime())?fmtDT(v):'не указано';
 }
 function reportCardState(st){return ['won','lost','pending','void','unknown'].includes(st)?st:'unknown';}
+function reportNumber(label,value,cls=''){
+  return '<div class="report-number"><small>'+esc(label)+'</small><b class="'+esc(cls)+'">'+esc(value)+'</b></div>';
+}
+function reportDecimal(x,maximum=2){
+  if(x==null||x===''||!Number.isFinite(Number(x)))return '—';
+  return Number(x).toLocaleString('ru-RU',{maximumFractionDigits:maximum,useGrouping:false});
+}
 function reportFinance(M){
   if(!M)return '<div class="report-meta">Сумма не указана</div>';
   const sum=Number(M.stake),potential=Number(M.potential),odds=Number(M.odd??M.odds);
   const known=M.potential!=null&&Number.isFinite(potential)&&potential>=0&&Number.isFinite(odds)&&odds>1&&Number.isFinite(sum)&&sum>0;
-  const pending=known?'<span class="report-potential">Выплата при выигрыше: '+esc(rub(potential))+'</span><span class="report-potential">Чистый выигрыш: '+esc(sgnRub(potential-sum))+'</span><span class="report-potential-note">Если оставшиеся исходы выиграют. Не начислено.</span>':'<span>Итог ожидается · возможная выплата не определена</span>';
-  return '<div class="report-finance"><span>Ставка: <b>'+esc(rub(M.stake))+'</b></span>'+(M.pending?pending:'<span>Выплата: '+esc(rub(M.ret))+'</span><span class="report-gain">Итог: '+esc(sgnRub(M.profit))+'</span>')+'</div>';
+  let h=reportNumber('Сумма ставки',rub(M.stake));
+  if(M.pending){
+    h+=known?reportNumber('Возможная выплата',rub(potential))+reportNumber('Возможный чистый итог',sgnRub(potential-sum))+'<div class="report-potential-note">При полном выигрыше оставшихся исходов. Пока не начислено.</div>':'<div class="report-potential-note">Итог ожидается · возможная выплата не определена.</div>';
+  }else h+=reportNumber('Выплата',rub(M.ret))+reportNumber('Чистый итог',sgnRub(M.profit),'report-gain');
+  return '<div class="report-finance">'+h+'</div>';
 }
+function reportDateCell(label,value){return '<div class="report-date-cell"><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>';}
 function reportProbability(p){
   const pf=p.pf==null||p.pf===''?NaN:Number(p.pf),prob=p.prob==null||p.prob===''?NaN:Number(p.prob);
   return Number.isFinite(pf)&&pf>0&&pf<1?pf*100:Number.isFinite(prob)&&prob>0&&prob<100?prob:null;
 }
 function reportProbabilityHtml(p,A,prob){
   const b=A?.bets?.find(b=>String(b.pid)===String(p.pid))||null,snap=A?.snapshot||p.snapshot||{},reason=b?.reason||p.reason||'',detail=b?.detail||p.detail||'';
-  const lines=[],add=(label,value)=>{const v=value==null||value===''?NaN:Number(value);if(Number.isFinite(v)&&v>0&&v<1)lines.push(label+': '+(v*100).toFixed(1)+'%');};
+  const lines=[],add=(label,value)=>{const v=value==null||value===''?NaN:Number(value);if(Number.isFinite(v)&&v>0&&v<1)lines.push(label+': '+(v*100).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%');};
   add('Рыночная оценка без маржи (если сохранена)',b?.pm??p.pm??b?.mkt);
   add('Оценка по статистике',b?.pmod??p.pmod);
   add('Базовый расчёт модели',b?.pbase??p.pbase);
@@ -5873,7 +5907,7 @@ function reportProbabilityHtml(p,A,prob){
   const adjusted=Array.isArray(b?.adj)?b.adj:[],critic=b?.critic||'';
   const summary=snap.summary||A?.summary||'';
   const facts=Array.isArray(snap.facts)&&snap.facts.length?snap.facts:Array.isArray(A?.facts)?A.facts:[];
-  let h='<section class="report-prob-explain"><b>Почему был получен этот прогноз'+(prob===null?'':': '+prob.toFixed(1)+'%')+'</b>';
+  let h='<section class="report-prob-explain"><b>Почему был получен этот прогноз'+(prob===null?'':': '+prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%')+'</b>';
   if(lines.length)h+=lines.map(x=>'<div class="report-prob-line">'+esc(x)+'</div>').join('');
   if(adjusted.length)h+=adjusted.filter(x=>x&&x.factor&&Number.isFinite(Number(x.pp))).map(x=>'<div class="report-prob-line">'+esc('Поправка '+(Number(x.pp)>=0?'+':'')+x.pp+' п.п. — '+x.factor)+'</div>').join('');
   if(reason||detail)h+='<div class="report-prob-reason">'+esc(reason||detail)+'</div>'+(detail&&detail!==reason&&reason?'<div class="report-prob-reason">'+esc(detail)+'</div>':'');
@@ -5900,11 +5934,12 @@ function reportCard(key,state,title,summary,body){
 function reportLeg(p,showReason){
   const why=explainPred(p),prob=reportProbability(p);
   const isLeg=p.src==='express',label=p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
-  const dateLine=label+' · '+(p.virtual?'Прогноз: ':isLeg?'Записано: ':'Ставка: ')+reportDate(p.at);
-  const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—')+' · кэф '+(p.odd||'—');
-  const probButton=prob!==null?' · <button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+prob.toFixed(1)+' процентов">Прогноз '+prob.toFixed(1)+'% ▾</button>':'';
-  const score=p.final?(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+p.final+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-meta">'+esc(dateLine)+'</div><div class="report-meta">'+esc('Начало матча: '+reportDate(p.ms,true)+(p.league?' · '+p.league:''))+'</div><div class="report-pick">'+esc(pick)+probButton+'</div><div class="report-meta">'+esc(score)+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const recordLabel=p.virtual?'Прогноз сохранён':isLeg?'Записано':'Ставка внесена';
+  const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—');
+  const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
+  const probButton=prob!==null?'<button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+esc(probText)+'">Прогноз '+esc(probText)+' ▾</button>':'';
+  const score=p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
+  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div><div class="report-score">'+score+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
@@ -5915,7 +5950,7 @@ function reportLeg(p,showReason){
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
   const e=row.e,missing=e.legs.length-row.legs.length,t=tally(row.legs.map(p=>p.state));
-  const summary='<div class="report-meta">'+esc('Ставка: '+reportDate(e.at)+' · общий кэф '+(e.total||'—'))+'</div>'+
+  const summary='<div class="report-dates">'+reportDateCell('Экспресс внесён',reportDate(e.at))+reportDateCell('Общий коэффициент',reportDecimal(e.total))+'</div>'+
     '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+reportFinance(row.money);
   const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+row.legs.map(p=>reportLeg(p,true)).join('');
   return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>');
@@ -5990,7 +6025,7 @@ function initStats(){
 
 /* ----- вкладка «Мои экспрессы» ----- */
 const plural = (n, a, b, c) => { const k = Math.abs(n) % 100, j = k % 10; return k > 10 && k < 20 ? c : j === 1 ? a : j >= 2 && j <= 4 ? b : c; };
-const fmtDT = ts => new Date(ts).toLocaleString([], { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+const fmtDT = ts => {const d=new Date(ts);return Number.isFinite(d.getTime())?d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'не указано';};
 /* Обратный отсчёт до конца матча (оценка). Футбол: по таймеру Fonbet. Другие виды спорта: по типичной длительности от начала */
 const DUR = { football: 6600, hockey: 9000, basket: 8100, volley: 6300 };
 function timerNow(m){
