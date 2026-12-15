@@ -266,6 +266,12 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .report-label{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .report-label>span:first-child{min-width:0}
 .report-label>span:last-child{flex-shrink:0;font-weight:700}
+
+.bet-condition{margin:7px 0;padding:8px 9px;border-left:3px solid #69a5ff;background:rgba(105,165,255,.07);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.bet-condition b{display:block;margin-bottom:3px}
+.bet-condition .condition-scope{font-size:11px;color:var(--muted);margin-top:4px}
+.btn-fb.btn-fb-small{background:#1e88e5;font-size:11px;padding:4px 8px;line-height:1.3;margin:4px 0;border-radius:5px;width:auto;display:inline-block}
+.bet-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0}
 </style>
 </head>
 <body>
@@ -2004,6 +2010,53 @@ function resolvePickL(m, market){
   const r = resolvePick(m, market); if (r.key) return r;
   const k = looseKey(market); return k ? { key: k, sub: -1, off: true } : r;
 }
+/* Deterministic Russian settlement explanation, shared by live cards and saved records. */
+function betConditions(o,key,sub=''){
+  const t1=String(o.team1||o.t1||'Первая команда'),t2=String(o.team2||o.t2||'Вторая команда');
+  const k=String(key||'').trim(),sport=o.sportKey||o.sk||'';
+  const unit=['football','hockey'].includes(sport)?'голы':'единицы счёта';
+  const scope=sub?'Учитывается только рынок «'+sub+'», а не весь матч.':'Учитывается расчётный период выбранного рынка. Основное/дополнительное время — по правилам букмекера.';
+  const result=(win,lose,refund='')=>({win,lose,refund,scope});
+  if(k==='П1'||k==='П2'){const t=k==='П1'?t1:t2;return result('«'+t+'» должна победить.','Ничья или поражение команды «'+t+'».');}
+  if(k==='X')return result('Команды должны завершить расчётный период с равным счётом.','Победа любой из команд.');
+  if(k==='1X'||k==='X2'){const t=k==='1X'?t1:t2;return result('«'+t+'» должна победить или сыграть вничью.','Поражение команды «'+t+'».');}
+  if(k==='12')return result('Должна победить любая из двух команд.','Ничья.');
+  if(k==='ОЗ да')return result('«'+t1+'» и «'+t2+'» должны забить хотя бы по одному голу.','Хотя бы одна команда останется без голов.');
+  if(k==='ОЗ нет')return result('Хотя бы одна из команд должна остаться без голов. Счёт 0:0 тоже подходит.','Обе команды забьют хотя бы по одному голу.');
+  const m=k.match(/^(Ф[12]|Т[БМ]|ИТ[12][БМ])\((-?\+?\d+(?:[.,]\d+)?)\)$/);
+  if(!m)return null;
+  const type=m[1],v=Number(m[2].replace(',','.'));
+  if(!Number.isFinite(v)||Math.abs(v*4-Math.round(v*4))>1e-8||Math.abs(v)>10000)return null;
+  const handicap=type[0]==='Ф',individual=type.startsWith('ИТ'),greater=handicap||type.endsWith('Б');
+  const team=type.includes('2')?t2:t1;
+  if(!handicap&&v<0)return null;
+  const fmt=n=>String(+n.toFixed(2)).replace('.',',');
+  const label=handicap?'Разница счёта «'+team+'» минус соперник':individual?'Результат команды «'+team+'» ('+unit+')':'Общий результат двух команд ('+unit+')';
+  const one=line=>{
+    const limit=handicap?-line:line,integer=Number.isInteger(limit);
+    const min=Math.floor(limit)+1,max=Math.ceil(limit)-1;
+    const yes=handicap?(min>0?'«'+team+'» должна победить с разницей не менее '+min+'.':min===0?'«'+team+'» должна победить или сыграть вничью.':'«'+team+'» может победить, сыграть вничью или проиграть с разницей не более '+Math.abs(min)+'.'):greater?label+' — '+min+' или больше.':label+' — '+max+' или меньше.';
+    const no=greater?label+' — '+max+' или меньше.':label+' — '+min+' или больше.';
+    const refund=integer?(handicap?(limit===0?'Ничья.':limit>0?'«'+team+'» победит с разницей ровно '+limit+'.':'«'+team+'» проиграет с разницей ровно '+Math.abs(limit)+'.'):label+' — ровно '+limit+'.'):'';
+    return {yes,no,refund};
+  };
+  if(Math.abs(Math.round(v*4)%2)===1){
+    const halves=[v-.25,v+.25].map(x=>({line:x,...one(x)}));
+    return result('Четвертная линия: ставка делится на две равные части — '+fmt(halves[0].line)+' и '+fmt(halves[1].line)+'. Для полного выигрыша должны выполниться оба условия: '+halves.map(x=>x.yes).join(' '),'Каждая половина проигрывает отдельно: '+halves.map(x=>fmt(x.line)+': '+x.no).join(' '),halves.filter(x=>x.refund).map(x=>'Возврат половины по линии '+fmt(x.line)+': '+x.refund).join(' '));
+  }
+  const q=one(v);
+  if(type==='ТМ'&&v===.5)return result('Ни одна команда не должна набрать результат: счёт 0:0.','Любое изменение счёта в расчётном периоде.');
+  return result(q.yes,q.no,q.refund);
+}
+function betConditionHtml(o,key,sub='',saved=null){
+  const c=saved&&typeof saved.win==='string'?saved:betConditions(o,key,sub);
+  if(!c)return '<div class="bet-condition">Не удалось однозначно расшифровать рынок. Проверьте его название и правила расчёта.</div>';
+  return '<div class="bet-condition"><b>Условия исхода: '+esc(key)+'</b><div>Выигрыш: '+esc(c.win)+'</div><div>Проигрыш: '+esc(c.lose)+'</div>'+(c.refund?'<div>Возврат: '+esc(c.refund)+'</div>':'')+'<div class="condition-scope">'+esc(c.scope||'')+'</div></div>';
+}
+function compactFb(o){
+  return '<div class="bet-links">'+fbBtn(o,true)+'</div>';
+}
+
 function describeBet(m, key){
   key = String(key || '');
   if (key === 'П1') return `Победа: ${m.team1}`;
@@ -2147,13 +2200,13 @@ function aiBox(m){
       const ctx = { title: betTitle(m, e), who: w, odd, prob: Number(b.prob) || null, mkt: (e.key && !sb) ? marketProb(m, e.key) : null, reason: b.reason, detail: b.detail, risk: e.risk,
         pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha, value: b.value,
         facts: d && d.facts, lineups: d && d.lineups, players: d && d.key_players, quality: d && d.data_quality, mode: r.mode, prov: r.prov, model: r.model, sources: r.sources, t1: m.team1, t2: m.team2 };
-      h += `<div class="bet ${e.risk}" data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"><div class="bet-top"><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? '🎯 Нажмите на ставку: покажу в таблице, куда ставить, и полное обоснование ›' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
+      h += `<div class="bet ${e.risk}" data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"><div class="bet-top"><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${betConditionHtml(m,e.key||b.market,sb?sb.name:'')}${compactFb(m)}${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? '🎯 Нажмите на ставку: покажу в таблице, куда ставить, и полное обоснование ›' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
     });
   } else if (d && Array.isArray(d.bets)){
     h += `<div class="why">${d.hidden && d.hidden.length && !(d.dropped && d.dropped.length) ? '🎨 Ставок выбранных цветов (' + esc(wantTxt(r.want)) + ') нет. Ниже ставки других цветов: их можно подтвердить вручную или пересчитать с другим выбором.' : d.dropped && d.dropped.length ? '🧐 Критик снял все ставки этого разбора: рекомендовать нечего. Ниже причина. Если всё же хотите поставить, подтвердите ставку вручную.' : esc(d.no_bet_reason || 'ИИ не предложил ставок по этому матчу.')}</div>`;
   } else h += `<div class="log">${esc(r.raw || '')}</div>`;
   if (d && Array.isArray(d.dropped) && d.dropped.length) h += droppedHtml(m, d);
-  h += `<div class="ai-foot">Разбор при счёте ${esc(r.score)} в ${clock(r.at)}${r.score !== m.score ? ' · <span class="bad">счёт изменился, пересчитайте</span>' : ''}. ИИ не знает исход матча, это разбор коэффициентов, а не гарантия.</div>${confirmAllCtl(m)}<button class="btn-more" data-act="reanalyze">🔄 Пересчитать</button></div>`;
+  h += `<div class="ai-foot">Разбор при счёте ${esc(r.score)} в ${clock(r.at)}${r.score !== m.score ? ' · <span class="bad">счёт изменился, пересчитайте</span>' : ''}. ИИ не знает исход матча, это разбор коэффициентов, а не гарантия.</div>${confirmAllCtl(m)}${compactFb(m)}<button class="btn-more" data-act="reanalyze">🔄 Пересчитать</button></div>`;
   return h;
 }
 
@@ -3854,7 +3907,7 @@ function fbUrl(o){
   const base = 'https://fon.bet/sports/' + encodeURIComponent(alias || 'football');
   return seg ? `${base}/${encodeURIComponent(seg)}/${encodeURIComponent(mid)}` : base;
 }
-function fbBtn(o){ return `<a class="btn-fb" href="${esc(fbUrl(o))}" target="_blank" rel="noopener">🔗 Открыть на Фонбете</a>`; }
+function fbBtn(o,small=false){ return `<a class="btn-fb${small?' btn-fb-small':''}" href="${esc(fbUrl(o))}" target="_blank" rel="noopener noreferrer">🔗 Открыть на Фонбете</a>`; }
 function fbFill(byId){   // у старых записей нет раздела спорта и сегмента: дописываем, пока матч есть в линии
   const fix = x => { if (!x.seg){ const m = byId[String(x.mid)]; if (m && m.seg){ x.seg = m.seg; x.alias = m.alias || ''; } } };
   preds.forEach(fix); analyses.forEach(fix);
@@ -4041,7 +4094,7 @@ function renderExpressResult(scroll){
   if(r.X)h+=`<div class="hint" style="text-align:left">Даже высокие вероятности отдельных событий не означают высокую вероятность всего экспресса. Оценка не проверена на независимой выборке.</div>`;
   if (r.legs.length) h += `<div class="ai-foot">Нажмите на ставку, чтобы открыть матч и прогноз.</div>`;
   r.legs.forEach((l, i) => {
-    h += `<div class="bet ${l.risk}" data-mid="${esc(l.id)}"><div class="bet-top"><b>${i + 1}. ${esc(l.market)}</b><span class="bet-who">→ ${esc(l.desc)}</span><span class="bet-odd">кэф ${esc(l.odd)}</span><span class="bet-risk">${RISK[l.risk]}</span></div><div class="ex-leg-match">${esc(l.title)}</div>${fbBtn({ mid: l.id })}<div class="bet-why">${esc(l.reason)}</div>${l.p ? `<div class="why">${l.pm ? 'рынок ' + pct(l.pm) + ' → ' : ''}модель ${pct(l.pbase ?? l.p)}${l.pAI !== null && l.pAI !== undefined ? ' · ИИ ' + pct(l.pAI) : ''} → итог <b>${pct(l.p)}</b> · выгода ${(() => { const e = evOf(l.p, l.push || 0, l.odd); return (e >= 0 ? '+' : '') + Math.round(e * 100) + '%'; })()}</div>` : ''}${l.critic ? `<div class="why">🧐 ${esc(l.critic)}</div>` : ''}</div>`;
+    h += `<div class="bet ${l.risk}" data-mid="${esc(l.id)}"><div class="bet-top"><b>${i + 1}. ${esc(l.market)}</b><span class="bet-who">→ ${esc(l.desc)}</span><span class="bet-odd">кэф ${esc(l.odd)}</span><span class="bet-risk">${RISK[l.risk]}</span></div><div class="ex-leg-match">${esc(l.title)}</div><div class="bet-why">${esc(l.reason)}</div>${betConditionHtml(matchById[String(l.id)]||l,l.market,l.sub||'',l.conditions)}${compactFb(matchById[String(l.id)]||{mid:l.id,seg:l.seg,alias:l.alias})}${l.p ? `<div class="why">${l.pm ? 'рынок ' + pct(l.pm) + ' → ' : ''}модель ${pct(l.pbase ?? l.p)}${l.pAI !== null && l.pAI !== undefined ? ' · ИИ ' + pct(l.pAI) : ''} → итог <b>${pct(l.p)}</b> · выгода ${(() => { const e = evOf(l.p, l.push || 0, l.odd); return (e >= 0 ? '+' : '') + Math.round(e * 100) + '%'; })()}</div>` : ''}${l.critic ? `<div class="why">🧐 ${esc(l.critic)}</div>` : ''}</div>`;
   });
   if (!r.saved) h += `<div class="cf-row exp-conf">${stakeCtl('exp:new', r.total.toFixed(2))}<button class="cf-btn" id="exConfirm">✅ Подтвердить экспресс</button></div><div class="hint" style="text-align:left">Экспресс попадёт в «📚 Мои экспрессы» и будет отслеживаться только после подтверждения. Коэффициенты фиксируются на момент подтверждения.</div>`;
   else h += `<div class="ai-sum">✅ Экспресс подтверждён: ставка ${rub(r.stake)}, общий кэф ${r.total.toFixed(2)}, возможный выигрыш ${rub(r.stake * r.total)}. Слежу за ним во вкладке «📚 Мои экспрессы».</div>`;
@@ -4229,7 +4282,7 @@ function expFinalLeg(m, x, c){
     title: `${m.sportIcon} ${m.league} · ${m.team1} — ${m.team2} (${m.status === 'live' ? '🔴 ' + m.score : fmtStart(m)})` };
 }
 function saveExpDraft(){
-  try { if (expResult && expResult.state === 'done' && !expResult.saved) localStorage.setItem('fb_expres', JSON.stringify(expResult)); else localStorage.removeItem('fb_expres'); } catch (e){}
+  try { if (expResult && expResult.state === 'done' && !expResult.saved){for(const l of expResult.legs||[]){const m=matchById[String(l.id)];if(m){l.t1=m.team1;l.t2=m.team2;l.sk=m.sportKey;l.seg=m.seg;l.alias=m.alias;l.conditions=betConditions(m,l.market,l.sub||'');}}localStorage.setItem('fb_expres',JSON.stringify(expResult));}else localStorage.removeItem('fb_expres'); } catch (e){}
 }
 /* Dedicated Chat express pipeline; previous provider pipeline remains intact. */
 async function buildChatExpressResult(list,n,auto,allowedRisk,stage,f=readScan()){
@@ -4258,7 +4311,7 @@ async function buildChatExpressResult(list,n,auto,allowedRisk,stage,f=readScan()
     const names=[m.team1,m.team2].map(v=>m.sportKey+'|'+normName(v));
     if(names.some(k=>seen.has(k)))continue;
     names.forEach(k=>seen.add(k));
-    legs.push({id,market:b.market,desc:describeBet(m,b.market),odd:b.odds,p,pm:null,pbase:p,pAI:null,pmod:null,push:0,ev:evOf(p,0,b.odds),risk:b.risk,reason:b.reason,matchStatus:m.status,matchScore:m.score,title:m.sportIcon+' '+m.league+' · '+m.team1+' — '+m.team2+' ('+(m.status==='live'?'LIVE '+m.score:fmtStart(m))+')'});
+    legs.push({id,t1:m.team1,t2:m.team2,sk:m.sportKey,seg:m.seg,alias:m.alias,conditions:betConditions(m,b.market),market:b.market,desc:describeBet(m,b.market),odd:b.odds,p,pm:null,pbase:p,pAI:null,pmod:null,push:0,ev:evOf(p,0,b.odds),risk:b.risk,reason:b.reason,matchStatus:m.status,matchScore:m.score,title:m.sportIcon+' '+m.league+' · '+m.team1+' — '+m.team2+' ('+(m.status==='live'?'LIVE '+m.score:fmtStart(m))+')'});
     if(legs.length>=n)break;
   }
   if(!auto&&legs.length!==n)throw Error('Chat: в ручном выборе есть связанные события с повторяющимися участниками. Выберите независимые события.');
@@ -4766,7 +4819,7 @@ function touchTrack(m){
 function makePred(m, o){
   touchTrack(m);
   return { pid: uid('p'), src: o.src, mid: String(m.id), sk: m.sportKey, seg: m.seg || '', alias: m.alias || '', ms: m.start || 0, t1: m.team1, t2: m.team2, league: m.league, icon: m.sportIcon,
-    market: o.market, sub: o.sub || '', risk: o.risk, odd: o.odd, prob: o.prob || null, desc: o.desc || '', reason: o.reason || '',
+    market: o.market, sub: o.sub || '', risk: o.risk, odd: o.odd, prob: o.prob || null, desc: o.desc || '', reason: o.reason || '', conditions:betConditions(m,o.market,o.sub||''),
     pAI: o.pAI ?? null, pbase: o.pbase ?? null, pm: o.pm ?? null, pf: o.pf ?? null, ev: o.ev ?? null,
     aiProv: o.aiProv || '', aiModel: o.aiModel || '', aiMode: o.aiMode || '', sProv: o.sProv || '', sModel: o.sModel || '',
     at: Date.now(), state: o.key ? 'pending' : 'unknown', note: o.key ? '' : 'ставка не распознана — отметьте вручную' };
@@ -4914,13 +4967,14 @@ function recordAnalysis(m){
   const oldIds = new Set(old.map(a => a.aid));
   analyses = analyses.filter(a => !oldIds.has(a.aid)); preds = preds.filter(p => !(p.virtual && oldIds.has(p.aid)));
   const r = aiResults[m.id];
-  const A = { aid: uid('a'), mid: String(m.id), seg: m.seg || '', alias: m.alias || '', t1: m.team1, t2: m.team2, league: m.league, icon: m.sportIcon, at: Date.now(), score: m.score, ms: m.start || 0,
+  const A = { aid: uid('a'), mid: String(m.id), seg: m.seg || '', alias: m.alias || '', t1: m.team1, t2: m.team2, sk:m.sportKey, league: m.league, icon: m.sportIcon, at: Date.now(), score: m.score, ms: m.start || 0,
     summary: (r && r.data && r.data.summary) || '', facts: (r && r.data && Array.isArray(r.data.facts)) ? r.data.facts.slice(0, 8).map(String) : [], lineups: (r && r.data && r.data.lineups) || null,
     players: (r && r.data && Array.isArray(r.data.key_players)) ? r.data.key_players.slice(0, 16) : [], quality: (r && r.data && r.data.data_quality) || '', mode: (r && r.mode) || '', sources: ((r && r.sources) || []).slice(0, 8),
     prov: (r && r.prov) || '', model: (r && r.model) || '', chatModules: (r && r.chatModules) || (r && r.data && r.data.chatModules) || null, chatWeights: aiCfg.analyst === 'chat' ? Object.assign({}, aiCfg.chatWeights) : null, scoutProv: (r && r.scoutProv) || '', scoutModel: (r && r.scoutModel) || '', notes: (r && r.notes) || [], ctx: null, criticNote: (r && r.critic && r.critic.notes) || '', bets: [], timeline: [{ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }], final: null, ended: null };
   es.forEach(e => {
     const sb = e.sub >= 0 ? m.subs[e.sub] : null;
     const b = { market: e.key || String(e.b.market || ''), key: e.key, sub: sb ? sb.name : '', risk: e.risk,
+      conditions:betConditions(m,e.key||e.b.market,sb?sb.name:''),
       odd: e.key && !e.off ? Number(sb ? sb.odds[e.key] : m.odds[e.key]) : (Number(e.b.odds) || 0), off: !!e.off, desc: betWho(m, e), reason: e.b.reason || '', pid: null, detail: String(e.b.detail || ''),
       prob: Number(e.b.prob) || null, mkt: (e.key && !sb) ? marketProb(m, e.key) : null,
       pm: e.b.pm ?? null, pmod: e.b.pmod ?? null, pAI: e.b.pAI ?? null, pbase: e.b.pbase ?? null, pf: e.b.pf ?? null, ev: e.b.ev ?? null, kelly: e.b.kelly ?? null, adj: e.b.adj || [], critic: e.b.critic || '', alpha: e.b.alpha, value: e.b.value };
@@ -5054,7 +5108,7 @@ function analysisBetHtml(A, b, i){
   const ctx = { title: (b.sub ? b.sub + ': ' : '') + b.market, who: b.desc, odd: b.odd, prob: b.prob, mkt: b.mkt, reason: b.reason, detail: b.detail, risk: b.risk,
     pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha,
     facts: A.facts, lineups: A.lineups, players: A.players, quality: A.quality, mode: A.mode, prov: A.prov, model: A.model, sources: A.sources, t1: A.t1, t2: A.t2 };
-  return `<div class="bet ${b.risk}" data-bd="${esc(bkey)}"><div class="bet-top"><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}<div class="tap-hint">Нажмите на ставку: полное обоснование ›</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
+  return `<div class="bet ${b.risk}" data-bd="${esc(bkey)}"><div class="bet-top"><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}${compactFb(A)}<div class="tap-hint">Нажмите на ставку: полное обоснование ›</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 /* Если в разборе есть подтверждённые ставки, показываем только их; остальные прогнозы ИИ свёрнуты */
 function analysisCard(A){
@@ -5449,7 +5503,7 @@ function reportLeg(p,showReason){
     '<div class="report-sub">'+esc(label+' · '+fmtDT(p.at)+' · '+(p.league||''))+'</div><div>'+esc((p.sub?p.sub+': ':'')+(p.desc||p.market||'—'))+' · кэф '+esc(p.odd||'—')+(prob>0&&prob<100?' · прогноз '+prob.toFixed(1)+'%':'')+'</div>'+
     '<div class="report-sub">'+esc(p.final?'Итоговый/зафиксированный счёт: '+p.final+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен')+(p.manual||p.via==='manual'?' · введён вручную':'')+'</div>'+
     (!p.virtual&&p.src!=='express'?'<div>'+esc(reportMoneyText(predMoney(p)))+'</div>':'')+
-    (why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+    betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (showReason&&p.reason?'<div class="why">Первоначальное обоснование: '+esc(p.reason)+'</div>':'')+
     '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button></div>';
 }
@@ -5586,8 +5640,8 @@ function applyScore(mid, a, b, via){
 }
 function legHtml(p){
   return `<div class="hx-leg ${p.state}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
-    <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}
-    <div class="hx-l">${liveLine(p)} <span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p)}</div>${p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
+    <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}${betConditionHtml(p,p.market,p.sub,p.conditions)}
+    <div class="hx-l">${liveLine(p)} <span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
     ${p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 function expCard(ex, pm, no){
@@ -5706,7 +5760,8 @@ async function analyzeTopLine(scope){
     paint('🧠 '+aiName()+': комментарий к выбранным событиям...',88);
     try{const response=await aiRequest('Кратко опиши риски уже отобранных событий, не предлагай другие рынки, не выдумывай факты. JSON {"notes":""}. '+JSON.stringify(top.map(c=>({id:c.m.id,market:c.k,p:c.p,team1:c.m.team1,team2:c.m.team2}))),{json:true,temp:.1,maxTokens:1200});const d=parseBets(response.text);if(d&&typeof d.notes==='string')note='\nКомментарий '+aiName(response.prov)+': '+d.notes.slice(0,1500);}catch(e){note='\nИИ недоступен: показан расчёт модели.';}
   }
-  finish('done',heading+'\n'+scanConfigText(f)+'\n\n'+top.map((c,i)=>(i+1)+'. '+line(c)).join('\n')+note+'\n\nВероятности приблизительные; выигрыш не гарантируется.');
+  finish('done',heading+'\n'+scanConfigText(f)+note+'\n\nВероятности приблизительные; выигрыш не гарантируется.');
+  out.insertAdjacentHTML('beforeend',top.map((c,i)=>'<div class="report-row"><b>'+esc((i+1)+'. '+line(c))+'</b>'+betConditionHtml(c.m,c.k)+compactFb(c.m)+'</div>').join(''));
   }catch(e){finish('error',String(e.message||e));}
 }
 
