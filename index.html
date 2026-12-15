@@ -359,6 +359,19 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .report-card .report-potential-note{grid-column:1/-1;font-size:11px;margin-top:3px}
 .report-card .report-expand{margin-top:5px;padding-top:8px;border-top:1px solid var(--border,#41454c);font-size:12px}
 @media(max-width:340px){.report-card .report-finance{grid-template-columns:repeat(2,minmax(0,1fr))}.report-card .report-number b{font-size:14px}}
+
+.match-clock{margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;line-height:1.55}
+.mc-state{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;margin-bottom:4px}.mc-dot{width:9px;height:9px;flex-shrink:0;border-radius:50%;background:currentColor}
+.mc-live{color:#36c77b}.mc-wait{color:#e5b34b}.mc-unknown{color:var(--muted)}
+.mc-wait .mc-dot{animation:mcPulse 1.6s ease-in-out infinite}@keyframes mcPulse{50%{opacity:.3}}
+.mc-time{display:flex;gap:5px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}.mc-time span{color:var(--muted)}.mc-time b{color:var(--text);font-weight:600}
+.status-live{background:rgba(54,199,123,.13);color:#36c77b}.live-dot{background:#36c77b;animation:none}.status-upcoming{background:rgba(229,179,75,.12);color:#e5b34b}
+.quick-picks{margin:9px 0 12px}.quick-picks-title{font-size:13px;font-weight:700;margin-bottom:6px}.quick-pick{border:1px solid var(--border);border-left:3px solid #79a9e3;border-radius:8px;padding:9px;margin:6px 0;background:rgba(121,169,227,.055)}
+.quick-pick-name{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.quick-pick-meta{font-size:12px;margin:5px 0;color:var(--muted);line-height:1.5}.quick-pick .bet-actions{gap:7px;margin:8px 0 0}.quick-pick .bet-actions .cf-btn{padding:7px 9px;font-size:12px}
+.pick-link{display:inline-flex;align-items:center;text-decoration:none;min-height:32px}
+.odd-btn[data-pk].pick-low,.odd-btn[data-pk].pick-medium,.odd-btn[data-pk].pick-high{cursor:pointer;touch-action:manipulation}.q-badge.q-neutral{background:rgba(145,160,180,.12);color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.mc-wait .mc-dot{animation:none}}
+.odd-btn.quick-selected{outline:2px solid #79a9e3;cursor:pointer;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -606,7 +619,7 @@ window.addEventListener('load', () => {
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
   $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
   $('aiOutput').addEventListener('click',handlePickTap);
-  document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
+  document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav],.odd-btn[role="button"][data-pk]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
   $('btnExport').addEventListener('click', exportAll);
   $('btnImport').addEventListener('click', () => $('impFile').click());
   $('impFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importAll(f); e.target.value = ''; });
@@ -1109,7 +1122,7 @@ function cardHtml(m, showLeague, modal=false){
   restoreAi(m);
   const entries = Object.entries(m.odds).filter(([k]) => !m.prim || !m.prim.length || m.prim.includes(k)), pk = pickMap(m);
   const oddsHtml = entries.length
-    ? `<div class="odds-grid">` + entries.map(([k, v]) => `<div class="odd-btn ${m.oddsDir[k] || ''} ${pk[k] ? 'pick-' + pk[k] : ''}"><span class="odd-label">${esc(k)}</span><span class="odd-val">${esc(v)}</span></div>`).join('') + `</div>`
+    ? `<div class="odds-grid">` + entries.map(([k, v]) => `<div class="odd-btn ${m.oddsDir[k] || ''} ${pk[k] ? 'pick-' + pk[k] : ''}" data-pk="${esc(k)}" data-ps="-1"${pk[k]?' role="button" tabindex="0" aria-label="Открыть исход на Фонбете"':''}><span class="odd-label">${esc(k)}</span><span class="odd-val">${esc(v)}</span></div>`).join('') + `</div>`
     : `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Коэффициенты закрыты</div>`;
   const badge = m.status === 'live'
     ? `<span class="status-badge status-live"><span class="live-dot"></span><span class="live-timer" data-id="${esc(m.id)}">${esc(fmtTimer(m, false))}</span></span>`
@@ -1291,7 +1304,7 @@ function renderMatches(){
 }
 
 const nParam = p => { const n = parseFloat(String(p).replace(',', '.')); return isNaN(n) ? null : n; };
-const oddCell = (label, val, dir, pkey) => `<div class="odd-btn ${dir || ''} ${currentPicks[pkey || label] ? 'pick-' + currentPicks[pkey || label] : ''}" data-pk="${esc(pkey || label)}" data-ps="${currentSub}"><span class="odd-label">${esc(label)}</span><span class="odd-val">${esc(val)}${dir === 'up' ? ' ▲' : dir === 'down' ? ' ▼' : ''}</span></div>`;
+const oddCell = (label, val, dir, pkey) => `<div class="odd-btn ${dir || ''} ${currentPicks[pkey || label] ? 'pick-' + currentPicks[pkey || label] : ''}" data-pk="${esc(pkey || label)}" data-ps="${currentSub}"${currentPicks[pkey||label]?' role="button" tabindex="0" aria-label="Открыть исход на Фонбете"':''}><span class="odd-label">${esc(label)}</span><span class="odd-val">${esc(val)}${dir === 'up' ? ' ▲' : dir === 'down' ? ' ▼' : ''}</span></div>`;
 
 /* Разбираем коэффициенты в таблицы: Исход / Фора / Тотал */
 function marketTables(odds, dirs){
@@ -1391,7 +1404,7 @@ function renderDetails(m,oddsPreview=''){
   }
   if (hasFocus) h += focus ? `<button class="btn-more" data-act="allmk">📋 Показать все рынки</button>` : `<button class="btn-more" data-act="focusmk">⬆️ Только рынки из прогноза</button>`;
   const markets=mkBlock(m.id+'|markets','📋 Таблица коэффициентов и информация о матче',oddsPreview+h,true);
-  return '<div class="analysis-result">'+aiBox(m)+'</div>'+ (tvBtn(m)||`<div class="fb-row">${fbBtn(m)}</div>`)+myBetsBox(m)+'<div class="market-fold">'+markets+'</div>';
+  return matchClockHtml({mid:String(m.id),ms:m.start,sk:m.sportKey})+'<div class="analysis-result">'+aiBox(m)+'</div>'+ (tvBtn(m)||`<div class="fb-row">${fbBtn(m)}</div>`)+myBetsBox(m)+'<div class="market-fold">'+markets+'</div>';
 }
 
 function openOnly(card){
@@ -1472,6 +1485,7 @@ function tick(){
   if(!paused&&navigator.onLine!==false&&((feedJob&&Date.now()-feedJob.at>22000)||(!loading&&nextAt&&Date.now()-nextAt>5000)))loadOdds(true);
   if(document.hidden)return;
   updateAnalysisClocks();
+  updateMatchClocks();
   document.querySelectorAll('.live-timer').forEach(el => { const m = matchById[el.dataset.id]; if (m) el.textContent = fmtTimer(m, false); });
   document.querySelectorAll('.cd').forEach(el => { const m = matchById[el.dataset.id]; if (m){ const c = cdText(m); if (c) el.textContent = c; } });
   document.querySelectorAll('.timer-full').forEach(el => { const m = matchById[el.dataset.id]; if (m) el.textContent = fmtTimer(m, true); });
@@ -2269,6 +2283,11 @@ function qualityOf(mode, quality, notes, nBets, nHidden){
   const u = why.filter((x, i) => why.indexOf(x) === i);
   return { lvl: u.length ? 'weak' : 'good', why: u };
 }
+function analysisQualityLabel(A){
+  const Q=qualityOf(A.mode,A.quality,A.notes,A.bets?.length||0,0),q={low:'мало данных',medium:'среднее качество данных',high:'высокое качество данных'}[A.quality]||'качество данных не указано';
+  const warning=Q.lvl==='weak'||A.quality==='low';
+  return '<span class="q-badge q-'+(warning?'weak':'neutral')+'" title="'+esc(Q.why.join(' · ')||'Технический статус разбора, не результат ставки')+'">Разбор сохранён · '+esc(q)+(Q.lvl==='weak'?' · часть источников недоступна':'')+'</span>';
+}
 function aiQuality(r){
   if (!r || r.state !== 'done') return null;
   const d = r.data || {};
@@ -2300,7 +2319,7 @@ function updateAnalysisClocks(){
 function aiButton(m){
   const r = aiResults[m.id], Q = aiQuality(r);
   const cls = !r ? 'q-none' : r.state === 'loading' ? 'q-none' : r.state === 'done' ? (Q.lvl === 'good' ? 'q-good' : 'q-weak') : 'q-err';
-  const label = !r ? '⚡ AI Анализ матча' : r.state === 'loading' ? '⏳ Анализ… '+(r.progress||0)+'%' : r.state === 'done' ? (r.mode === 'chat' && r.data && !r.data.bets?.length ? '🟡 Chat: без прогноза — причины' : Q.lvl === 'good' ? '🟢 Анализ выполнен — показать' : '🟡 Часть этапов не сработала — показать') : '⚠️ Ошибка — повторить';
+  const label = !r ? '⚡ AI Анализ матча' : r.state === 'loading' ? '⏳ Анализ… '+(r.progress||0)+'%' : r.state === 'done' ? (r.mode === 'chat' && r.data && !r.data.bets?.length ? '🟡 Chat: без прогноза — причины' : Q.lvl === 'good' ? 'Анализ завершён — показать' : '🟡 Анализ с ограничениями — показать') : '⚠️ Ошибка — повторить';
   return `<button class="btn-analyze-match ${cls}" data-act="analyze"${r && r.state === 'loading' ? ' disabled' : ''}>${label}</button>${r&&r.state==='loading'&&!expanded.has(String(m.id))?analysisProgressHtml(r):''}${Q && Q.lvl === 'weak' ? `<div class="q-why">⚠️ ${esc(Q.why.join(' · '))}</div>` : ''}${rkOpen.has(String(m.id)) ? riskPickerHtml(m) : ''}`;
 }
 function aiBox(m){
@@ -2309,7 +2328,7 @@ function aiBox(m){
   if (r.state === 'loading') return `<div class="ai-box">${analysisProgressHtml(r)}</div>`;
   if (r.state === 'error') return `<div class="ai-box">${analysisProgressHtml(r)}<div class="bad">${esc(r.text)}</div><button class="btn-more" data-act="reanalyze">🔄 Повторить</button></div>`;
   const d = r.data;
-  let h = `<div class="ai-box"><div class="ai-legend">🟢 надёжная · 🟡 средний риск · 🔴 рискованная (подсвечены и в таблицах коэффициентов)${r.want && r.want.length < 3 ? ` · <b>искали: ${esc(wantTxt(r.want))}</b>` : ''}</div>${aiTagHtml(r)}`;
+  let h = `<div class="ai-box">${quickLivePicks(m,r)}<div class="ai-legend">🟢 надёжная · 🟡 средний риск · 🔴 рискованная (подсвечены и в таблицах коэффициентов)${r.want && r.want.length < 3 ? ` · <b>искали: ${esc(wantTxt(r.want))}</b>` : ''}</div>${aiTagHtml(r)}`;
   h+=analysisProgressHtml(r);
   if (d && d.summary) h += `<div class="ai-sum">${esc(d.summary)}</div>`;
   h += factsHtml(r, d);
@@ -2456,10 +2475,11 @@ function rationaleHtml(c){
   return h;
 }
 /* нажали на ставку: прокручиваем к её ячейке в таблице коэффициентов и мигаем ею (цвет рамки = риск: 🟢 🟡 🔴) */
-function showInTable(bt){
-  const pk=bt.dataset.pk,card=bt.closest('.match-card');if(!pk||!card)return;
-  const cell=[...card.querySelectorAll('.market-fold .odd-btn[data-pk]')].find(x=>x.dataset.pk===pk&&x.dataset.ps===(bt.dataset.ps||'-1'));
-  if(!cell){toast('Этот исход сейчас отсутствует в таблице.');return;}
+function showInTable(bt){return showMarketCell(bt.closest('.match-card'),bt.dataset.pk,bt.dataset.ps||'-1');}
+function showMarketCell(card,pk,sub){
+  if(!pk||!card)return false;
+  const cell=[...card.querySelectorAll('.market-fold .odd-btn[data-pk]')].find(x=>x.dataset.pk===pk&&x.dataset.ps===String(sub));
+  if(!cell)return false;
   for(let parent=cell.parentElement;parent&&parent!==card;parent=parent.parentElement){
     if(parent.classList.contains('mk-body')&&parent.classList.contains('shut')){
       const head=parent.previousElementSibling;
@@ -2468,8 +2488,9 @@ function showInTable(bt){
     }
     if(parent.tagName==='DETAILS')parent.open=true;
   }
+  cell.classList.add('quick-selected');cell.setAttribute('role','button');cell.tabIndex=0;cell.setAttribute('aria-label','Открыть исход на Фонбете');
   cell.scrollIntoView({behavior:'smooth',block:'center'});
-  cell.classList.remove('pk-flash');void cell.offsetWidth;cell.classList.add('pk-flash');setTimeout(()=>cell.classList.remove('pk-flash'),2600);
+  cell.classList.remove('pk-flash');void cell.offsetWidth;cell.classList.add('pk-flash');setTimeout(()=>cell.classList.remove('pk-flash'),2600);return true;
 }
 function toggleBetDetail(bt){
   const k=bt.dataset.bd,dv=bt.querySelector('.bet-detail');if(!dv)return;
@@ -2492,45 +2513,82 @@ function pickNavigation(mid,key,subName=''){
   const payload={v:1,mid:String(m.id),eid:String(sb?sb.id:m.id),t1:m.team1,t2:m.team2,market:key,period:sb?sb.name:'',description:sb?describeSub(m,sb,key):describeBet(m,key),condition:condition?.win||'',odd,factor:factor?.factor||null,line:factor?.line??null,at:Date.now()};
   return {url:fbUrl(m),text,payload};
 }
-function openSelectedMatch(mid,key,subName=''){
-  const nav=pickNavigation(mid,key,subName);
-  if(!nav){toast('Исход или точная ссылка на матч недоступны. Обновите линию.');return false;}
-  // Clipboard is optional; the same user gesture opens a new tab synchronously.
-  const enabled=localStorage.getItem('fb_bridge_enabled')==='1';
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(nav.text).then(()=>toast(enabled?'Исход скопирован. Chat Bridge покажет подсказку, если установлен.':'Исход скопирован. Выберите его на Фонбете вручную.')).catch(()=>{});
-  const url=enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(nav.payload)):nav.url;
-  window.open(url,'_blank','noopener,noreferrer');
-  return true;
+function pickDestination(mid,key,sub=''){
+  const nav=pickNavigation(mid,key,sub),enabled=localStorage.getItem('fb_bridge_enabled')==='1';
+  if(nav)return {url:enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(nav.payload)):nav.url,exact:true,bridge:enabled};
+  const m=matchById[String(mid)]||activeAnalyses().find(a=>String(a.mid)===String(mid))||activePreds().find(p=>String(p.mid)===String(mid));
+  if(!m||!m.seg||!m.alias)return null;
+  return {url:fbUrl(m),exact:false,bridge:false};
 }
-/* A single explicit click on the outcome heading opens the match. Other controls
-   remain independent; navigation never confirms a wager or interacts with a coupon. */
+function openSelectedMatch(mid,key,subName=''){
+  const dest=pickDestination(mid,key,subName);
+  if(!dest){toast('Точная ссылка на матч недоступна.');return false;}
+  if(!dest.exact)toast('Рынок сейчас недоступен. Открываю только матч.');
+  location.assign(dest.url);return true;
+}
+function quickMarket(mid,key,sub=''){
+  const m=matchById[String(mid)];if(!m){toast('Матча сейчас нет в линии.');return;}
+  const subs=sub?m.subs.map((x,i)=>({x,i})).filter(q=>q.x.name===sub):[];
+  if(sub&&subs.length!==1){toast('Игровой период сейчас недоступен.');return;}
+  const index=sub?subs[0].i:-1;
+  if(!(Number((index>=0?m.subs[index].odds:m.odds)[key])>1)){toast('Исход сейчас отсутствует в таблице.');return;}
+  let card=analysisCardNode(mid);
+  if(!card||!card.querySelector('.details.open')){openMatchModal(mid);card=analysisCardNode(mid);}
+  if(showMarketCell(card,key,index))return;
+  showAllMk.add(String(mid));renderAll();card=analysisCardNode(mid);
+  if(!showMarketCell(card,key,index))toast('Исход сейчас отсутствует в таблице.');
+}
 function handlePickTap(e){
-  const btn=e.target.closest('[data-pick-nav],[data-pick-table],[data-pick-detail]');
+  const btn=e.target.closest('[data-pick-nav],[data-pick-table],[data-pick-detail],[data-quick-table],[data-quick-detail]');
   if(btn){
     const interactive=e.target.closest('button,a,input,select,textarea,summary,label');
     if(interactive&&interactive!==btn)return false;
+    if(btn.tagName==='A'){const dest=pickDestination(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');if(dest)btn.href=dest.url;else{e.preventDefault();toast('Точная ссылка на матч недоступна.');}return true;}
     const bt=btn.closest('.bet');
-    if(btn.hasAttribute('data-pick-table')){if(bt)showInTable(bt);}
+    if(btn.hasAttribute('data-quick-table'))quickMarket(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');
+    else if(btn.hasAttribute('data-quick-detail')){
+      const root=btn.closest('.hx,.ai-box'),target=[...(root?.querySelectorAll('.bet[data-bd]')||[])].find(x=>x.dataset.bd===btn.dataset.quickDetail);
+      if(target){const dv=target.querySelector('.bet-detail');if(dv){betOpen.add(target.dataset.bd);dv.classList.add('open');}target.scrollIntoView({block:'start',behavior:'smooth'});}
+    }
+    else if(btn.hasAttribute('data-pick-table')){if(bt&&!showInTable(bt))toast('Исход сейчас отсутствует в таблице.');}
     else if(btn.hasAttribute('data-pick-detail')){if(bt)toggleBetDetail(bt);}
     else openSelectedMatch(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');
     return true;
   }
+  const cell=e.target.closest('.market-fold .odd-btn[data-pk]');
+  if(cell&&['pick-low','pick-medium','pick-high','quick-selected'].some(k=>cell.classList.contains(k))){
+    const card=cell.closest('.match-card'),m=matchById[card?.dataset.id],i=Number(cell.dataset.ps);
+    if(m&&Number.isInteger(i)&&(i===-1||i>=0&&m.subs[i]))openSelectedMatch(m.id,cell.dataset.pk,i>=0?m.subs[i].name:'');
+    return true;
+  }
   if(e.target.closest('button,a,input,select,textarea,summary,label'))return false;
-  const bt=e.target.closest('.bet[data-bd]');if(!bt)return false;
-  // Do not collapse the detail when reading its text or interacting with its links.
-  if(e.target.closest('.bet-detail'))return false;
+  const bt=e.target.closest('.bet[data-bd]');if(!bt||e.target.closest('.bet-detail'))return false;
   toggleBetDetail(bt);return true;
 }
 function pickHeadingAttrs(mid,key,sub=''){
   return key?' role="button" tabindex="0" data-pick-nav="1" aria-label="Открыть матч и показать исход"'+pickNavAttrs(mid,key,sub):'';
 }
-function pickDetailButton(){
-  return '<button type="button" class="cf-btn ghost" data-pick-detail="1">Подробное обоснование</button>';
-}
+function pickDetailButton(){return '<button type="button" class="cf-btn ghost" data-pick-detail="1">Подробное обоснование</button>';}
 function pickNavAttrs(mid,key,sub=''){return ' data-pick-mid="'+esc(mid)+'" data-pick-key="'+esc(key||'')+'" data-pick-sub="'+esc(sub||'')+'"';}
 function pickNavButton(mid,key,sub=''){
   if(!key)return '';
-  return '<button type="button" class="cf-btn ghost" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+'>'+(localStorage.getItem('fb_bridge_enabled')==='1'?'Chat Bridge · найти исход':'Открыть матч / скопировать исход')+'</button>';
+  const dest=pickDestination(mid,key,sub);
+  if(!dest)return '<span class="hint">Точная ссылка недоступна</span>';
+  return '<a class="cf-btn ghost pick-link" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer">'+(dest.exact&&dest.bridge?'На Фонбет · Chat Bridge':dest.exact?'Открыть на Фонбете':'Открыть матч (рынок недоступен)')+'</a>';
+}
+function quickPickHtml(o,key,sub,desc,odd,prob,detailKey,p){
+  const mid=String(o.mid??o.id),M=p&&!p.virtual&&p.src!=='express'?predMoney(p):null;
+  const amount=M?'<div class="quick-pick-meta">'+esc('Сумма '+rub(M.stake)+(M.pending?' · возможная выплата '+rub(M.potential)+' · чистый итог '+sgnRub(M.potential-M.stake):' · итог '+sgnRub(M.profit)))+'</div>':'';
+  return '<div class="quick-pick"><div class="quick-pick-name">'+esc((sub?sub+' · ':'')+(desc||key))+'</div><div class="quick-pick-meta">'+esc('Исход '+key+' · коэффициент '+reportDecimal(odd)+(Number(prob)>0&&Number(prob)<100?' · прогноз '+reportDecimal(prob,1)+'%':''))+'</div>'+amount+'<div class="bet-actions">'+pickNavButton(mid,key,sub)+'<button type="button" class="cf-btn ghost" data-quick-table="1"'+pickNavAttrs(mid,key,sub)+'>В таблице</button><button type="button" class="cf-btn ghost" data-quick-detail="'+esc(detailKey)+'">Обоснование</button></div></div>';
+}
+function quickLivePicks(m,r){
+  const A=r.aid?activeAnalyses().find(a=>a.aid===r.aid):null;
+  const html=pickEntries(m).map((e,i)=>{if(!e.key||e.off)return '';const sb=e.sub>=0?m.subs[e.sub]:null,b=A?A.bets.find(x=>x.market===e.key&&(x.sub||'')===(sb?.name||'')):null,p=b?predOf(b):null;return quickPickHtml(m,e.key,sb?.name||'',betWho(m,e),p&&!p.virtual?p.odd:e.b.odds??(sb?sb.odds:m.odds)[e.key],reportProbability(e.b),(r.aid||m.id)+'|'+i,p);}).join('');
+  return html?'<div class="quick-picks"><div class="quick-picks-title">Исходы из анализа</div>'+html+'</div>':'';
+}
+function quickSavedPicks(A,rows){
+  const html=rows.filter(({b})=>b.market).map(({b,i})=>quickPickHtml(A,b.market,b.sub||'',b.desc,b.odd,reportProbability(b),A.aid+'|'+i,predOf(b))).join('');
+  return html?'<div class="quick-picks"><div class="quick-picks-title">Сохранённые исходы</div>'+html+'</div>':'';
 }
 function factsHtml(r, d){
   const q = d && d.data_quality ? ' · качество данных: ' + ({ high:'высокое', medium:'среднее', low:'низкое' }[d.data_quality] || d.data_quality) : '';
@@ -3952,7 +4010,7 @@ function moneyLine(p){
     }
     return '';
   }
-  if (M.pending) return `<span class="money">💰 Ставка ${rub(M.stake)} · кэф ${odd} → возможный выигрыш ${rub(M.potential)}</span>`;
+  if (M.pending) return `<span class="money">Сумма ${rub(M.stake)} · возможная выплата ${rub(M.potential)} · чистый итог ${sgnRub(M.potential-M.stake)} (при выигрыше)</span>`;
   return `<span class="money ${M.profit > 0 ? 'good' : M.profit < 0 ? 'bad' : ''}">💰 Ставка ${rub(M.stake)} · кэф ${odd} · выигрыш при победе ${rub(M.stake * odd)} → ${M.profit > 0.004 ? `✅ получено ${rub(M.ret)} (${sgnRub(M.profit)})` : M.profit < -0.004 ? `❌ ${M.ret > 0 ? 'вернулась половина ' + rub(M.ret) + ', ' : ''}потеря ${sgnRub(M.profit)}` : `↩️ возврат ${rub(M.ret)}`}</span>`;
 }
 /* мои ставки на матч — прямо на карточке (видно и в «Закрытые») */
@@ -5487,8 +5545,10 @@ function analysisCard(A){
   const pending = rows.some(x => { const p = predOf(x.b); return p && p.state === 'pending'; });
   const tl = (A.timeline || []).map(x => `${x.min ? x.min + ' ' : ''}<b>${esc(x.score)}</b>`).join(' → ');
   let h = `<div class="hx"><div class="hx-head" data-omid="${esc(A.mid)}"><b>${A.icon || ''} ${esc(A.t1)} — ${esc(A.t2)} <span class="open-hint">· открыть ›</span></b><span class="hx-sub" style="margin:0">${hasMine ? `⭐ Мои ставки: ${mine.length} · ` : ''}${fmtDT(A.at)}</span></div>
-    <div class="hx-sub">${esc(A.league)} · сейчас: ${liveLine({ mid: A.mid, final: A.final, ms: A.ms })}</div>
-    <div>${fbBtn(A)}${(() => { const Q = qualityOf(A.mode, A.quality, A.notes, A.bets.length, 0); return `<span class="q-badge q-${Q.lvl}" title="${esc(Q.why.join(' · '))}">${Q.lvl === 'good' ? '🟢 всё сработало' : '🟡 часть этапов не сработала'}</span>`; })()}</div>
+    <div class="hx-sub">${esc(A.league)}</div>
+    ${matchClockHtml({mid:A.mid,ms:A.ms,sk:A.sk,final:A.final})}
+    ${quickSavedPicks(A,rows)}
+    <div>${fbBtn(A,true)}${analysisQualityLabel(A)}</div>
     ${aiTagHtml(A)}
     ${pending ? '<div class="mon">👁 Слежу за матчем автоматически</div>' : ''}
     ${A.recheck ? `<div class="hx-n">${esc(A.recheck)}</div>` : ''}
@@ -5939,7 +5999,7 @@ function reportLeg(p,showReason){
   const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
   const probButton=prob!==null?'<button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+esc(probText)+'">Прогноз '+esc(probText)+' ▾</button>':'';
   const score=p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div><div class="report-score">'+score+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div><div class="report-score">'+score+'</div>'+(['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
@@ -6028,6 +6088,36 @@ const plural = (n, a, b, c) => { const k = Math.abs(n) % 100, j = k % 10; return
 const fmtDT = ts => {const d=new Date(ts);return Number.isFinite(d.getTime())?d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):'не указано';};
 /* Обратный отсчёт до конца матча (оценка). Футбол: по таймеру Fonbet. Другие виды спорта: по типичной длительности от начала */
 const DUR = { football: 6600, hockey: 9000, basket: 8100, volley: 6300 };
+function matchClockData(p,m,now=Date.now()){
+  const raw=Number(m?.start||p.ms||0),start=Number.isFinite(raw)&&raw>0?(raw>=1e12?raw:raw*1000):0,sk=m?.sportKey||p.sk||'',dur=DUR[sk];
+  const state=m?.status;
+  let kind='unknown',label='Статус матча не подтверждён',remaining='',end=0;
+  if(state==='finished'){label='Матч завершён';}
+  else if(!m&&p.final&&!p.early&&!p.sub){label='Итог записан';}
+  else if(state==='live'){
+    kind='live';label='Матч идёт';const est=endEstimate(m);
+    if(est?.secs!=null&&est.secs>0){end=now+est.secs*1000;remaining='До конца ≈ '+clockDuration(est.secs);}
+    else if(est?.at){end=est.at;remaining='До конца ≈ '+clockDuration((end-now)/1000);}
+    else if(est?.added)remaining='Добавленное время';
+    else if(est?.late)remaining='Дольше обычного';
+    else remaining='Время окончания неизвестно';
+  }else if((state==='upcoming'||!m)&&start>now){
+    kind='wait';label=state==='upcoming'?'Ожидает начала':'По расписанию: ожидает начала';remaining='До начала '+clockDuration((start-now)/1000);if(dur)end=start+dur*1000;
+  }else if(state==='upcoming'){kind='wait';label='Ожидает подтверждения начала';}
+  else if(!m&&start&&start<=now){kind='wait';label='Ожидает сведения о матче / итог';}
+  return {kind,label,start:start>0?start:0,end,remaining,live:state==='live',score:state==='live'?m.score||'':state==='finished'?m.score||p.final||'':(!m&&p.final&&!p.early&&!p.sub?p.final:'')};
+}
+function clockDuration(s){const n=Math.max(0,Math.ceil(s/60)),h=Math.floor(n/60),mi=n%60;return h?h+' ч '+mi+' мин':n+' мин';}
+function matchClockContent(p){
+  const m=matchById[String(p.mid)],z=matchClockData(p,m);
+  const cell=(label,v)=>'<div><span>'+esc(label)+'</span> <b>'+esc(v)+'</b></div>';
+  return '<div class="mc-state mc-'+z.kind+'"><i class="mc-dot" aria-hidden="true"></i>'+esc(z.label)+(z.live?' · '+esc(fmtTimer(m,false)):'')+(z.score?' · '+esc(z.score):'')+'</div><div class="mc-time">'+cell('Начало:',z.start?fmtDT(z.start):'неизвестно')+(z.remaining?cell('',z.remaining):'')+(z.end?cell('Примерное окончание:',fmtDT(z.end)):'')+'</div>';
+}
+function matchClockHtml(p){
+  return '<div class="match-clock" data-match-clock="'+esc(p.mid)+'" data-ms="'+esc(p.ms||0)+'" data-sk="'+esc(p.sk||'')+'" data-final="'+esc(p.final||'')+'" data-early="'+(p.early?'1':'0')+'" data-sub="'+esc(p.sub||'')+'">'+matchClockContent(p)+'</div>';
+}
+function updateMatchClocks(){document.querySelectorAll('[data-match-clock]').forEach(el=>{const d=el.dataset,h=matchClockContent({mid:d.matchClock,ms:d.ms,sk:d.sk,final:d.final,early:d.early==='1',sub:d.sub});if(el.innerHTML!==h)el.innerHTML=h;});}
+
 function timerNow(m){
   const e = (Date.now() - m.timerAt) / 1000;
   return Math.max(0, m.timerSeconds + (m.timerDir === 1 ? e : m.timerDir === 2 ? -e : 0));
