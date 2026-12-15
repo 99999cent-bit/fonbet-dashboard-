@@ -329,6 +329,13 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .bet-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
 .bet-actions .cf-btn{font-size:11px;padding:5px 8px;white-space:normal}
 .bet-actions .btn-fb{margin:0}
+.report-card .report-potential{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.report-card .report-potential-note{flex-basis:100%;font-size:11px;color:var(--muted)}
+.report-prob-btn{display:inline-flex;align-items:center;gap:4px;vertical-align:baseline;font:inherit;font-weight:600;color:var(--blue,#79b7ff);border:1px solid currentColor;border-radius:6px;padding:3px 6px;background:transparent;cursor:pointer;touch-action:manipulation}
+.report-prob-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.report-prob-explain{border-left:3px solid var(--blue,#79b7ff);background:rgba(105,165,255,.07);padding:9px;margin:0 0 9px;border-radius:5px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.report-prob-explain .report-prob-line{margin-top:4px}
+.report-prob-explain .report-prob-reason{white-space:pre-wrap;margin:6px 0}
 </style>
 </head>
 <body>
@@ -5847,23 +5854,60 @@ function reportDate(ts,seconds=false){
 function reportCardState(st){return ['won','lost','pending','void','unknown'].includes(st)?st:'unknown';}
 function reportFinance(M){
   if(!M)return '<div class="report-meta">Сумма не указана</div>';
-  return '<div class="report-finance"><span>Ставка: <b>'+esc(rub(M.stake))+'</b></span>'+(M.pending?'<span>Итог ожидается</span>':'<span>Выплата: '+esc(rub(M.ret))+'</span><span class="report-gain">Итог: '+esc(sgnRub(M.profit))+'</span>')+'</div>';
+  const sum=Number(M.stake),potential=Number(M.potential),odds=Number(M.odd??M.odds);
+  const known=M.potential!=null&&Number.isFinite(potential)&&potential>=0&&Number.isFinite(odds)&&odds>1&&Number.isFinite(sum)&&sum>0;
+  const pending=known?'<span class="report-potential">Выплата при выигрыше: '+esc(rub(potential))+'</span><span class="report-potential">Чистый выигрыш: '+esc(sgnRub(potential-sum))+'</span><span class="report-potential-note">Если оставшиеся исходы выиграют. Не начислено.</span>':'<span>Итог ожидается · возможная выплата не определена</span>';
+  return '<div class="report-finance"><span>Ставка: <b>'+esc(rub(M.stake))+'</b></span>'+(M.pending?pending:'<span>Выплата: '+esc(rub(M.ret))+'</span><span class="report-gain">Итог: '+esc(sgnRub(M.profit))+'</span>')+'</div>';
+}
+function reportProbability(p){
+  const pf=p.pf==null||p.pf===''?NaN:Number(p.pf),prob=p.prob==null||p.prob===''?NaN:Number(p.prob);
+  return Number.isFinite(pf)&&pf>0&&pf<1?pf*100:Number.isFinite(prob)&&prob>0&&prob<100?prob:null;
+}
+function reportProbabilityHtml(p,A,prob){
+  const b=A?.bets?.find(b=>String(b.pid)===String(p.pid))||null,snap=A?.snapshot||p.snapshot||{},reason=b?.reason||p.reason||'',detail=b?.detail||p.detail||'';
+  const lines=[],add=(label,value)=>{const v=value==null||value===''?NaN:Number(value);if(Number.isFinite(v)&&v>0&&v<1)lines.push(label+': '+(v*100).toFixed(1)+'%');};
+  add('Рыночная оценка без маржи (если сохранена)',b?.pm??p.pm??b?.mkt);
+  add('Оценка по статистике',b?.pmod??p.pmod);
+  add('Базовый расчёт модели',b?.pbase??p.pbase);
+  add('Оценка ИИ',b?.pAI??p.pAI);
+  const adjusted=Array.isArray(b?.adj)?b.adj:[],critic=b?.critic||'';
+  const summary=snap.summary||A?.summary||'';
+  const facts=Array.isArray(snap.facts)&&snap.facts.length?snap.facts:Array.isArray(A?.facts)?A.facts:[];
+  let h='<section class="report-prob-explain"><b>Почему был получен этот прогноз'+(prob===null?'':': '+prob.toFixed(1)+'%')+'</b>';
+  if(lines.length)h+=lines.map(x=>'<div class="report-prob-line">'+esc(x)+'</div>').join('');
+  if(adjusted.length)h+=adjusted.filter(x=>x&&x.factor&&Number.isFinite(Number(x.pp))).map(x=>'<div class="report-prob-line">'+esc('Поправка '+(Number(x.pp)>=0?'+':'')+x.pp+' п.п. — '+x.factor)+'</div>').join('');
+  if(reason||detail)h+='<div class="report-prob-reason">'+esc(reason||detail)+'</div>'+(detail&&detail!==reason&&reason?'<div class="report-prob-reason">'+esc(detail)+'</div>':'');
+  if(critic)h+='<div class="report-prob-reason">'+esc('Проверка критиком: '+critic)+'</div>';
+  if(summary&&summary!==reason&&summary!==detail)h+='<div class="report-prob-reason">'+esc(summary)+'</div>';
+  if(facts.length)h+='<div><b>Что было учтено:</b></div>'+facts.map(x=>'<div>• '+esc(String(x))+'</div>').join('');
+  if(!reason&&!detail&&!summary&&!facts.length)h+='<div class="report-prob-line">Первоначальное обоснование не сохранено. Новые причины задним числом не придумываются.</div>';
+  h+='<div class="report-meta">Это сохранённая оценка на момент анализа, а не гарантия результата. Полные исходные данные — ниже, если они сохранены.</div></section>';
+  return h;
+}
+function toggleReportProbability(e){
+  const btn=e.target.closest('[data-report-prob]');if(!btn)return false;
+  const card=btn.closest('details[data-report-card]');if(!card)return false;
+  e.preventDefault();e.stopPropagation();
+  card.open=!card.open;btn.setAttribute('aria-expanded',String(card.open));
+  if(card.open){reportOpenCards.add(card.dataset.reportCard);const evidence=card.querySelector(':scope > .report-full > details[data-history-fold]');if(evidence){evidence.open=true;historyPanelOpen.add(evidence.dataset.historyFold);}}
+  else reportOpenCards.delete(card.dataset.reportCard);
+  return true;
 }
 function reportCard(key,state,title,summary,body){
   const st=reportCardState(state);
   return '<details class="report-card" data-result="'+st+'" data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
 }
 function reportLeg(p,showReason){
-  const why=explainPred(p),prob=Number(p.pf)>0&&Number(p.pf)<1?Number(p.pf)*100:Number(p.prob);
+  const why=explainPred(p),prob=reportProbability(p);
   const isLeg=p.src==='express',label=p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
   const dateLine=label+' · '+(p.virtual?'Прогноз: ':isLeg?'Записано: ':'Ставка: ')+reportDate(p.at);
-  const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—')+' · кэф '+(p.odd||'—')+(prob>0&&prob<100?' · прогноз '+prob.toFixed(1)+'%':'');
+  const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—')+' · кэф '+(p.odd||'—');
+  const probButton=prob!==null?' · <button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+prob.toFixed(1)+' процентов">Прогноз '+prob.toFixed(1)+'% ▾</button>':'';
   const score=p.final?(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+p.final+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-meta">'+esc(dateLine)+'</div><div class="report-meta">'+esc('Начало матча: '+reportDate(p.ms,true)+(p.league?' · '+p.league:''))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-meta">'+esc(score)+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const summary='<div class="report-meta">'+esc(dateLine)+'</div><div class="report-meta">'+esc('Начало матча: '+reportDate(p.ms,true)+(p.league?' · '+p.league:''))+'</div><div class="report-pick">'+esc(pick)+probButton+'</div><div class="report-meta">'+esc(score)+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
-  const full=betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+  const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
-    (showReason&&p.reason?'<div class="why">Первоначальное обоснование: '+esc(p.reason)+'</div>':'')+
     (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
     '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button> '+(!isLeg?'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('p',p.pid))+'">В корзину</button>':'');
   return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary,full);
@@ -5928,8 +5972,9 @@ function initStats(){
   if (!localStorage.getItem('fb_srchfix')){ preds.forEach(p => { p.srchN = 0; p.srchAt = 0; }); localStorage.setItem('fb_srchfix', '1'); }
   $('stPeriod').addEventListener('change', () => { const c = $('stPeriod').value === 'custom'; $('stFrom').style.display = c ? '' : 'none'; $('stTo').style.display = c ? '' : 'none'; renderStats(); renderMatches(); });
   ['stFrom', 'stTo'].forEach(id => $(id).addEventListener('input', () => { renderStats(); renderMatches(); }));
-  $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')&&$('statsBar').open)renderStats();});
+  $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')){if($('statsBar').open)renderStats();return;}const card=e.target;if(card.matches?.('details[data-report-card]')&&card.isConnected){const btn=card.querySelector(':scope > summary [data-report-prob]');if(btn)btn.setAttribute('aria-expanded',String(card.open));}},true);
   $('statsBar').addEventListener('click',e=>{
+    if(toggleReportProbability(e))return;
     if(handleTrashClick(e))return;
     const b=e.target.closest('[data-mm],[data-report-mode],[data-report-state],[data-report-more],[data-report-sync],[data-report-open]');if(!b)return;
     if(b.dataset.reportOpen!==undefined){openMatchModal(b.dataset.reportOpen);return;}
