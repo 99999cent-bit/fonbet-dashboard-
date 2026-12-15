@@ -309,6 +309,14 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .trash-item small{display:block;color:var(--muted);margin-top:3px}
 .trash-danger{color:#ff858b!important;border-color:#a85259!important}
 .trash-entry{margin:5px 0 9px}
+
+/* Constant-height update strip; dynamic text cannot push the controls to another row. */
+.sync{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;grid-template-rows:20px 28px;column-gap:7px;row-gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+#syncDot{grid-column:1;grid-row:1;flex-shrink:0}
+#syncText{grid-column:2 / -1;grid-row:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px;height:20px}
+.sync .sync-auto-label{grid-column:2;grid-row:2;justify-self:end;margin:0!important;white-space:nowrap}
+#intervalSelect{grid-column:3;grid-row:2;height:28px;min-width:58px}
+#btnPause{grid-column:4;grid-row:2;width:112px;height:28px;white-space:nowrap;overflow:hidden}
 </style>
 </head>
 <body>
@@ -321,7 +329,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <div class="sync">
   <span class="dot" id="syncDot"></span>
   <span id="syncText">Ожидание данных...</span>
-  <span style="margin-left:auto">Авто:</span>
+  <span class="sync-auto-label">Авто:</span>
   <select id="intervalSelect">
     <option value="3">3 с</option><option value="5">5 с</option><option value="10" selected>10 с</option>
     <option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option>
@@ -621,16 +629,18 @@ function scheduleNext(){
 }
 
 function setSync(){
-  const dot = $('syncDot'), txt = $('syncText');
-  if (paused){ dot.className = 'dot paused'; txt.textContent = 'Пауза' + (lastOkAt ? ` · данные от ${clock(lastOkAt)}` : ''); return; }
-  if(navigator.onLine===false){dot.className='dot err';txt.textContent='Нет интернета · восстановление автоматически';return;}
-  if(loading){dot.className='dot';txt.textContent='Подключение / обновление…'+(lastOkAt?' · данные от '+clock(lastOkAt):'');return;}
-  if (lastErr){ dot.className = 'dot err'; txt.textContent = `Нет свежих данных: ${lastErr} · повтор автоматически` + (lastOkAt ? ` · данные от ${clock(lastOkAt)}` : ''); return; }
-  if(lastOkAt && Date.now()-lastOkAt>Math.max(90000,3*(Number($('intervalSelect').value)||10)*1000)){dot.className='dot err';txt.textContent='Данные устарели · '+clock(lastOkAt)+' · восстановление связи';return;}
-  if (!lastOkAt){ dot.className = 'dot'; txt.textContent = loading ? 'Загрузка...' : 'Ожидание данных...'; return; }
-  const left = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
-  dot.className = 'dot ok';
-  txt.textContent = `Обновлено ${clock(lastOkAt)} · ${lastSource === 'direct' ? 'напрямую с Fonbet' : 'через сервер'} · следующее через ${left} с`;
+  const dot=$('syncDot'),txt=$('syncText'),time=lastOkAt?clock(lastOkAt):'—';
+  let cls='dot',msg='',detail='';
+  if(paused){cls='dot paused';msg='Пауза · '+time;}
+  else if(navigator.onLine===false){cls='dot err';msg='Нет интернета · '+time;detail='Нет интернета. Восстановление автоматически.';}
+  else if(loading){msg='Обновление… · '+time;detail='Подключение / обновление. Последние данные: '+time;}
+  else if(lastErr){cls='dot err';msg='Ошибка связи · '+time;detail='Нет свежих данных: '+lastErr+' · повтор автоматически · данные от '+time;}
+  else if(lastOkAt&&Date.now()-lastOkAt>Math.max(90000,3*(Number($('intervalSelect').value)||10)*1000)){cls='dot err';msg='Данные устарели · '+time;detail='Восстановление связи автоматически.';}
+  else if(!lastOkAt){msg='Ожидание данных…';}
+  else {cls='dot ok';const left=Math.max(0,Math.round((nextAt-Date.now())/1000));msg='Обновлено '+time+' · '+String(left).padStart(2,'0')+' с';detail='Источник: '+(lastSource==='direct'?'напрямую с Fonbet':'через сервер')+' · следующее обновление через '+left+' с';}
+  if(dot.className!==cls)dot.className=cls;
+  if(txt.textContent!==msg)txt.textContent=msg;
+  txt.title=detail||msg;
 }
 
 /* ================= Парсинг данных ================= */
@@ -1280,7 +1290,7 @@ function mkBlock(key, title, html, def){
 }
 
 function myBetsBox(m){
-  const mine = preds.filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual));
+  const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual));
   if (!mine.length) return '';
   return `<div class="ai-box"><div class="ai-legend">⭐ Мои ставки на этот матч (слежу автоматически)</div><div class="tl">${liveLine({ mid: String(m.id) })}</div>` + mine.map(p =>
     `<div class="bet ${p.risk}"><div class="bet-top"><b>${p.src === 'express' ? '🎯 ' : '⭐ '}${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b><span class="bet-who">→ ${esc(p.desc)}</span><span class="bet-odd">кэф ${esc(p.odd)}</span></div>${aiTagHtml(p)}<div class="cf-row"><span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span>${p.src !== 'express' ? moneyLine(p) : ''}</div>${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}</div>`).join('') + `</div>`;
@@ -2143,7 +2153,7 @@ const restoreTried = new Set();
 function restoreAi(m){
   if (!m || aiResults[m.id] || restoreTried.has(String(m.id))) return;
   restoreTried.add(String(m.id));
-  const A = analyses.filter(a => a.mid === String(m.id) && !a.ended && Date.now() - a.at < 12 * 3600e3 && a.bets.length).slice(-1)[0];
+  const A = activeAnalyses().filter(a=>a.mid===String(m.id)&&!a.ended&&Date.now()-a.at<12*3600e3&&a.bets.some(b=>!b.pid||!trashDeleted('p',b.pid))).slice(-1)[0];
   if (!A || m.status === 'finished') return;
   const bets = A.bets.filter(b=>!b.pid||!trashDeleted('p',b.pid)).map(b => Object.assign({}, b, { market: b.sub ? b.sub + ': ' + b.market : b.market, odds: b.odd }));
   aiResults[m.id] = { state: 'done', restored: true, aid: A.aid, at: A.at, score: A.score, raw: '', mode: A.mode, prov: A.prov, model: A.model, scoutProv: A.scoutProv, scoutModel: A.scoutModel,
@@ -2324,7 +2334,7 @@ function probHtml(b){
 }
 const probLine = (m, e) => probHtml(e.b);
 function calibrationHtml(ps){
-  const xs = ps.filter(p => p.prob && (p.state === 'won' || p.state === 'lost'));
+  const xs = activePreds(ps).filter(p => p.prob && (p.state === 'won' || p.state === 'lost'));
   if (xs.length < 5) return '';
   const rows = [[0, 50], [50, 60], [60, 70], [70, 80], [80, 101]].map(([lo, hi]) => {
     const g = xs.filter(p => p.prob >= lo && p.prob < hi); if (!g.length) return '';
@@ -3265,7 +3275,7 @@ function chatRolePrompt(role, evidence, m){
   return common+`РОЛЬ 3 — НЕЗАВИСИМЫЙ МАТЕМАТИЧЕСКИЙ МОДУЛЬ. Оцени вероятности только по спортивным данным выше, без букмекерских коэффициентов. Доступные ключи основных рынков (это только названия, без цен): ${markets}. Дополнительные рынки: ${submarkets||'нет'}. Не выдумывай статистические параметры. Если данных недостаточно, расширяй неопределённость и снижай уверенность. Верни ТОЛЬКО JSON: {"summary":"","probabilities":[{"market":"точный ключ рынка","prob":50,"confidence":"high|medium|low","basis":""}],"expected_scenarios":[],"data_gaps":[],"confidence":"high|medium|low"}`;
 }
 function chatHistory(sk){
-  const seen=new Set(), rows=preds.filter(p=>p.aiProv==='chat' && (!sk||p.sk===sk) && ['won','lost'].includes(p.state) && Number(p.prob)>0 && Number(p.prob)<100).filter(p=>{const line=String(p.market||'').match(/\((-?\d+(?:[.,]\d+)?)\)$/);if(line&&Math.abs(Number(line[1].replace(',','.'))*2-Math.round(Number(line[1].replace(',','.'))*2))>1e-8)return false;const k=p.mid+'|'+p.market+'|'+(p.sub||'');if(seen.has(k))return false;seen.add(k);return true;});
+  const seen=new Set(), rows=activePreds().filter(p=>p.aiProv==='chat' && (!sk||p.sk===sk) && ['won','lost'].includes(p.state) && Number(p.prob)>0 && Number(p.prob)<100).filter(p=>{const line=String(p.market||'').match(/\((-?\d+(?:[.,]\d+)?)\)$/);if(line&&Math.abs(Number(line[1].replace(',','.'))*2-Math.round(Number(line[1].replace(',','.'))*2))>1e-8)return false;const k=p.mid+'|'+p.market+'|'+(p.sub||'');if(seen.has(k))return false;seen.add(k);return true;});
   const n=rows.length, wins=rows.filter(p=>p.state==='won').length;
   const bias=n?rows.reduce((a,p)=>a+Number(p.prob)/100-(p.state==='won'?1:0),0)/n:0;
   const brier=n?rows.reduce((a,p)=>a+(Number(p.prob)/100-(p.state==='won'?1:0))**2,0)/n:0;
@@ -3526,7 +3536,7 @@ async function lineupRecheck(){
 /* ================= Обучение на итогах: насколько верить ИИ, где он силён и слаб ================= */
 const MK_TYPE = k => /^(П1|X|П2)$/.test(k) ? 'Исход' : /^(1X|X2|12)$/.test(k) ? 'Двойной шанс' : /^Т[БМ]/.test(k) ? 'Тоталы' : /^Ф[12]/.test(k) ? 'Форы' : 'Другие рынки';
 const SK_NAME = sk => (SPORTS.find(s => s[0] === sk) || [0, sk || 'другое'])[1];
-const settled = sk => preds.filter(p => p.src === 'single' && (p.state === 'won' || p.state === 'lost') && (!sk || p.sk === sk));
+const settled = sk => activePreds().filter(p => p.src === 'single' && (p.state === 'won' || p.state === 'lost') && (!sk || p.sk === sk));
 const alphaCache = {};
 function shrinkAlpha(sk){
   const c = alphaCache[sk]; if (c && Date.now() - c.at < 60e3) return c.a;
@@ -3544,7 +3554,7 @@ function shrinkAlpha(sk){
   return a;
 }
 function qStats(xs){
-  const n = xs.length; if (!n) return null;
+  xs=activePreds(xs);const n = xs.length; if (!n) return null;
   const won = xs.filter(p => p.state === 'won').length;
   const roi = xs.reduce((s, p) => s + (p.state === 'won' ? (Number(p.odd) || 1) - 1 : -1), 0) / n;
   const br = f => { const ys = xs.filter(p => f(p) > 0); return ys.length ? ys.reduce((s, p) => s + (f(p) - (p.state === 'won' ? 1 : 0)) ** 2, 0) / ys.length : null; };
@@ -3721,11 +3731,13 @@ function predMult(p){
   return p.state === 'won' ? odd : p.state === 'void' ? 1 : 0;
 }
 function predMoney(p){
+  if(!activePred(p))return null;
   const s = Number(p.stake); if (!(s > 0)) return null;
   const k = predMult(p);
   return k === null ? { stake: s, pending: true, potential: s * (Number(p.odd) || 1), odd: Number(p.odd) || 1 } : { stake: s, ret: s * k, profit: s * k - s, odd: Number(p.odd) || 1 };
 }
 function expMoney(ex, pm){
+  if(!activeExpress(ex))return null;
   const s = Number(ex.stake); if (!(s > 0)) return null;
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean);
   const ms = legs.map(predMult), odds = legs.reduce((a, l) => a * (Number(l.odd) || 1), 1);
@@ -3816,7 +3828,7 @@ function moneyLine(p){
 }
 /* мои ставки на матч — прямо на карточке (видно и в «Закрытые») */
 function myChips(m){
-  const mine = preds.filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual)); if (!mine.length) return '';
+  const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual)); if (!mine.length) return '';
   return `<div class="my-chips">` + mine.slice(0, 4).map(p => {
     const M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : '⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
     const tail = p.src === 'express' ? (p.state === 'pending' ? '' : ' ' + ({ won: '✅', lost: '❌', void: '↩️' }[p.state] || '')) : !M ? '' : M.pending ? ` · ${rub(M.stake)} → ${rub(M.potential)}` : ` · ${rub(M.stake)} → ${M.profit > 0.004 ? '✅ ' + sgnRub(M.profit) : M.profit < -0.004 ? '❌ ' + sgnRub(M.profit) : '↩️'}`;
@@ -3923,7 +3935,7 @@ function accRow(name, S){
     <div class="acc-sub">Зашло <b>${hitP === null ? '—' : hitP + '%'}</b> (✅ ${S.won} · ❌ ${S.lost}${S.voids ? ' · ↩️ ' + S.voids : ''})${needP ? ` · для прибыли нужно от ${needP}% при среднем кэфе ${S.avgOdd.toFixed(2)}` : ''}${S.roi !== null ? ` · доходность <b class="${S.roi >= 0 ? 'good' : 'bad'}">${S.roi >= 0 ? '+' : ''}${Math.round(S.roi * 100)}%</b>` : ''}${S.money.n ? ` · деньги: поставлено ${rub(S.money.staked)}, заработано <span class="good">${posR(S.money.wonAmt)}</span>, проиграно <span class="bad">${negR(S.money.lostAmt)}</span>, итог <b class="${S.money.profit >= 0 ? 'good' : 'bad'}">${sgnRub(S.money.profit)} (${pctS(S.money.roi)})</b>` : ''}${S.pending ? ` · ⏳ ${S.pending} в игре` : ''}</div></div>`;
 }
 function accuracyHtml(ps, opts){
-  opts = opts || {};
+  ps=activePreds(ps);opts = opts || {};
   const groups = {}; ps.forEach(p => { const g = accGroup(p); (groups[g] = groups[g] || []).push(p); });
   const rows = Object.entries(groups).map(([g, xs]) => [g, accStats(xs)]).filter(([, S]) => S.n || S.pending).sort((a, b) => b[1].n - a[1].n);
   const V = [['type', 'По типу ставки'], ['risk', 'По риску'], ['sport', 'По виду спорта'], ['odds', 'По коэффициенту']];
@@ -4653,6 +4665,13 @@ function trashMergeLedger(a,b){
 }
 function trashAll(){return {p:[...preds,...trashPreds],a:[...analyses,...trashAnalyses],e:[...exps,...trashExps]};}
 function trashDeleted(type,id,ledger=trashState){return ledger[trashId(type,id)]?.deleted===true;}
+function activePred(p){return !!p&&!trashDeleted('p',p.pid)&&!(p.aid&&trashDeleted('a',p.aid))&&!(p.eid&&trashDeleted('e',p.eid));}
+function activeExpress(e){return !!e&&!trashDeleted('e',e.eid)&&!(e.legs||[]).some(id=>trashDeleted('p',id));}
+function activeAnalysis(a){return !!a&&!trashDeleted('a',a.aid);}
+function activePreds(rows=preds){return [...new Map(rows.filter(activePred).map(p=>[String(p.pid),p])).values()];}
+function activeExps(rows=exps){return [...new Map(rows.filter(activeExpress).map(e=>[String(e.eid),e])).values()];}
+function activeAnalyses(rows=analyses){return [...new Map(rows.filter(activeAnalysis).map(a=>[String(a.aid),a])).values()];}
+function invalidateHistoryCaches(){for(const k of Object.keys(alphaCache))delete alphaCache[k];for(const k of Object.keys(modelCache))delete modelCache[k];}
 function trashLinks(all){
   const byAid=new Map(),byEid=new Map(),pmap=new Map(all.p.map(p=>[String(p.pid),p]));
   const add=(m,id,pid)=>{if(id==null||id==='')return;id=String(id);if(!m.has(id))m.set(id,new Set());m.get(id).add(String(pid));};
@@ -4681,7 +4700,7 @@ function trashNormalize(all,ledger){
 }
 function trashPartition(all,ledger){
   trashState=trashNormalize(all,ledger);
-  const split=(type,rs,id)=>[rs.filter(x=>!trashDeleted(type,x[id])),rs.filter(x=>trashDeleted(type,x[id]))];
+  const split=(type,rs,id)=>{const unique=[...new Map(rs.map(x=>[String(x[id]),x])).values()];const ok=type==='p'?activePred:type==='a'?activeAnalysis:activeExpress;return [unique.filter(ok),unique.filter(x=>!ok(x))];};
   [preds,trashPreds]=split('p',all.p,'pid');[analyses,trashAnalyses]=split('a',all.a,'aid');[exps,trashExps]=split('e',all.e,'eid');
   [preds,analyses,exps,trashPreds,trashAnalyses,trashExps].forEach(rs=>rs.sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0)));
 }
@@ -4715,6 +4734,8 @@ function trashApply(keys,restore=false){
   try{trashWriteRecords(all);localStorage.setItem('fb_trash_state',JSON.stringify(plan.next));}
   catch(e){backupStorageWarning();toast('Операция отменена: не удалось сохранить корзину.');return false;}
   trashPartition(all,plan.next);
+  invalidateHistoryCaches();
+  if(aiCfg.chatAuto){aiCfg.chatWeights={...CHAT_WEIGHT_DEFAULTS};saveAi();}
   for(const mid of plan.affected){if(aiResults[mid]?.state!=='loading')delete aiResults[mid];restoreTried.delete(mid);}
   if(expResult?.saved&&trashDeleted('e',expResult.saved)){expResult=null;saveExpDraft();renderExpressResult(false);}
   trashUI.selected.clear();renderChatWeights();saveStore();renderStats();renderAll();
@@ -4784,7 +4805,7 @@ function handleTrashChange(e){
 function loadStore(){
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e){ return d; } };
   preds = get('fb_preds', []); exps = get('fb_exps', []); track = get('fb_track', {}); analyses = get('fb_analyses', []); hist = get('fb_hist', []);
-  try{trashPartition({p:preds,a:analyses,e:exps},get('fb_trash_state',{}));}catch(e){toast('Не удалось прочитать корзину: '+e.message);}
+  try{trashPartition({p:preds,a:analyses,e:exps},get('fb_trash_state',{}));invalidateHistoryCaches();}catch(e){toast('Не удалось прочитать корзину: '+e.message);}
 }
 /* ----- перенос данных между устройствами ----- */
 /* Version 2 portable backup: memory snapshot + persisted settings + IndexedDB archive. */
@@ -5159,7 +5180,7 @@ function updateTracking(fresh, healthy){
 }
 
 /* Анализ матча: сохраняется в «Анализ матча». Ставкой (в истории и аналитике) становится только после «Подтвердить» */
-function predOf(b){ return b && b.pid ? preds.find(x => x.pid === b.pid) : null; }
+function predOf(b){return b&&b.pid&&!trashDeleted('p',b.pid)?preds.find(x=>x.pid===b.pid&&activePred(x))||null:null;}
 /* Save only the evidence actually available at analysis time; never fetch fresh evidence for a historical snapshot. */
 function analysisSnapshot(r){
   const copy=(x,fallback)=>x==null?fallback:JSON.parse(JSON.stringify(x));
@@ -5170,10 +5191,10 @@ function savedEvidenceHtml(A){
   const snap=A.snapshot||{},r={...A,...snap,ctx:snap.ctx||A.ctx,scout:snap.scout||A.scout,critic:snap.critic||(A.criticNote?{notes:A.criticNote}:null)};
   const d={facts:snap.facts||A.facts,lineups:snap.lineups||A.lineups,key_players:snap.key_players||A.players,data_quality:snap.data_quality||A.quality,chatMarkets:snap.chatMarkets,calculation:snap.calculation,no_bet_reason:snap.no_bet_reason};
   const summary=snap.summary||A.summary||'';
-  return '<details class="man" data-history-fold="'+esc('evidence-'+(A.aid||A.pid||A.mid))+'"'+(historyPanelOpen.has('evidence-'+(A.aid||A.pid||A.mid))?' open':'')+'><summary>📚 Исходный анализ: данные, расчёт и источники</summary><div class="report-sub">На момент анализа: '+esc(fmtDT(snap.at||A.at))+(snap.score||A.score?' · счёт '+esc(snap.score||A.score):'')+'</div>'+(summary?'<div class="ai-sum">'+esc(summary)+'</div>':'')+factsHtml(r,d)+(!A.snapshot?'<div class="hint">Старая запись: часть первоначальных данных могла не сохраняться. Отсутствующие сведения не восстановлены задним числом.</div>':'')+'</details>';
+  return '<details class="man" data-history-fold="'+esc('evidence-'+(A.aid||A.pid||A.mid))+'"'+(historyPanelOpen.has('evidence-'+(A.aid||A.pid||A.mid))?' open':'')+'><summary>📚 Исходный анализ: данные, расчёт и источники</summary><div class="report-sub">Исторический снимок (не текущая статистика): '+esc(fmtDT(snap.at||A.at))+(snap.score||A.score?' · счёт '+esc(snap.score||A.score):'')+'</div>'+(summary?'<div class="ai-sum">'+esc(summary)+'</div>':'')+factsHtml(r,d)+(!A.snapshot?'<div class="hint">Старая запись: часть первоначальных данных могла не сохраняться. Отсутствующие сведения не восстановлены задним числом.</div>':'')+'</details>';
 }
 function savedMatchAnalyses(mid){
-  const list=analyses.filter(a=>String(a.mid)===String(mid));
+  const list=activeAnalyses().filter(a=>String(a.mid)===String(mid));
   const confirmed=list.filter(a=>a.bets.some(b=>isMine(b)));
   const selected=confirmed.length?confirmed:list.slice(-1);
   const attached=new Set(selected.flatMap(a=>a.bets.map(b=>b.pid)));const own=preds.filter(p=>String(p.mid)===String(mid)&&!p.virtual&&!attached.has(p.pid));
@@ -5274,8 +5295,8 @@ function forceBet(mid, kind, i, stake){
 }
 /* разбор матча → запись в «Анализ матча». Если запись потерялась (перезагрузка, пересчёт, смена линии), находим или создаём её заново, чтобы кнопка подтверждения не пропадала */
 function analysisFor(m){
-  const r = aiResults[m.id]; if (!r || r.state !== 'done') return null;
-  let A = r.aid ? analyses.find(a => a.aid === r.aid) : null;
+  const r = aiResults[m.id]; if (!r || r.state !== 'done'||(r.aid&&trashDeleted('a',r.aid))) return null;
+  let A = r.aid ? activeAnalyses().find(a => a.aid === r.aid) : null;
   if (!A){ A = analyses.filter(a => a.mid === String(m.id) && !a.ended).slice(-1)[0] || null; if (A) r.aid = A.aid; }
   if (!A && !r.recTried){ r.recTried = true; try { A = recordAnalysis(m); if (A) r.aid = A.aid; } catch (e){} }
   return A;
@@ -5363,7 +5384,7 @@ function riskTable(ps, who){
 }
 function anBody(){
   const rg = hfRange();
-  const LA = analyses.filter(a => {   // все разборы за период и по поиску
+  const LA = activeAnalyses().filter(a => {   // все разборы за период и по поиску
     const t = a.ms ? a.ms * 1000 : a.at;
     if (!(t >= rg.from && t <= rg.to)) return false;
     return hfMatchQ(hfText(a) + ' ' + a.bets.map(b => ((b.sub ? b.sub + ' ' : '') + b.market + ' ' + (b.desc || '')).toLowerCase()).join(' '));
@@ -5371,7 +5392,7 @@ function anBody(){
   // во вкладку попадают только разборы с подтверждёнными ставками
   const L = LA.filter(a => a.bets.some(b => { const p = predOf(b); return p && !p.virtual && hfResOk(p.state); }));
   const aidsA = new Set(LA.map(a => a.aid));
-  const singles = preds.filter(p => p.src === 'single' && p.aid && aidsA.has(p.aid));
+  const singles = activePreds().filter(p => p.src === 'single' && p.aid && aidsA.has(p.aid));
   const mine = singles.filter(p => !p.virtual && hfResOk(p.state));
   let h = tallyHtml('Мои ставки (подтверждённые):', tally(mine.map(p => p.state)));
   h += moneyPanel('💰 Деньги по моим ставкам', moneySum(mine.map(predMoney)));
@@ -5649,6 +5670,7 @@ let moneyMode = (() => { try { return localStorage.getItem('fb_mmode') || 'total
 let reportMode='real',reportState='all',reportLimit=20;
 const REPORT_STATES={all:'Все',pending:'В игре',won:'Зашли',lost:'Не зашли',void:'Возвраты',unknown:'Без итога'};
 function reportItems(ps,es,period){
+  ps=activePreds(ps);es=activeExps(es);
   const pm=new Map(ps.map(p=>[p.pid,p])), rows=[];
   for(const p of ps){
     if(p.src==='express'||!inPer(p.at,period))continue;
@@ -5662,7 +5684,7 @@ function reportItems(ps,es,period){
 }
 function reportSample(ps){
   const rows=[],seen=new Set();
-  for(const p of ps.slice().sort((a,b)=>(a.predictedAt||a.at||0)-(b.predictedAt||b.at||0))){
+  for(const p of activePreds(ps).sort((a,b)=>(a.predictedAt||a.at||0)-(b.predictedAt||b.at||0))){
     if(p.off||p.early||!['won','lost'].includes(p.state)||p.manual||p.via==='manual')continue;
     const prob=Number(p.pf)>0&&Number(p.pf)<1?Number(p.pf):Number(p.prob)/100;
     if(!(prob>0&&prob<1))continue;
@@ -5697,7 +5719,7 @@ function reportConclusion(rows){
 function reportLearningHtml(ps){
   const rows=reportSample(ps),{q,groups,actions}=reportConclusion(rows);
   const fmt=v=>v===null?'—':(100*v).toFixed(1)+'%';
-  const chatSports=[...new Set(preds.filter(p=>p.aiProv==='chat').map(p=>p.sk).filter(Boolean))];
+  const chatSports=[...new Set(activePreds().filter(p=>p.aiProv==='chat').map(p=>p.sk).filter(Boolean))];
   const actual=chatSports.map(sk=>{const h=chatHistory(sk),active=!!aiCfg.chatAuto&&h.n>=30;
     const shift=active?Math.round(Math.min(10,Math.max(0,h.bias*50))):0;
     const correction=active?Math.max(0,Math.min(.08,h.bias*h.n/(h.n+50))):0;
@@ -5768,8 +5790,8 @@ function renderPredictionReport(period){
   if(!$('statsBar').open){el.innerHTML='';return;}
   const options=[['real','Мои ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
   const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':x.kind!=='forecast'))&&(reportState==='all'||x.state===reportState));
-  const selectedPreds=preds.filter(p=>inPer(p.at,period));
-  el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+trashEntry('all')+
+  const selectedPreds=activePreds().filter(p=>inPer(p.at,period));
+  el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+trashEntry('all')+'<div class="report-sub">Корзина исключена из текущих итогов и обучения: '+trashPreds.length+' прогнозов/ставок, '+trashExps.length+' экспрессов. Спортивный архив фактических счетов хранится отдельно.</div>'+
     '<div class="report-sub">Подтверждено в приложении: '+real.length+' (включая экспрессы). Без ставки: '+virt.length+'. Это локальный учёт, не выписка букмекерского счёта.</div>'+
     tallyHtml('Прогнозы без ставки:',vt)+
     '<div class="ex-row">'+options.map(([k,t])=>'<button data-report-mode="'+k+'" class="'+(reportMode===k?'active':'')+'">'+t+'</button>').join('')+'</div>'+
@@ -5783,17 +5805,17 @@ function renderPredictionReport(period){
 }
 
 function renderStats(){
-  const pr = readPeriod(), pm = new Map(preds.map(p => [p.pid, p]));
-  const cp = tally(preds.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(p => p.state));
-  const ce = tally(exps.filter(e => inPer(e.at, pr)).map(e => expStatus(e, pm)));
-  const ms = moneySum(preds.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(predMoney));
-  const me = moneySum(exps.filter(e => inPer(e.at, pr)).map(e => expMoney(e, pm)));
+  const ps=activePreds(),es=activeExps(),pr=readPeriod(),pm=new Map(ps.map(p=>[p.pid,p]));
+  const cp = tally(ps.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(p => p.state));
+  const ce = tally(es.filter(e => inPer(e.at, pr)).map(e => expStatus(e, pm)));
+  const ms = moneySum(ps.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(predMoney));
+  const me = moneySum(es.filter(e => inPer(e.at, pr)).map(e => expMoney(e, pm)));
   const mt = mergeMoney(ms, me);
   const sw = `<div class="ex-row"><span>💰 Показать:</span>` + [['total', 'Всё вместе (тотал)'], ['split', 'Раздельно: одиночные и экспрессы']].map(([k, l]) => `<button data-mm="${k}" class="${moneyMode === k ? 'active' : ''}">${l}</button>`).join('') + `</div>`;
   if (moneyMode === 'split'){
     $('stBody').innerHTML = sw + tallyHtml('Одиночные ставки (подтверждённые):', cp) + moneyPanel('💰 Одиночные ставки', ms) + tallyHtml('Экспрессы:', ce) + moneyPanel('💰 Экспрессы', me);
   } else {
-    const all = tally(preds.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(p => p.state).concat(exps.filter(e => inPer(e.at, pr)).map(e => expStatus(e, pm))));
+    const all = tally(ps.filter(p => p.src === 'single' && !p.virtual && inPer(p.at, pr)).map(p => p.state).concat(es.filter(e => inPer(e.at, pr)).map(e => expStatus(e, pm))));
     const part = (n, o) => o.n || o.np ? `${n} — итог <b class="${o.profit >= 0 ? 'good' : 'bad'}">${sgnRub(o.profit)}</b> (${pctS(o.roi)})${o.np ? ', в игре ' + rub(o.inPlay) : ''}` : `${n} — ставок с суммой нет`;
     $('stBody').innerHTML = sw + tallyHtml('Все ставки (одиночные + экспрессы):', all) + moneyPanel('💰 Деньги: одиночные + экспрессы', mt) + `<div class="mp-s" style="margin-top:-2px">Из них: ${part('одиночные', ms)}; ${part('экспрессы', me)}. Нажмите «Раздельно», чтобы увидеть всё по отдельности.</div>`;
   }
@@ -5919,8 +5941,8 @@ function sizeHtml(exL, pm){
   return rows ? `<div class="bd"><b>Экспрессы по числу событий</b>${rows}</div>` : '';
 }
 function histBody(){
-  const rg = hfRange(), pm = new Map(preds.map(p => [p.pid, p]));
-  const exL = exps.filter(e => {
+  const rg = hfRange(), pm = new Map(activePreds().map(p => [p.pid, p]));
+  const exL = activeExps().filter(e => {
     const legs = e.legs.map(id => pm.get(id)).filter(Boolean);
     const t = legs.length ? Math.min(...legs.map(evTime)) : e.at;
     return t >= rg.from && t <= rg.to && hfMatchQ(legs.map(hfText).join(' ')) && hfResOk(expStatus(e, pm));
