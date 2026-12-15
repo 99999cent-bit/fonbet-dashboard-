@@ -1968,11 +1968,12 @@ function qualityOf(mode, quality, notes, nBets, nHidden){
     n = String(n);
     if (/Статистика матч-центра.*недоступна/i.test(n)) why.push('нет статистики матч-центра');
     else if (/Разведка не удалась/i.test(n)) why.push('разведка в интернете не удалась');
-    else if (/Разведка в интернете пропущена/i.test(n)) why.push('разведка пропущена (нет ИИ с поиском)');
+    else if (/Разведка в интернете пропущена/i.test(n) && mode !== 'chat') why.push('разведка пропущена (нет ИИ с поиском)');
     else if (/Разведчик ответил не в формате/i.test(n)) why.push('разведка вернула неразобранный ответ');
     else if (/Второй расчёт не удался/i.test(n)) why.push('второй расчёт не удался');
     else if (/Критик не ответил/i.test(n)) why.push('критик не ответил');
     else if (/API-Football не сработал/i.test(n)) why.push('API-Football не сработал');
+    else if (mode === 'chat' && /DeepSeek недоступен/i.test(n)) why.push('DeepSeek недоступен, использован автономный расчёт');
   });
   const u = why.filter((x, i) => why.indexOf(x) === i);
   return { lvl: u.length ? 'weak' : 'good', why: u };
@@ -1985,7 +1986,7 @@ function aiQuality(r){
 function aiButton(m){
   const r = aiResults[m.id], Q = aiQuality(r);
   const cls = !r ? 'q-none' : r.state === 'loading' ? 'q-none' : r.state === 'done' ? (Q.lvl === 'good' ? 'q-good' : 'q-weak') : 'q-err';
-  const label = !r ? '⚡ AI Анализ матча' : r.state === 'loading' ? '⏳ Анализ...' : r.state === 'done' ? (Q.lvl === 'good' ? '🟢 Анализ выполнен — показать' : '🟡 Часть этапов не сработала — показать') : '⚠️ Ошибка — повторить';
+  const label = !r ? '⚡ AI Анализ матча' : r.state === 'loading' ? '⏳ Анализ...' : r.state === 'done' ? (r.mode === 'chat' && r.data && !r.data.bets?.length ? '🟡 Chat: без прогноза — причины' : Q.lvl === 'good' ? '🟢 Анализ выполнен — показать' : '🟡 Часть этапов не сработала — показать') : '⚠️ Ошибка — повторить';
   return `<button class="btn-analyze-match ${cls}" data-act="analyze"${r && r.state === 'loading' ? ' disabled' : ''}>${label}</button>${Q && Q.lvl === 'weak' ? `<div class="q-why">⚠️ ${esc(Q.why.join(' · '))}</div>` : ''}${rkOpen.has(String(m.id)) ? riskPickerHtml(m) : ''}`;
 }
 function aiBox(m){
@@ -2951,8 +2952,10 @@ function chatAutoWeights(m){
 }
 function chatLocal(m,notes){
   const S=statLambdas(m), h=chatHistory(m.sportKey), bets=[];
-  let summary='Недостаточно независимых спортивных данных. Матч лучше пропустить.';
-  if(m.status!=='live' && ['football','hockey'].includes(m.sportKey) && S && S.lh>0 && S.la>0 && S.n>=5){
+  const supported = ['football','hockey'].includes(m.sportKey) && !/киберфутбол|киберхоккей|esports?|\bFC\s*\d{2}\b|\befootball\b/i.test([m.sport,m.league].join(' '));
+  let summary = !supported ? 'Автономная модель пока не поддерживает этот вид спорта или киберспортивный формат.' : m.status==='live' ? 'Автономная модель пока не поддерживает LIVE: необходим отдельный расчёт по текущему счёту и времени.' : 'Недостаточно независимых спортивных данных: нужно не менее пяти исторических матчей каждой команды.';
+  if(!supported || m.status==='live' || !(S && S.lh>0 && S.la>0 && S.n>=5)) summary += ' Прогноз не сформирован.';
+  if(m.status!=='live' && supported && S && S.lh>0 && S.la>0 && S.n>=5){
     const ph=poisArr(S.lh),pa=poisArr(S.la);
     for(const k of Object.keys(m.odds||{})){
       const r=poisProb(k,ph,pa,0,0), odd=Number(m.odds[k]);
@@ -2967,10 +2970,23 @@ function chatLocal(m,notes){
   const data={summary:summary+' '+h.text,facts:[h.text],data_quality:'low',bets,chatModules:modules,no_bet_reason:bets.length?'':summary};
   return {data,critic:null,modules,model:'Chat / автономный',notes};
 }
+function chatDeepSeekReason(e){
+  const msg=String(e && e.message || '');
+  if(e && (e.kind==='limit' || /insufficient.balance|insufficient.quota|rate.limit|\b429\b|\b402\b/i.test(msg))) return 'лимит запросов или баланс';
+  if(e && (e.kind==='bad' || e.code==='nokeys' || /\b401\b|\b403\b|invalid.api.key|authentication/i.test(msg))) return 'ключ отсутствует, недействителен или доступ запрещён';
+  if(e && (e.code==='net' || /CORS|failed to fetch|network/i.test(msg))) return 'сетевая ошибка (возможен CORS)';
+  if(/не отвечал|timeout|timed out/i.test(msg)) return 'истекло время ожидания';
+  if(/model.not.found|model.*not.*support|модел/i.test(msg) && !/json|пустой ответ/i.test(msg)) return 'ошибка выбранной модели';
+  if(/JSON|пустой ответ/i.test(msg)) return 'не удалось разобрать ответ модели';
+  return 'ошибка запроса или обработки ответа';
+}
 async function runChatAnalysis(m, ctx, notes, stage, want, withDetail){
   chatAutoWeights(m);
-  if(!chatUsesDeepSeek() || !modelOf('deepseek'))return chatLocal(m,notes);
-  try{return await runChatDeepSeek(m,ctx,notes,stage,want,withDetail);}catch(e){notes.push('DeepSeek недоступен: переход в автономный режим.');return chatLocal(m,notes);}
+  if(!aiCfg.chatDeepSeek){notes.push('Chat: DeepSeek выключен в настройках.');return chatLocal(m,notes);}
+  if(!provHasKeys('deepseek')){notes.push('Chat: ключ DeepSeek не задан, автономный режим.');return chatLocal(m,notes);}
+  if(!chatUsesDeepSeek()){notes.push('DeepSeek недоступен: ранее обнаружена ошибка ключа или лимита; автономный режим.');return chatLocal(m,notes);}
+  if(!modelOf('deepseek')){notes.push('DeepSeek недоступен: модель не выбрана; автономный режим.');return chatLocal(m,notes);}
+  try{return await runChatDeepSeek(m,ctx,notes,stage,want,withDetail);}catch(e){notes.push('DeepSeek недоступен: '+chatDeepSeekReason(e)+'; переход в автономный режим.');return chatLocal(m,notes);}
 }
 async function runChatDeepSeek(m, ctx, notes, stage, want, withDetail){
   const evidence = chatEvidenceText(m,ctx), call = async (prompt,system,maxTokens=3500) => {
