@@ -273,7 +273,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
   <div class="input-group">
     <label>ИИ и модель:</label>
     <div style="display:flex;gap:6px"><select id="aiProvMain" style="width:auto;flex:0 0 112px"></select><select id="modelSelect" style="flex:1;min-width:0"><option value="">— сначала добавьте ключ в ⚙️ —</option></select></div>
-    <div class="key-status" id="keyStatus"></div><div class="hint" style="text-align:left;margin-top:4px">Chat работает автономно. DeepSeek можно включить в настройках «Анализ и ставки».</div>
+    <div class="key-status" id="keyStatus"></div><div class="hint" style="text-align:left;margin-top:4px">Для Chat выберите «Chat — без DeepSeek» или нужную модель DeepSeek прямо в списке.</div>
     <div class="hint" style="text-align:left;margin-top:6px">Режим анализа: <b id="anModeTxt"></b> (меняется в ⚙️). Для Chat отдельный ключ не нужен.</div>
   </div>
 </div>
@@ -392,7 +392,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="wakeChk"> 📱 Не выключать экран, пока открыта страница</label>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="notifChk"> 🔔 Уведомлять об итогах моих ставок и изменениях составов</label>
       <div class="hint" id="notifNote" style="text-align:left"></div>
-      <div class="hint" id="wakeNote" style="text-align:left">Счёт и коэффициенты обновляются с выбранной частотой (вверху, «Авто»). Если экран гаснет или страница уходит в фон, браузер приостанавливает обновления; при возвращении программа сама проверит итоги.</div>
+      <div class="hint" id="wakeNote" style="text-align:left">В фоне программа пытается обновлять данные не чаще 30 секунд, пока браузер разрешает выполнение. После разблокировки, возвращения во вкладку или восстановления интернета связь и результаты проверяются автоматически. Для непрерывной работы при закрытом браузере нужен постоянно работающий сервер.</div>
       <div class="hint" id="histInfo" style="text-align:left"></div>
     </div>
     <div class="stab" data-stab="move">
@@ -429,6 +429,7 @@ const expSel = new Set(), showAllMk = new Set();
 let modalId = null;
 let toastTimer = null;
 let paused = false, loading = false, nextAt = 0, pollTimer = null, lastOkAt = 0, lastErr = '';
+let feedJob=null, feedSeq=0, reconnectAt=0, recoverResults=false, feedFailures=0;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -480,7 +481,14 @@ window.addEventListener('load', () => {
     currentSport = b.dataset.sport; renderMatches();
   });
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !paused) loadOdds(); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden){flushBackgroundState();if(!loading)scheduleNext();}else resumeConnection(); });
+  document.addEventListener('freeze', flushBackgroundState);
+  document.addEventListener('resume', resumeConnection);
+  window.addEventListener('pagehide', flushBackgroundState);
+  window.addEventListener('pageshow', e=>{if(e.persisted)resumeConnection();});
+  window.addEventListener('focus', resumeConnection);
+  window.addEventListener('online', ()=>resumeConnection(true));
+  window.addEventListener('offline', ()=>{if(feedJob)feedJob.ctrl.abort();lastErr='нет интернета';setSync();});
   setInterval(tick, 1000);
   initExpress();
   initMatchModal();
@@ -492,7 +500,7 @@ window.addEventListener('load', () => {
 
 function saveConfig(){
   localStorage.setItem('fb_backend', $('backendUrl').value.trim());
-  localStorage.setItem('fb_model', $('modelSelect').value);
+  if(aiCfg.analyst!=='chat')localStorage.setItem('fb_model', $('modelSelect').value);
   localStorage.setItem('fb_interval', $('intervalSelect').value);
   localStorage.setItem('fb_tracker', ($('trackerUrl').value || '').trim());
   localStorage.setItem('fb_src', $('srcMode').value);
@@ -510,16 +518,20 @@ function togglePause(){
 function scheduleNext(){
   clearTimeout(pollTimer);
   if (paused) { setSync(); return; }
-  const sec = parseInt($('intervalSelect').value, 10) || 10;
-  nextAt = Date.now() + sec * 1000;
-  pollTimer = setTimeout(() => { if (document.hidden) { scheduleNext(); } else loadOdds(); }, sec * 1000);
+  const sec = Math.max(1,parseInt($('intervalSelect').value,10)||10);
+  const delay=Math.max(document.hidden?30:sec,feedFailures?Math.min(120,5*2**Math.min(feedFailures,5)):0,navigator.onLine===false?30:0);
+  nextAt=Date.now()+delay*1000;
+  pollTimer=setTimeout(()=>{if(!paused)loadOdds();},delay*1000);
   setSync();
 }
 
 function setSync(){
   const dot = $('syncDot'), txt = $('syncText');
   if (paused){ dot.className = 'dot paused'; txt.textContent = 'Пауза' + (lastOkAt ? ` · данные от ${clock(lastOkAt)}` : ''); return; }
-  if (lastErr){ dot.className = 'dot err'; txt.textContent = `Ошибка: ${lastErr}` + (lastOkAt ? ` · последние данные ${clock(lastOkAt)}` : ''); return; }
+  if(navigator.onLine===false){dot.className='dot err';txt.textContent='Нет интернета · восстановление автоматически';return;}
+  if(loading){dot.className='dot';txt.textContent='Подключение / обновление…'+(lastOkAt?' · данные от '+clock(lastOkAt):'');return;}
+  if (lastErr){ dot.className = 'dot err'; txt.textContent = `Нет свежих данных: ${lastErr} · повтор автоматически` + (lastOkAt ? ` · данные от ${clock(lastOkAt)}` : ''); return; }
+  if(lastOkAt && Date.now()-lastOkAt>Math.max(90000,3*(Number($('intervalSelect').value)||10)*1000)){dot.className='dot err';txt.textContent='Данные устарели · '+clock(lastOkAt)+' · восстановление связи';return;}
   if (!lastOkAt){ dot.className = 'dot'; txt.textContent = loading ? 'Загрузка...' : 'Ожидание данных...'; return; }
   const left = Math.max(0, Math.round((nextAt - Date.now()) / 1000));
   dot.className = 'dot ok';
@@ -736,20 +748,44 @@ async function fetchFeed(signal){
   throw new Error(errs.join(' · '));
 }
 
-async function loadOdds(){
-  if (loading) return;
-  loading = true; clearTimeout(pollTimer); setSync();
-  const baseUrl = $('backendUrl').value.trim().replace(/\/$/, '');
-  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const data = await fetchFeed(ctrl.signal);
+function backgroundTimeout(ms){if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;}
+function flushBackgroundState(){
+  try{if(saveSoonT){clearTimeout(saveSoonT);saveSoonT=null;saveStore();}saveExpDraft();}catch(e){}
+}
+function resumeConnection(force=false){
+  if(paused||document.hidden||navigator.onLine===false)return;
+  const now=Date.now(), urgent=force===true;
+  if(!urgent&&now-reconnectAt<2000)return;
+  reconnectAt=now;recoverResults=true;
+  if(feedJob&&now-feedJob.at<20000&&!urgent)return;
+  feedFailures=0;loadOdds(true);
+}
+async function loadOdds(restart=false){
+  if(navigator.onLine===false){lastErr='нет интернета';scheduleNext();return;}
+  if(feedJob){
+    if(restart!==true && Date.now()-feedJob.at<20000)return;
+    feedJob.ctrl.abort();
+  }
+  const ctrl=new AbortController(), job={id:++feedSeq,at:Date.now(),ctrl};
+  feedJob=job;loading=true;clearTimeout(pollTimer);setSync();
+  const to=setTimeout(()=>ctrl.abort(),15000);
+  try{
+    const data=await fetchFeed(ctrl.signal);
+    if(feedJob!==job||ctrl.signal.aborted)return;
     processData(data);
-    lastOkAt = Date.now(); lastErr = '';
-  } catch (err) {
-    lastErr = err.name === 'AbortError' ? 'таймаут 15 с' : err.message;
-    if (!parsedMatches.length) $('matchesContainer').innerHTML = `<div class="status-msg">Ошибка: ${esc(lastErr)}</div>`;
-  } finally {
-    clearTimeout(to); loading = false; scheduleNext();
+    lastOkAt=Date.now();lastErr='';feedFailures=0;
+    if(recoverResults){
+      recoverResults=false;
+      Promise.resolve(syncResults(true)).catch(()=>{});
+      Promise.resolve(syncTracker(true)).catch(()=>{});
+    }
+  }catch(err){
+    if(feedJob!==job)return;
+    feedFailures++;lastErr=err.name==='AbortError'?'таймаут 15 с':String(err.message||err);
+    if(!parsedMatches.length)$('matchesContainer').innerHTML='<div class="status-msg">Нет связи: '+esc(lastErr)+'. Повтор автоматически.</div>';
+  }finally{
+    clearTimeout(to);
+    if(feedJob===job){feedJob=null;loading=false;scheduleNext();}
   }
 }
 
@@ -1267,6 +1303,8 @@ function onContainerClick(e){
 
 /* Раз в секунду: таймеры матчей и обратный отсчёт обновления */
 function tick(){
+  if(!paused&&navigator.onLine!==false&&((feedJob&&Date.now()-feedJob.at>22000)||(!loading&&nextAt&&Date.now()-nextAt>5000)))loadOdds(true);
+  if(document.hidden)return;
   document.querySelectorAll('.live-timer').forEach(el => { const m = matchById[el.dataset.id]; if (m) el.textContent = fmtTimer(m, false); });
   document.querySelectorAll('.cd').forEach(el => { const m = matchById[el.dataset.id]; if (m){ const c = cdText(m); if (c) el.textContent = c; } });
   document.querySelectorAll('.timer-full').forEach(el => { const m = matchById[el.dataset.id]; if (m) el.textContent = fmtTimer(m, true); });
@@ -1474,12 +1512,28 @@ async function listModels(p){
   if (!ms.length) ms = (DEF_MODELS[p] || []).slice();
   return ms;
 }
+const CHAT_OFF_MODEL='__chat_off__';
+let modelLoadSeq=0;
+function renderChatModelChoices(ms){
+  const sel=$('modelSelect'),saved=aiCfg.model.deepseek;
+  const models=[...new Set([...(ms||[]),saved].filter(x=>x&&x!==CHAT_OFF_MODEL))];
+  sel.innerHTML='<option value="'+CHAT_OFF_MODEL+'">Chat — без DeepSeek</option>'+models.map(n=>'<option value="'+esc(n)+'">DeepSeek · '+esc(n)+'</option>').join('');
+  sel.value=aiCfg.chatDeepSeek?(models.includes(saved)?saved:models[0]||CHAT_OFF_MODEL):CHAT_OFF_MODEL;
+}
+function setChatDeepSeek(on,model){
+  aiCfg.chatDeepSeek=!!on;
+  if(on&&model&&model!==CHAT_OFF_MODEL)aiCfg.model.deepseek=model;
+  saveAi();renderChatWeights();paintAiName();updAnHint();loadModels();
+}
 async function loadModels(){
-  const p = aiCfg.prov, st = $('keyStatus'), sel = $('modelSelect');
+  const p=aiCfg.prov,st=$('keyStatus'),sel=$('modelSelect'), seq=++modelLoadSeq;
   paintAiName();
-  if (aiCfg.analyst === 'chat' && !chatUsesDeepSeek()){
-    st.className = 'key-status ok'; st.textContent = '✅ Chat: автономный режим (DeepSeek отключён или недоступен).';
-    sel.innerHTML = '<option value="">— автономный Chat —</option>'; return;
+  if(aiCfg.analyst==='chat'){
+    const defaults=[...new Set([aiCfg.model.deepseek,...(DEF_MODELS.deepseek||[])].filter(Boolean))];
+    renderChatModelChoices(defaults);
+    if(!aiCfg.chatDeepSeek){st.className='key-status ok';st.textContent='✅ Chat автономный · DeepSeek выключен';return;}
+    if(!provHasKeys('deepseek')){st.className='key-status';st.textContent='Chat работает автономно: добавьте ключ DeepSeek для выбранной модели.';return;}
+    if(!chatUsesDeepSeek()){st.className='key-status';st.textContent='Chat автономный: ключ или лимит DeepSeek недоступен. Проверьте ключ в настройках.';return;}
   }
   if (!keyOrderOf(p).length){
     st.className = 'key-status bad'; st.textContent = `Нет ключа ${aiName(p)}: откройте ⚙️ Настройки → «Искусственный интеллект»`;
@@ -1488,7 +1542,13 @@ async function loadModels(){
   st.className = 'key-status'; st.textContent = `⏳ Проверяю ключ ${aiName(p)}...`;
   let ms = [], err = '';
   try { ms = await listModels(p); } catch (e){ err = e.message; if (DEF_MODELS[p]) ms = DEF_MODELS[p].slice(); }
-  if (p !== aiCfg.prov || (aiCfg.analyst === 'chat' && !chatUsesDeepSeek())) return;
+  if(seq!==modelLoadSeq||p!==aiCfg.prov)return;
+  if(aiCfg.analyst==='chat'){
+    renderChatModelChoices(ms.length?ms:DEF_MODELS.deepseek);
+    if(!chatUsesDeepSeek()){st.className='key-status';st.textContent='Chat автономный: DeepSeek недоступен. Можно отключить его в списке.';return;}
+    if(sel.value!==CHAT_OFF_MODEL){aiCfg.model.deepseek=sel.value;saveAi();}
+    st.className=err?'key-status':'key-status ok';st.textContent=err?'DeepSeek: список моделей не получен; при сбое Chat работает автономно.':'✅ Chat + DeepSeek · доступно моделей: '+ms.length;return;
+  }
   if (!ms.length){ st.className = 'key-status bad'; st.textContent = err || '⚠️ Ключ принят, но подходящих моделей нет'; return; }
   sel.innerHTML = ms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   const saved = aiCfg.model[p];
@@ -1591,7 +1651,7 @@ async function aiCall(p, model, prompt, o){
     throw err;
   } finally { clearTimeout(timer); clearTimeout(hard); }
 }
-const modelOf = p => p === aiCfg.prov ? ($('modelSelect').value || aiCfg.model[p] || '') : (aiCfg.model[p] || (DEF_MODELS[p] || [])[0] || '');
+const modelOf = p => p==='deepseek'&&aiCfg.analyst==='chat'?(aiCfg.chatDeepSeek?($('modelSelect').value!==CHAT_OFF_MODEL&&$('modelSelect').value||aiCfg.model[p]||(DEF_MODELS[p]||[])[0]||''):''):p === aiCfg.prov ? ($('modelSelect').value || aiCfg.model[p] || '') : (aiCfg.model[p] || (DEF_MODELS[p] || [])[0] || '');
 /* у провайдера есть ключ, не отмеченный как «недействителен» или «лимит исчерпан» (по результатам последних запросов и проверки) */
 function provUsable(p){
   const ks = aiKeys[p] || [], now = Date.now();
@@ -1759,7 +1819,7 @@ function initAiSettings(){
   $('aiFallback').checked = !!aiCfg.fallback;
   $('aiFallback').addEventListener('change', () => { aiCfg.fallback = $('aiFallback').checked; saveAi(); });
   renderChatWeights();
-  $('chatDeepSeek').onchange=()=>{aiCfg.chatDeepSeek=$('chatDeepSeek').checked;saveAi();renderChatWeights();updAnHint();loadModels();};
+  $('chatDeepSeek').onchange=()=>setChatDeepSeek($('chatDeepSeek').checked);
   $('chatAuto').onchange=()=>{aiCfg.chatAuto=$('chatAuto').checked;saveAi();renderChatWeights();};
   $('chatWeightsReset').addEventListener('click', () => { aiCfg.chatWeights = Object.assign({}, CHAT_WEIGHT_DEFAULTS); saveAi(); renderChatWeights(); });
   renderKeyBlocks();
@@ -1795,7 +1855,7 @@ function initAiSettings(){
     } else if (act === 'check'){ checkKeys(p).then(() => { if (p === 'apifb') afbUsageInfo(); }); }
   });
   }
-  $('modelSelect').addEventListener('change', () => { aiCfg.model[aiCfg.prov] = $('modelSelect').value; saveAi(); });
+  $('modelSelect').addEventListener('change', () => {const v=$('modelSelect').value;if(aiCfg.analyst==='chat'){setChatDeepSeek(v!==CHAT_OFF_MODEL,v);return;}aiCfg.model[aiCfg.prov]=v;saveAi();});
 }
 
 function initSettings(){
@@ -3700,7 +3760,7 @@ function updAnHint(){
   if (!$('anMode')) return;
   const v = $('anMode').value, det = $('detailChk').checked, sp = searchProv();
   $('anModeTxt').textContent = aiCfg.analyst === 'chat' ? '🤖 Chat · четыре этапа + финальный вывод' : ({ math: '📐 только математика', quick: '⚡ быстрый', deep: '🧠 глубокий', max: '🏆 максимум' }[v] || v);
-  if (aiCfg.analyst === 'chat') { $('anHint').textContent = `${chatUsesDeepSeek() ? 'Chat: языковые этапы через DeepSeek; при сбое — автономный расчёт.' : 'Chat: автономный расчёт без DeepSeek. Поддерживаются футбол и хоккей до начала матча при достаточной статистике.'} Для поиска составов используется доступный поисковый ИИ (${sp ? aiName(sp) : 'не подключён'}). ${provHasKeys('apifb') && aiCfg.useAfb !== false ? 'API-Football подключён.' : 'API-Football не подключён или выключен.'}`; return; }
+  if (aiCfg.analyst === 'chat') { $('anHint').textContent = `${chatUsesDeepSeek() ? 'Chat: языковые этапы через DeepSeek; при сбое — автономный расчёт.' : 'Chat: автономный расчёт без DeepSeek. Поддерживаются футбол и хоккей до начала матча и обычный футбол LIVE в поддерживаемых лигах при достаточной статистике.'} Для поиска составов используется доступный поисковый ИИ (${sp ? aiName(sp) : 'не подключён'}). ${provHasKeys('apifb') && aiCfg.useAfb !== false ? 'API-Football подключён.' : 'API-Football не подключён или выключен.'}`; return; }
   const t = { math: 'Без ИИ: модель по коэффициентам и архиву Фонбета. Токены не тратятся.',
     quick: `1 запрос к ${aiName()} без поиска в интернете.`,
     deep: `2 запроса: разведчик с поиском (${sp ? aiName(sp) : 'нет ИИ с поиском и ключом'}) и аналитик ${aiName()}.`,
@@ -4788,12 +4848,12 @@ async function syncTracker(force, fresh){
   try {
     const key = ids.slice().sort().join(',') + '|' + ep.watch;
     if (force || key !== lastWatchKey || Date.now() - lastWatchAt > 5 * 60e3){
-      const rw = await fetch(ep.watch, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+      const rw = await fetch(ep.watch, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }),signal:backgroundTimeout(15000) });
       if (rw.status === 404 || rw.status === 503){ if (!ep.custom) backendNoTrack = true; throw new Error('на сервере нет слежения (обновите бэкенд)'); }
       lastWatchKey = key; lastWatchAt = Date.now();
     }
     if (needGet){
-      const r = await fetch(ep.results + '?ids=' + ids.join(','), { cache: 'no-store' });
+      const r = await fetch(ep.results + '?ids=' + ids.join(','), { cache: 'no-store',signal:backgroundTimeout(15000) });
       const got = (await r.json()).results || {};
       applyServerResults(got);
       if (ids.some(id => !(id in got))) lastWatchKey = '';   // сервер забыл часть матчей (перезапуск): отправим список снова
@@ -4829,7 +4889,7 @@ async function fetchResultsDay(day){
   let last = 'нет ответа';
   for (const h of hosts){
     try {
-      const r = await fetch(`${h}/results/v2/getByDate?lang=ru&lineDate=${day}&scopeMarket=1600`, { cache: 'no-store' });
+      const r = await fetch(`${h}/results/v2/getByDate?lang=ru&lineDate=${day}&scopeMarket=1600`, { cache: 'no-store',signal:backgroundTimeout(12000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (d && Array.isArray(d.events)){ lastResHost = h; return d; }
