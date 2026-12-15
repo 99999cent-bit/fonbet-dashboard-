@@ -273,6 +273,31 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .btn-fb.btn-fb-small{background:#1e88e5;font-size:11px;padding:4px 8px;line-height:1.3;margin:4px 0;border-radius:5px;width:auto;display:inline-block}
 .bet-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0}
 .history-fold{margin:8px 0;border:1px solid var(--border);border-radius:8px;padding:8px}.history-fold>summary{cursor:pointer;font-weight:700;font-size:13px}.history-fold[open]>summary{margin-bottom:8px}
+
+/* Compact result cards: state is independent of the model's risk colour. */
+.report-card{--result:#91a0b4;--result-bg:rgba(145,160,180,.055);border:1px solid var(--result);border-left-width:4px;border-radius:10px;margin:10px 0;background:var(--result-bg);overflow:hidden}
+.report-card[data-result="won"]{--result:#36c77b;--result-bg:rgba(54,199,123,.065)}
+.report-card[data-result="lost"]{--result:#f26a72;--result-bg:rgba(242,106,114,.065)}
+.report-card[data-result="pending"]{--result:#e5b34b;--result-bg:rgba(229,179,75,.055)}
+.report-card[data-result="void"]{--result:#79a9e3;--result-bg:rgba(121,169,227,.055)}
+.report-card>summary{list-style:none;cursor:pointer;padding:10px;display:block;position:relative}
+.report-card>summary::-webkit-details-marker{display:none}
+.report-card>summary:focus-visible{outline:2px solid var(--result);outline-offset:-3px}
+.report-card .report-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.report-card .report-title>span:first-child{min-width:0}
+.report-card .report-status{color:var(--result);font-size:12px;flex-shrink:0;text-align:right}
+.report-card .report-meta{font-size:11px;color:var(--muted,#a2aab8);margin-top:5px;line-height:1.45;overflow-wrap:anywhere}
+.report-card .report-pick{font-size:12px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere}
+.report-card .report-finance{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12px;margin-top:6px;align-items:center}
+.report-card .report-gain{color:var(--result);font-weight:700}
+.report-card .report-expand{color:var(--muted,#a2aab8);font-size:11px;display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.report-card .report-expand:after{content:'▾';font-size:14px}
+.report-card[open]>.report-summary .report-expand:after{content:'▴'}
+.report-card .report-expand .expanded-label,.report-card[open]>.report-summary .report-expand .collapsed-label{display:none}
+.report-card[open]>.report-summary .report-expand .expanded-label{display:inline}
+.report-card>.report-full{border-top:1px solid var(--result);padding:10px;overflow-wrap:anywhere}
+.report-card .report-card{margin:8px 0}
+@media(max-width:360px){.report-card .report-title{flex-wrap:wrap}.report-card .report-status{text-align:left}}
 </style>
 </head>
 <body>
@@ -5529,27 +5554,51 @@ function reportMoneyText(M){
   if(M.pending)return 'Сумма '+rub(M.stake)+' · итог ожидается';
   return 'Сумма '+rub(M.stake)+' · выплата '+rub(M.ret)+' · итог '+sgnRub(M.profit);
 }
+const reportOpenCards=new Set();
+function reportDate(ts,seconds=false){
+  const n=Number(ts),v=seconds&&n<1e12?n*1000:n;
+  return Number.isFinite(v)&&v>0&&Number.isFinite(new Date(v).getTime())?fmtDT(v):'не указано';
+}
+function reportCardState(st){return ['won','lost','pending','void','unknown'].includes(st)?st:'unknown';}
+function reportFinance(M){
+  if(!M)return '<div class="report-meta">Сумма не указана</div>';
+  return '<div class="report-finance"><span>Ставка: <b>'+esc(rub(M.stake))+'</b></span>'+(M.pending?'<span>Итог ожидается</span>':'<span>Выплата: '+esc(rub(M.ret))+'</span><span class="report-gain">Итог: '+esc(sgnRub(M.profit))+'</span>')+'</div>';
+}
+function reportCard(key,state,title,summary,body){
+  const st=reportCardState(state);
+  return '<details class="report-card" data-result="'+st+'" data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
+}
 function reportLeg(p,showReason){
   const why=explainPred(p),prob=Number(p.pf)>0&&Number(p.pf)<1?Number(p.pf)*100:Number(p.prob);
-  const label=p.virtual?'Прогноз без ставки':p.src==='express'?'Событие экспресса':'Подтверждённая ставка';
-  return '<div class="report-row"><div class="report-label"><span><b>'+esc(p.t1+' — '+p.t2)+'</b></span><span class="report-state '+esc(p.state)+'">'+esc(reportStateText(p.state))+'</span></div>'+
-    '<div class="report-sub">'+esc(label+' · '+fmtDT(p.at)+' · '+(p.league||''))+'</div><div>'+esc((p.sub?p.sub+': ':'')+(p.desc||p.market||'—'))+' · кэф '+esc(p.odd||'—')+(prob>0&&prob<100?' · прогноз '+prob.toFixed(1)+'%':'')+'</div>'+
-    '<div class="report-sub">'+esc(p.final?'Итоговый/зафиксированный счёт: '+p.final+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен')+(p.manual||p.via==='manual'?' · введён вручную':'')+'</div>'+
-    (!p.virtual&&p.src!=='express'?'<div>'+esc(reportMoneyText(predMoney(p)))+'</div>':'')+
-    betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+  const isLeg=p.src==='express',label=p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
+  const dateLine=label+' · '+(p.virtual?'Прогноз: ':isLeg?'Записано: ':'Ставка: ')+reportDate(p.at);
+  const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—')+' · кэф '+(p.odd||'—')+(prob>0&&prob<100?' · прогноз '+prob.toFixed(1)+'%':'');
+  const score=p.final?(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+p.final+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
+  const summary='<div class="report-meta">'+esc(dateLine)+'</div><div class="report-meta">'+esc('Начало матча: '+reportDate(p.ms,true)+(p.league?' · '+p.league:''))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-meta">'+esc(score)+'</div>'+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
+  const full=betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+    (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
     (showReason&&p.reason?'<div class="why">Первоначальное обоснование: '+esc(p.reason)+'</div>':'')+
-    '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button></div>';
+    (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
+    '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button>';
+  return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary,full);
 }
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
-  const e=row.e,missing=e.legs.length-row.legs.length;
-  return '<div class="report-row"><div class="report-label"><span><b>Экспресс · '+e.legs.length+' событий</b></span><span class="report-state">'+esc(reportStateText(row.state))+'</span></div>'+
-    '<div class="report-sub">'+esc(fmtDT(e.at))+' · общий кэф '+esc(e.total||'—')+'</div><div>'+esc(reportMoneyText(row.money))+'</div>'+
-    (missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+
-    row.legs.map(p=>reportLeg(p,true)).join('')+'</div>';
+  const e=row.e,missing=e.legs.length-row.legs.length,t=tally(row.legs.map(p=>p.state));
+  const summary='<div class="report-meta">'+esc('Ставка: '+reportDate(e.at)+' · общий кэф '+(e.total||'—'))+'</div>'+
+    '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+reportFinance(row.money);
+  const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+row.legs.map(p=>reportLeg(p,true)).join('');
+  return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body);
+}
+function rememberReportCards(el){
+  if(!el)return;
+  el.querySelectorAll('details[data-report-card]').forEach(x=>{const key=x.dataset.reportCard;if(x.open)reportOpenCards.add(key);else reportOpenCards.delete(key);});
+  el.querySelectorAll('details[data-history-fold]').forEach(x=>{const key=x.dataset.historyFold;if(x.open)historyPanelOpen.add(key);else historyPanelOpen.delete(key);});
 }
 function renderPredictionReport(period){
   const el=$('predictionReport');if(!el)return;
+  rememberReportCards(el);
   const rows=reportItems(preds,exps,period),real=rows.filter(x=>x.kind!=='forecast'),virt=rows.filter(x=>x.kind==='forecast');
   const rt=tally(real.map(x=>x.state)),vt=tally(virt.map(x=>x.state)),sc=$('statsSummary');
   if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.unknown?' · без итога '+rt.unknown:'');
@@ -5594,7 +5643,7 @@ function initStats(){
   if (!localStorage.getItem('fb_srchfix')){ preds.forEach(p => { p.srchN = 0; p.srchAt = 0; }); localStorage.setItem('fb_srchfix', '1'); }
   $('stPeriod').addEventListener('change', () => { const c = $('stPeriod').value === 'custom'; $('stFrom').style.display = c ? '' : 'none'; $('stTo').style.display = c ? '' : 'none'; renderStats(); renderMatches(); });
   ['stFrom', 'stTo'].forEach(id => $(id).addEventListener('input', () => { renderStats(); renderMatches(); }));
-  $('statsBar').addEventListener('toggle',()=>{if($('statsBar').open)renderStats();});
+  $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')&&$('statsBar').open)renderStats();});
   $('statsBar').addEventListener('click',e=>{
     const b=e.target.closest('[data-mm],[data-report-mode],[data-report-state],[data-report-more],[data-report-sync],[data-report-open]');if(!b)return;
     if(b.dataset.reportOpen!==undefined){openMatchModal(b.dataset.reportOpen);return;}
