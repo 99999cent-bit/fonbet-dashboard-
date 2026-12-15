@@ -554,8 +554,8 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
     <div class="stab" data-stab="bridge">
       <div class="d-title">🔗 Chat Bridge · помощник поиска исхода</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bridgeEnabled"> Передавать исход в Chat Bridge</label>
-      <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки.</div>
-      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить Chat Bridge</a></div>
+      <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки и резервное хранилище скрипта.</div>
+      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.2</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
       <div class="hint" style="text-align:left">Экспериментальная версия: точная структура сайта пока не проверена. Если рынок не найден, используйте подсказку и проверьте условия самостоятельно. При отключении остаётся прежнее открытие матча.</div>
     </div>
     <div class="stab" data-stab="move">
@@ -617,6 +617,8 @@ window.addEventListener('load', () => {
   initSettings();
   initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
+  document.addEventListener('chatbridge:ready',e=>{if(e.detail==='0.2.0')$('bridgeStatus').textContent='Chat Bridge 0.2 подключён в этом браузере.';});
+  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.2 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
   $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
   $('aiOutput').addEventListener('click',handlePickTap);
   document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav],.odd-btn[role="button"][data-pk]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
@@ -2515,16 +2517,17 @@ function pickNavigation(mid,key,subName=''){
 }
 function pickDestination(mid,key,sub=''){
   const nav=pickNavigation(mid,key,sub),enabled=localStorage.getItem('fb_bridge_enabled')==='1';
-  if(nav)return {url:enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(nav.payload)):nav.url,exact:true,bridge:enabled};
+  if(nav)return {url:enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(nav.payload)):nav.url,exact:true,bridge:enabled,payload:enabled?nav.payload:null};
   const m=matchById[String(mid)]||activeAnalyses().find(a=>String(a.mid)===String(mid))||activePreds().find(p=>String(p.mid)===String(mid));
   if(!m||!m.seg||!m.alias)return null;
   return {url:fbUrl(m),exact:false,bridge:false};
 }
+function sendBridge(dest){if(dest?.bridge&&dest.payload)document.dispatchEvent(new CustomEvent('chatbridge:handoff',{detail:JSON.stringify(dest.payload)}));else document.dispatchEvent(new CustomEvent('chatbridge:clear'));}
 function openSelectedMatch(mid,key,subName=''){
   const dest=pickDestination(mid,key,subName);
   if(!dest){toast('Точная ссылка на матч недоступна.');return false;}
   if(!dest.exact)toast('Рынок сейчас недоступен. Открываю только матч.');
-  location.assign(dest.url);return true;
+  sendBridge(dest);location.assign(dest.url);return true;
 }
 function quickMarket(mid,key,sub=''){
   const m=matchById[String(mid)];if(!m){toast('Матча сейчас нет в линии.');return;}
@@ -2543,7 +2546,7 @@ function handlePickTap(e){
   if(btn){
     const interactive=e.target.closest('button,a,input,select,textarea,summary,label');
     if(interactive&&interactive!==btn)return false;
-    if(btn.tagName==='A'){const dest=pickDestination(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');if(dest)btn.href=dest.url;else{e.preventDefault();toast('Точная ссылка на матч недоступна.');}return true;}
+    if(btn.tagName==='A'){const dest=pickDestination(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');if(dest){sendBridge(dest);btn.href=dest.url;}else{e.preventDefault();toast('Точная ссылка на матч недоступна.');}return true;}
     const bt=btn.closest('.bet');
     if(btn.hasAttribute('data-quick-table'))quickMarket(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');
     else if(btn.hasAttribute('data-quick-detail')){
