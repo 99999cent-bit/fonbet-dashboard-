@@ -372,6 +372,13 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .odd-btn[data-pk].pick-low,.odd-btn[data-pk].pick-medium,.odd-btn[data-pk].pick-high{cursor:pointer;touch-action:manipulation}.q-badge.q-neutral{background:rgba(145,160,180,.12);color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.mc-wait .mc-dot{animation:none}}
 .odd-btn.quick-selected{outline:2px solid #79a9e3;cursor:pointer;touch-action:manipulation}
+
+.report-card[data-result="pending"][data-phase="live"],.report-card[data-result="unknown"][data-phase="live"]{--result:#36c77b;--result-bg:rgba(54,199,123,.065)}
+.report-card[data-result="pending"][data-phase="wait"]>.report-summary .report-status{animation:reportWait 1.8s ease-in-out infinite}
+@keyframes reportWait{50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.report-card .report-status{animation:none!important}}
+.report-card .report-go{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+.report-card .report-go .pick-link{background:#243e59;color:#d9ecff;border:1px solid #639dd5;border-radius:7px;padding:8px 10px;font-size:12px;font-weight:650}
 </style>
 </head>
 <body>
@@ -555,7 +562,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <div class="d-title">🔗 Chat Bridge · помощник поиска исхода</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bridgeEnabled"> Передавать исход в Chat Bridge</label>
       <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки и резервное хранилище скрипта.</div>
-      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.2</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
+      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.3</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
       <div class="hint" style="text-align:left">Экспериментальная версия: точная структура сайта пока не проверена. Если рынок не найден, используйте подсказку и проверьте условия самостоятельно. При отключении остаётся прежнее открытие матча.</div>
     </div>
     <div class="stab" data-stab="move">
@@ -617,8 +624,8 @@ window.addEventListener('load', () => {
   initSettings();
   initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
-  document.addEventListener('chatbridge:ready',e=>{if(e.detail==='0.2.0')$('bridgeStatus').textContent='Chat Bridge 0.2 подключён в этом браузере.';});
-  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.2 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
+  document.addEventListener('chatbridge:ready',e=>{if(e.detail==='0.3.0')$('bridgeStatus').textContent='Chat Bridge 0.3 подключён в этом браузере.';});
+  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.3 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
   $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
   $('aiOutput').addEventListener('click',handlePickTap);
   document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav],.odd-btn[role="button"][data-pk]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
@@ -5990,9 +5997,10 @@ function toggleReportProbability(e){
   else reportOpenCards.delete(card.dataset.reportCard);
   return true;
 }
-function reportCard(key,state,title,summary,body){
-  const st=reportCardState(state);
-  return '<details class="report-card" data-result="'+st+'" data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
+function reportPhase(p){const z=matchClockData(p,matchById[String(p.mid)]);return z.live?{phase:'live',label:'● Матч идёт'}:z.kind==='wait'?{phase:'wait',label:z.start>Date.now()?'◷ Ожидает начала':'◷ Ожидает итог / сведения'}:{phase:'unknown',label:z.label==='Матч завершён'?'◷ Ожидает итог':'◷ Итог не подтверждён'};}
+function reportCard(key,state,title,summary,body,phase=null){
+  const st=reportCardState(state),pending=st==='pending'||st==='unknown';
+  return '<details class="report-card" data-result="'+st+'"'+(pending&&phase?' data-phase="'+esc(phase.phase)+'"':'')+' data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(pending&&phase?phase.label:reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
 }
 function reportLeg(p,showReason){
   const why=explainPred(p),prob=reportProbability(p);
@@ -6004,11 +6012,13 @@ function reportLeg(p,showReason){
   const score=p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
   const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div><div class="report-score">'+score+'</div>'+(['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
+  const phase=['pending','unknown'].includes(p.state)?reportPhase(p):null;
+  const go=phase&&p.market?'<div class="report-go">'+pickNavButton(p.mid,p.market,p.sub||'')+'</div>':'';
   const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
     (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
     '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button> '+(!isLeg?'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('p',p.pid))+'">В корзину</button>':'');
-  return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary,full);
+  return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary+go,full,phase);
 }
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
@@ -6073,6 +6083,7 @@ function initStats(){
   $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')){if($('statsBar').open)renderStats();return;}const card=e.target;if(card.matches?.('details[data-report-card]')&&card.isConnected){const btn=card.querySelector(':scope > summary [data-report-prob]');if(btn)btn.setAttribute('aria-expanded',String(card.open));}},true);
   $('statsBar').addEventListener('click',e=>{
     if(toggleReportProbability(e))return;
+    if(e.target.closest('[data-pick-nav]')){handlePickTap(e);return;}
     if(handleTrashClick(e))return;
     const b=e.target.closest('[data-mm],[data-report-mode],[data-report-state],[data-report-more],[data-report-sync],[data-report-open]');if(!b)return;
     if(b.dataset.reportOpen!==undefined){openMatchModal(b.dataset.reportOpen);return;}
@@ -6119,7 +6130,7 @@ function matchClockContent(p){
 function matchClockHtml(p){
   return '<div class="match-clock" data-match-clock="'+esc(p.mid)+'" data-ms="'+esc(p.ms||0)+'" data-sk="'+esc(p.sk||'')+'" data-final="'+esc(p.final||'')+'" data-early="'+(p.early?'1':'0')+'" data-sub="'+esc(p.sub||'')+'">'+matchClockContent(p)+'</div>';
 }
-function updateMatchClocks(){document.querySelectorAll('[data-match-clock]').forEach(el=>{const d=el.dataset,h=matchClockContent({mid:d.matchClock,ms:d.ms,sk:d.sk,final:d.final,early:d.early==='1',sub:d.sub});if(el.innerHTML!==h)el.innerHTML=h;});}
+function updateMatchClocks(){document.querySelectorAll('[data-match-clock]').forEach(el=>{const d=el.dataset,h=matchClockContent({mid:d.matchClock,ms:d.ms,sk:d.sk,final:d.final,early:d.early==='1',sub:d.sub});if(el.innerHTML!==h)el.innerHTML=h;const c=el.closest('details[data-report-card]');if(c&&['pending','unknown'].includes(c.dataset.result)){const phase=reportPhase({mid:d.matchClock,ms:d.ms,sk:d.sk,final:d.final,early:d.early==='1',sub:d.sub});c.dataset.phase=phase.phase;const t=c.querySelector(':scope > summary .report-status');if(t&&t.textContent!==phase.label)t.textContent=phase.label;}});}
 
 function timerNow(m){
   const e = (Date.now() - m.timerAt) / 1000;
