@@ -431,7 +431,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <div class="modal" id="settingsModal" style="display:none">
   <div class="modal-box">
     <div class="modal-head"><b>⚙️ Настройки</b><button id="btnCloseSettings">✕</button></div>
-    <div class="stabs" id="stabBar"><button data-st="ai">🤖 ИИ</button><button data-st="afb">⚽ API-Football</button><button data-st="an">🧠 Анализ и ставки</button><button data-st="arc">📚 Архив</button><button data-st="src">📡 Данные</button><button data-st="watch">🔔 Слежение</button><button data-st="move">💾 Перенос</button></div>
+    <div class="stabs" id="stabBar"><button data-st="ai">🤖 ИИ</button><button data-st="afb">⚽ API-Football</button><button data-st="an">🧠 Анализ и ставки</button><button data-st="arc">📚 Архив</button><button data-st="src">📡 Данные</button><button data-st="watch">🔔 Слежение</button><button data-st="move">💾 Перенос</button><button data-st="bridge">🔗 Chat Bridge</button></div>
     <div class="stab" data-stab="ai">
       <div class="d-title">🤖 Искусственный интеллект и ключи</div>
       <div class="input-group"><label>Какой аналитик работает:</label><select id="aiProv"></select><div class="hint" style="text-align:left">Chat — встроенная аналитическая система: 4 специализированных этапа и единый финальный вывод. DeepSeek необязателен: без ключа или при отключении доступен автономный расчёт.</div></div>
@@ -505,6 +505,13 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <div class="hint" id="wakeNote" style="text-align:left">В фоне программа пытается обновлять данные не чаще 30 секунд, пока браузер разрешает выполнение. После разблокировки, возвращения во вкладку или восстановления интернета связь и результаты проверяются автоматически. Для непрерывной работы при закрытом браузере нужен постоянно работающий сервер.</div>
       <div class="hint" id="histInfo" style="text-align:left"></div>
     </div>
+    <div class="stab" data-stab="bridge">
+      <div class="d-title">🔗 Chat Bridge · помощник поиска исхода</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bridgeEnabled"> Передавать исход в Chat Bridge</label>
+      <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки.</div>
+      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js" target="_blank" rel="noopener noreferrer">Установить Chat Bridge</a></div>
+      <div class="hint" style="text-align:left">Экспериментальная версия: точная структура сайта пока не проверена. Если рынок не найден, используйте подсказку и проверьте условия самостоятельно. При отключении остаётся прежнее открытие матча.</div>
+    </div>
     <div class="stab" data-stab="move">
       <div class="d-title">💾 Перенос на другое устройство</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="expKeys"> Включить секретные ключи ИИ и API-Football (файл не зашифрован)</label>
@@ -563,6 +570,9 @@ window.addEventListener('load', () => {
   $('modelSelect').addEventListener('change', saveConfig);
   initSettings();
   initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
+  $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
+  $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
+  $('aiOutput').addEventListener('click',handlePickTap);
   $('btnExport').addEventListener('click', exportAll);
   $('btnImport').addEventListener('click', () => $('impFile').click());
   $('impFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importAll(f); e.target.value = ''; });
@@ -679,15 +689,15 @@ function factorLabel(id, param){
   return null;
 }
 function parseFactors(arr){
-  const main = {}, extra = [], prim = [];
-  if (!arr) return { main, extra, prim };
+  const main = {}, extra = [], prim = [], bridgeFactors = {};
+  if (!arr) return { main, extra, prim, bridgeFactors };
   for (const f of arr){
     const param = (f.pt !== undefined && f.pt !== null && f.pt !== '') ? f.pt : ((f.p !== undefined && f.p !== null) ? (f.p / 100) : '');
     const label = factorLabel(f.f, param);
-    if (label){ if (PRIM.has(f.f) || DC_MAP[f.f] || main[label] === undefined) main[label] = f.v; if (PRIM.has(f.f) || DC_MAP[f.f]) prim.push(label); }
+    if (label){ if (PRIM.has(f.f) || DC_MAP[f.f] || main[label] === undefined) main[label] = f.v; if (PRIM.has(f.f) || DC_MAP[f.f]) prim.push(label); const list=bridgeFactors[label]||(bridgeFactors[label]=[]);list.push({factor:String(f.f),line:param===''?null:String(param),odd:Number(f.v)}); }
     else extra.push({ label: `#${f.f}${param !== '' ? ' ('+param+')' : ''}`, v: f.v });
   }
-  return { main, extra, prim };
+  return { main, extra, prim, bridgeFactors };
 }
 
 /* Статус: поддерживаем разные названия полей, т.к. формат бэкенда не гарантирован */
@@ -765,7 +775,7 @@ function buildMatches(data){
       if (!sub.name) return;
       const sm = miscMap[sub.id];
       const sp = parseFactors(factorsMap[sub.id]);
-      subs.push({ id: sub.id, name: sub.name, score: (sm && sm.score1 !== undefined) ? `${sm.score1}:${sm.score2}` : '', odds: sp.main, extra: sp.extra });
+      subs.push({ id: sub.id, name: sub.name, score: (sm && sm.score1 !== undefined) ? `${sm.score1}:${sm.score2}` : '', odds: sp.main, extra: sp.extra, bridgeFactors:sp.bridgeFactors });
     });
 
     fresh.push({
@@ -774,7 +784,7 @@ function buildMatches(data){
       status, start, place: ev.place || '',
       score: `${s1} : ${s2}`, comment: misc.comment || '', feedAt:fetchedAt, scoreKnown:misc.score1!==undefined&&misc.score1!==null&&misc.score1!==''&&misc.score2!==undefined&&misc.score2!==null&&misc.score2!=='',
       timerSeconds: misc.timerSeconds ?? null, timerDir: misc.timerDirection ?? 1, timerAt: (Number(misc.timerUpdateTimestampMsec) > Date.now() - 3 * 3600e3 && Number(misc.timerUpdateTimestampMsec) < Date.now() + 60e3) ? Number(misc.timerUpdateTimestampMsec) : fetchedAt,
-      odds: pf.main, prim: pf.prim, extra: pf.extra, subs, oddsDir: {}, scoreChanged: false
+      odds: pf.main, prim: pf.prim, extra: pf.extra, bridgeFactors:pf.bridgeFactors, subs, oddsDir: {}, scoreChanged: false
     });
   });
   fresh.subParent = subParent;
@@ -2276,7 +2286,7 @@ function aiBox(m){
       const ctx = { title: betTitle(m, e), who: w, odd, prob: Number(b.prob) || null, mkt: (e.key && !sb) ? marketProb(m, e.key) : null, reason: b.reason, detail: b.detail, risk: e.risk,
         pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha, value: b.value,
         facts: d && d.facts, lineups: d && d.lineups, players: d && d.key_players, quality: d && d.data_quality, mode: r.mode, prov: r.prov, model: r.model, sources: r.sources, t1: m.team1, t2: m.team2 };
-      h += `<div class="bet ${e.risk}" data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"${e.key&&!e.off?pickNavAttrs(m.id,e.key,sb?sb.name:''):''}><div class="bet-top"><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${betConditionHtml(m,e.key||b.market,sb?sb.name:'')}<div class="bet-actions">${e.key&&!e.off?pickNavButton(m.id,e.key,sb?sb.name:'')+'<button type="button" class="cf-btn ghost" data-pick-table="1">Показать в таблице</button>':compactFb(m)}</div>${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? 'Нажатие — обоснование. Двойное нажатие на название — матч на Фонбете и копирование исхода. Выбор на сайте вручную.' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
+      h += `<div class="bet ${e.risk}" data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"${e.key&&!e.off?pickNavAttrs(m.id,e.key,sb?sb.name:''):''}><div class="bet-top"><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${betConditionHtml(m,e.key||b.market,sb?sb.name:'')}<div class="bet-actions">${e.key&&!e.off?pickNavButton(m.id,e.key,sb?sb.name:'')+'<button type="button" class="cf-btn ghost" data-pick-table="1">Показать в таблице</button>':compactFb(m)}</div>${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? 'Нажатие — обоснование. Двойное нажатие на название — открыть матч; при включённом Chat Bridge появится подсказка. Выбор на сайте вручную.' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
     });
   } else if (d && Array.isArray(d.bets)){
     h += `<div class="why">${d.hidden && d.hidden.length && !(d.dropped && d.dropped.length) ? '🎨 Ставок выбранных цветов (' + esc(wantTxt(r.want)) + ') нет. Ниже ставки других цветов: их можно подтвердить вручную или пересчитать с другим выбором.' : d.dropped && d.dropped.length ? '🧐 Критик снял все ставки этого разбора: рекомендовать нечего. Ниже причина. Если всё же хотите поставить, подтвердите ставку вручную.' : esc(d.no_bet_reason || 'ИИ не предложил ставок по этому матчу.')}</div>`;
@@ -2440,14 +2450,21 @@ function pickNavigation(mid,key,subName=''){
   const odd=Number((sb?sb.odds:m.odds)[key]);
   if(!Number.isFinite(odd)||odd<=1)return null;
   const text=m.team1+' — '+m.team2+'\n'+(sb?sb.name+': ':'')+key+' · '+(sb?describeSub(m,sb,key):describeBet(m,key))+'\nКоэффициент в приложении: '+odd+' (проверьте актуальный на Фонбете)';
-  return {url:fbUrl(m),text};
+  const factors=(sb||m).bridgeFactors?.[key]||[];
+  const unique=[...new Map(factors.filter(f=>Number(f.odd)===odd).map(f=>[f.factor+'|'+f.line,f])).values()];
+  const factor=unique.length===1?unique[0]:null;
+  const condition=betConditions(m,key,sb?sb.name:'');
+  const payload={v:1,mid:String(m.id),eid:String(sb?sb.id:m.id),t1:m.team1,t2:m.team2,market:key,period:sb?sb.name:'',description:sb?describeSub(m,sb,key):describeBet(m,key),condition:condition?.win||'',odd,factor:factor?.factor||null,line:factor?.line??null,at:Date.now()};
+  return {url:fbUrl(m),text,payload};
 }
 function openSelectedMatch(mid,key,subName=''){
   const nav=pickNavigation(mid,key,subName);
   if(!nav){toast('Исход или точная ссылка на матч недоступны. Обновите линию.');return false;}
   // Clipboard is optional; the same user gesture opens a new tab synchronously.
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(nav.text).then(()=>toast('Исход скопирован. Выберите его на Фонбете вручную.')).catch(()=>{});
-  window.open(nav.url,'_blank','noopener,noreferrer');
+  const enabled=localStorage.getItem('fb_bridge_enabled')==='1';
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(nav.text).then(()=>toast(enabled?'Исход скопирован. Chat Bridge покажет подсказку, если установлен.':'Исход скопирован. Выберите его на Фонбете вручную.')).catch(()=>{});
+  const url=enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(nav.payload)):nav.url;
+  window.open(url,'_blank','noopener,noreferrer');
   return true;
 }
 let lastPickTap=null;
@@ -2467,7 +2484,7 @@ function handlePickTap(e){
 function pickNavAttrs(mid,key,sub=''){return ' data-pick-mid="'+esc(mid)+'" data-pick-key="'+esc(key||'')+'" data-pick-sub="'+esc(sub||'')+'"';}
 function pickNavButton(mid,key,sub=''){
   if(!key)return '';
-  return '<button type="button" class="cf-btn ghost" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+'>Открыть матч / скопировать исход</button>';
+  return '<button type="button" class="cf-btn ghost" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+'>'+(localStorage.getItem('fb_bridge_enabled')==='1'?'Chat Bridge · найти исход':'Открыть матч / скопировать исход')+'</button>';
 }
 function factsHtml(r, d){
   const q = d && d.data_quality ? ' · качество данных: ' + ({ high:'высокое', medium:'среднее', low:'низкое' }[d.data_quality] || d.data_quality) : '';
@@ -6095,7 +6112,7 @@ async function analyzeTopLine(scope){
     try{const response=await aiRequest('Кратко опиши риски уже отобранных событий, не предлагай другие рынки, не выдумывай факты. JSON {"notes":""}. '+JSON.stringify(top.map(c=>({id:c.m.id,market:c.k,p:c.p,team1:c.m.team1,team2:c.m.team2}))),{json:true,temp:.1,maxTokens:1200});const d=parseBets(response.text);if(d&&typeof d.notes==='string')note='\nКомментарий '+aiName(response.prov)+': '+d.notes.slice(0,1500);}catch(e){note='\nИИ недоступен: показан расчёт модели.';}
   }
   finish('done',heading+'\n'+scanConfigText(f)+note+'\n\nВероятности приблизительные; выигрыш не гарантируется.');
-  out.insertAdjacentHTML('beforeend',top.map((c,i)=>'<div class="report-row"><b>'+esc((i+1)+'. '+line(c))+'</b>'+betConditionHtml(c.m,c.k)+compactFb(c.m)+'</div>').join(''));
+  out.insertAdjacentHTML('beforeend',top.map((c,i)=>'<div class="report-row"><b>'+esc((i+1)+'. '+line(c))+'</b>'+betConditionHtml(c.m,c.k)+compactFb(c.m)+pickNavButton(c.m.id,c.k)+'</div>').join(''));
   }catch(e){finish('error',String(e.message||e));}
 }
 
