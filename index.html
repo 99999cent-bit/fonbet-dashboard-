@@ -298,6 +298,17 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .report-card>.report-full{border-top:1px solid var(--result);padding:10px;overflow-wrap:anywhere}
 .report-card .report-card{margin:8px 0}
 @media(max-width:360px){.report-card .report-title{flex-wrap:wrap}.report-card .report-status{text-align:left}}
+
+.trash-box{border:1px solid var(--border);border-radius:10px;padding:10px;margin:9px 0;font-size:12px}
+.trash-box h3{margin:0 0 8px;font-size:15px}
+.trash-box .ex-row{flex-wrap:wrap;gap:6px}
+.trash-box select,.trash-box input[type=date]{max-width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px}
+.trash-item{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--border);border-radius:8px;padding:9px;margin:7px 0;cursor:pointer;overflow-wrap:anywhere}
+.trash-item>input{width:18px;height:18px;flex-shrink:0;accent-color:#69a5ff}
+.trash-item>span{min-width:0;flex:1}
+.trash-item small{display:block;color:var(--muted);margin-top:3px}
+.trash-danger{color:#ff858b!important;border-color:#a85259!important}
+.trash-entry{margin:5px 0 9px}
 </style>
 </head>
 <body>
@@ -326,6 +337,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
   <button class="tab-btn express" data-tab="express">🎯 Экспресс</button>
   <button class="tab-btn history" data-tab="history">📚 Мои экспрессы</button>
   <button class="tab-btn analyses" data-tab="analyses">🔍 Анализ матча</button>
+  <button class="tab-btn" data-tab="trash">🗑 Корзина / выбор</button>
 </div>
 
 <details class="stats-bar" id="statsBar">
@@ -1150,7 +1162,7 @@ function renderMatches(){
   const container = $('matchesContainer');
   dt = readDt();
   $('expressPanel').style.display = currentStatusTab === 'express' ? 'block' : 'none';
-  const isHist = currentStatusTab === 'history' || currentStatusTab === 'analyses';
+  const isHist = ['history','analyses','trash'].includes(currentStatusTab);
   $('sportBar').style.display = isHist ? 'none' : '';
   $('scanFilters').style.display=isHist?'none':'';if(!isHist)renderScanSports();
   $('searchInput').style.display = isHist ? 'none' : '';
@@ -1165,6 +1177,7 @@ function renderMatches(){
   document.querySelector('.tab-btn.upcoming').textContent = `📅 Будущие (${counts.upcoming})`;
   document.querySelector('.tab-btn.finished').textContent = `🏁 Закрытые (${counts.finished})`;
 
+  if(currentStatusTab==='trash'){container.innerHTML=renderTrashManager();return;}
   if (currentStatusTab === 'history'){ container.innerHTML = renderHistory(); return; }
   if (currentStatusTab === 'analyses'){ container.innerHTML = renderAnalyses(); return; }
   if (currentStatusTab === 'top'){ container.innerHTML = renderTop(base); return; }
@@ -1325,6 +1338,7 @@ function openOnly(card){
 }
 
 function onContainerClick(e){
+  if(handleTrashClick(e))return;
   const sa = e.target.closest('[data-sact]'); if (sa){if(sa.dataset.sact==='fonbet')syncResults(true);else resolveViaSearch(true);return;}
   const ca = e.target.closest('[data-cact]'); if (ca){ handleConfirm(ca); return; }
   const av = e.target.closest('[data-av]'); if (av){ anView = av.dataset.av; renderMatches(); return; }
@@ -2131,7 +2145,7 @@ function restoreAi(m){
   restoreTried.add(String(m.id));
   const A = analyses.filter(a => a.mid === String(m.id) && !a.ended && Date.now() - a.at < 12 * 3600e3 && a.bets.length).slice(-1)[0];
   if (!A || m.status === 'finished') return;
-  const bets = A.bets.map(b => Object.assign({}, b, { market: b.sub ? b.sub + ': ' + b.market : b.market, odds: b.odd }));
+  const bets = A.bets.filter(b=>!b.pid||!trashDeleted('p',b.pid)).map(b => Object.assign({}, b, { market: b.sub ? b.sub + ': ' + b.market : b.market, odds: b.odd }));
   aiResults[m.id] = { state: 'done', restored: true, aid: A.aid, at: A.at, score: A.score, raw: '', mode: A.mode, prov: A.prov, model: A.model, scoutProv: A.scoutProv, scoutModel: A.scoutModel,
     notes: A.notes || [], sources: A.snapshot?.sources||A.sources||[], ctx:A.snapshot?.ctx||A.ctx, scout:A.snapshot?.scout||null, scoutAt:A.snapshot?.scoutAt||0, scoutCached:!!A.snapshot?.scoutCached, want:A.snapshot?.want?.length?A.snapshot.want:undefined, chatModules:A.chatModules,evidence:A.snapshot?.evidence||'', critic: A.snapshot?.critic||(A.criticNote ? { notes: A.criticNote } : null),
     data: { summary: A.summary, facts: A.facts, lineups: A.lineups, key_players: A.players, data_quality: A.quality, chatMarkets:A.snapshot?.chatMarkets||[], calculation:A.snapshot?.calculation||null, no_bet_reason:A.snapshot?.no_bet_reason||'', hidden:A.snapshot?.hidden||[], dropped:A.snapshot?.dropped||[], bets } };
@@ -3860,6 +3874,7 @@ function hfBar(){
 function hfRefreshBody(){ const b = $('hBody'); if (!b) return; b.innerHTML = currentStatusTab === 'history' ? histBody() : anBody(); }
 function initHf(){
   const box = $('matchesContainer');
+  box.addEventListener('change',handleTrashChange);
   box.addEventListener('toggle',e=>{const el=e.target;if(!el.matches?.('details[data-history-fold]')||!el.isConnected)return;if(el.open)historyPanelOpen.add(el.dataset.historyFold);else historyPanelOpen.delete(el.dataset.historyFold);},true);
   box.addEventListener('input', e => {
     const id = e.target.id;
@@ -4618,9 +4633,158 @@ let hist = [], analyses = [], preds = [], exps = [], track = {}, histView = 'exp
 const STATE_LBL = { won:'✅ Зашла', lost:'❌ Не зашла', void:'↩️ Возврат', unknown:'⚠️ Итог не получен', pending:'⏳ Ожидает' };
 const uid = pfx => pfx + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+/* Soft deletion: complete records persist in the existing keys. The state ledger
+   separates active analytics from the bin and synchronizes through portable backups. */
+let trashState=Object.create(null),trashPreds=[],trashAnalyses=[],trashExps=[];
+const trashUI={mode:'active',kind:'all',dateBy:'record',from:'',to:'',selected:new Set(),limit:50};
+const trashId=(type,id)=>type+':'+String(id);
+function trashReadLedger(x){
+  if(!x||typeof x!=='object'||Array.isArray(x))throw Error('Некорректная корзина');
+  const out=Object.create(null);
+  for(const [k,v] of Object.entries(x)){
+    if(!/^[ape]:[^:\s]{1,200}$/.test(k)||!v||typeof v.deleted!=='boolean'||!Number.isFinite(v.at)||v.at<0)throw Error('Некорректная запись корзины');
+    out[k]={deleted:v.deleted,at:v.at,batch:typeof v.batch==='string'?v.batch.slice(0,200):''};
+  }return out;
+}
+function trashMergeLedger(a,b){
+  const out=trashReadLedger(a);
+  for(const [k,v] of Object.entries(trashReadLedger(b))){const old=out[k];if(!old||v.at>old.at||(v.at===old.at&&v.deleted&&!old.deleted))out[k]=v;}
+  return out;
+}
+function trashAll(){return {p:[...preds,...trashPreds],a:[...analyses,...trashAnalyses],e:[...exps,...trashExps]};}
+function trashDeleted(type,id,ledger=trashState){return ledger[trashId(type,id)]?.deleted===true;}
+function trashLinks(all){
+  const byAid=new Map(),byEid=new Map(),pmap=new Map(all.p.map(p=>[String(p.pid),p]));
+  const add=(m,id,pid)=>{if(id==null||id==='')return;id=String(id);if(!m.has(id))m.set(id,new Set());m.get(id).add(String(pid));};
+  for(const p of all.p){add(byAid,p.aid,p.pid);add(byEid,p.eid,p.pid);}
+  for(const a of all.a)for(const b of a.bets||[])if(b.pid)add(byAid,a.aid,b.pid);
+  for(const e of all.e)for(const id of e.legs||[])add(byEid,e.eid,id);
+  const expOf=new Map();for(const [eid,ids] of byEid)for(const pid of ids)expOf.set(pid,eid);
+  return {byAid,byEid,pmap,expOf};
+}
+function trashNormalize(all,ledger){
+  const next=trashReadLedger(ledger),{byAid,byEid}=trashLinks(all);
+  const mark=(key,v)=>{const prev=next[key];if(!prev||prev.at<v.at||prev.at===v.at&&v.deleted&&!prev.deleted)next[key]={...v};};
+  for(const a of all.a){
+    const keyA=trashId('a',a.aid),v=next[keyA];if(!v?.deleted)continue;
+    const ids=byAid.get(String(a.aid))||[];
+    const newer=[...ids].map(id=>next[trashId('p',id)]).filter(x=>x&&!x.deleted&&x.at>v.at).sort((a,b)=>b.at-a.at)[0];
+    if(newer){mark(keyA,newer);continue;}
+    for(const id of ids){const key=trashId('p',id);if(!next[key]?.deleted)mark(key,v);}
+  }
+  for(const e of all.e){
+    const keys=[trashId('e',e.eid),...[...(byEid.get(String(e.eid))||[])].map(id=>trashId('p',id))];
+    const newest=keys.map(k=>next[k]).filter(Boolean).sort((a,b)=>b.at-a.at||Number(b.deleted)-Number(a.deleted))[0];
+    if(newest)keys.forEach(k=>mark(k,newest));
+  }
+  return next;
+}
+function trashPartition(all,ledger){
+  trashState=trashNormalize(all,ledger);
+  const split=(type,rs,id)=>[rs.filter(x=>!trashDeleted(type,x[id])),rs.filter(x=>trashDeleted(type,x[id]))];
+  [preds,trashPreds]=split('p',all.p,'pid');[analyses,trashAnalyses]=split('a',all.a,'aid');[exps,trashExps]=split('e',all.e,'eid');
+  [preds,analyses,exps,trashPreds,trashAnalyses,trashExps].forEach(rs=>rs.sort((a,b)=>(Number(a.at)||0)-(Number(b.at)||0)));
+}
+function trashPlan(keys,restore,all,ledger,now){
+  const next=trashReadLedger(ledger),{byAid,byEid,pmap,expOf}=trashLinks(all),amap=new Map(all.a.map(a=>[String(a.aid),a])),emap=new Map(all.e.map(e=>[String(e.eid),e]));
+  const affected=new Set(),changed=new Set();let stamp=now;for(const v of Object.values(next))stamp=Math.max(stamp,v.at);stamp++;
+  const batch='b'+stamp.toString(36);
+  const mark=(type,id)=>{const key=trashId(type,id),prev=next[key];if(!!prev?.deleted===!restore)return;next[key]={deleted:!restore,at:stamp,batch};changed.add(key);};
+  function expr(e){if(!e)return;mark('e',e.eid);for(const id of byEid.get(String(e.eid))||[]){const p=pmap.get(id);if(p){mark('p',p.pid);affected.add(String(p.mid));}}}
+  function pred(p){if(!p)return;const e=emap.get(expOf.get(String(p.pid)));if(e){expr(e);return;}
+    mark('p',p.pid);affected.add(String(p.mid));if(restore){if(p.aid&&amap.has(String(p.aid)))mark('a',p.aid);else for(const [aid,ids] of byAid)if(amap.has(aid)&&ids.has(String(p.pid)))mark('a',aid);}
+  }
+  function analysis(a){if(!a)return;const old=ledger[trashId('a',a.aid)];mark('a',a.aid);affected.add(String(a.mid));
+    for(const id of byAid.get(String(a.aid))||[]){const v=ledger[trashId('p',id)];if(!restore||v?.deleted&&v.batch===old?.batch)pred(pmap.get(id));}
+  }
+  for(const key of new Set(keys)){const type=key.slice(0,1),id=key.slice(2);if(type==='p')pred(pmap.get(id));if(type==='a')analysis(amap.get(id));if(type==='e')expr(emap.get(id));}
+  return {next:trashNormalize(all,next),affected,changed};
+}
+function trashWriteRecords(all){
+  localStorage.setItem('fb_preds',JSON.stringify(all.p));
+  localStorage.setItem('fb_exps',JSON.stringify(all.e));
+  localStorage.setItem('fb_analyses',JSON.stringify(all.a));
+}
+function trashApply(keys,restore=false){
+  if(importLock||backupBusy){toast('Сначала завершите перенос данных.');return false;}
+  const all=trashAll(),plan=trashPlan(keys,restore,all,trashState,Date.now());
+  if(!plan.changed.size){toast('Нет записей для изменения.');return false;}
+  const counts={p:0,a:0,e:0};plan.changed.forEach(k=>counts[k[0]]++);
+  const message=(restore?'Восстановить':'Переместить в корзину')+' выбранные записи?\nАнализы: '+counts.a+' · прогнозы/ставки и события экспрессов: '+counts.p+' · экспрессы: '+counts.e+'\n'+(restore?'Записи снова будут учитываться в аналитике.':'Записи будут исключены из статистики, денег и обучения. Экспресс переносится целиком. Это не отменяет реальные ставки у букмекера.');
+  if(!window.confirm(message))return false;
+  try{trashWriteRecords(all);localStorage.setItem('fb_trash_state',JSON.stringify(plan.next));}
+  catch(e){backupStorageWarning();toast('Операция отменена: не удалось сохранить корзину.');return false;}
+  trashPartition(all,plan.next);
+  for(const mid of plan.affected){if(aiResults[mid]?.state!=='loading')delete aiResults[mid];restoreTried.delete(mid);}
+  if(expResult?.saved&&trashDeleted('e',expResult.saved)){expResult=null;saveExpDraft();renderExpressResult(false);}
+  trashUI.selected.clear();renderChatWeights();saveStore();renderStats();renderAll();
+  if(restore)Promise.resolve(syncResults(true)).catch(()=>{});
+  toast(restore?'Записи восстановлены.':'Записи перемещены в корзину.');return true;
+}
+function trashDate(v,seconds=false){const n=Number(v),t=seconds&&n<1e12?n*1000:n;return Number.isFinite(t)&&t>0?t:0;}
+function trashRows(all=trashAll(),ledger=trashState){
+  const {pmap,expOf}=trashLinks(all),rows=[],eids=new Set(all.e.map(e=>String(e.eid)));
+  for(const a of all.a)rows.push({key:trashId('a',a.aid),kind:'analysis',title:a.t1+' — '+a.t2,sub:'Анализ · '+(a.bets||[]).length+' прогнозов',at:a.at,events:[trashDate(a.ms,true)],state:'',deleted:trashDeleted('a',a.aid,ledger)});
+  for(const p of all.p){if(eids.has(expOf.get(String(p.pid))))continue;
+    rows.push({key:trashId('p',p.pid),kind:p.virtual?'forecast':'single',title:p.t1+' — '+p.t2,sub:(p.virtual?'Прогноз':'Ставка')+' · '+(p.desc||p.market||'')+(Number(p.stake)>0&&!p.virtual?' · '+rub(p.stake):''),at:p.at,events:[trashDate(p.ms,true)],state:p.state,deleted:trashDeleted('p',p.pid,ledger)});
+  }
+  for(const e of all.e){const legs=(e.legs||[]).map(id=>pmap.get(String(id))).filter(Boolean);rows.push({key:trashId('e',e.eid),kind:'express',title:'Экспресс · '+(e.legs||[]).length+' событий',sub:legs.map(p=>p.t1+' — '+p.t2).join('; ')+(Number(e.stake)>0?' · '+rub(e.stake):''),at:e.at,events:legs.map(p=>trashDate(p.ms,true)),state:expStatus(e,pmap),deleted:trashDeleted('e',e.eid,ledger)});}
+  return rows.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+}
+function trashFiltered(rows,ui){
+  const from=ui.from?new Date(ui.from+'T00:00:00').getTime():0,to=ui.to?new Date(ui.to+'T23:59:59.999').getTime():Infinity;
+  if(!Number.isFinite(from)||Number.isNaN(to)||from>to)return [];
+  return rows.filter(r=>r.deleted===(ui.mode==='trash')&&(ui.kind==='all'||r.kind===ui.kind)&&(!ui.from&&!ui.to||(ui.dateBy==='event'?r.events:[trashDate(r.at)]).some(t=>t>0&&t>=from&&t<=to)));
+}
+function trashEntry(kind){return '<div class="trash-entry"><button class="cf-btn ghost" data-trash-action="open" data-trash-kind="'+kind+'">🗑 Выбрать / удалить записи</button> <button class="cf-btn ghost" data-trash-action="bin">Корзина</button></div>';}
+function renderTrashManager(){
+  const rows=trashRows(),filtered=trashFiltered(rows,trashUI),valid=new Set(filtered.map(r=>r.key));
+  for(const key of trashUI.selected)if(!valid.has(key))trashUI.selected.delete(key);
+  const count=trashUI.selected.size,deleted=rows.filter(r=>r.deleted).length,bin=trashUI.mode==='trash';
+  const opt=(key,title,val)=>'<option value="'+esc(key)+'"'+(key===val?' selected':'')+'>'+esc(title)+'</option>';
+  return '<section class="trash-box"><h3>🗑 Управление историей</h3><div class="ex-row"><button data-trash-action="active" class="'+(!bin?'active':'')+'">Активные записи</button><button data-trash-action="bin" class="'+(bin?'active':'')+'">Корзина ('+deleted+')</button></div>'+
+    '<div class="ex-row"><label>Тип: <select data-trash-field="kind">'+[['all','Все записи'],['analysis','Анализы матчей'],['single','Одиночные ставки'],['forecast','Прогнозы без ставки'],['express','Экспрессы']].map(([k,t])=>opt(k,t,trashUI.kind)).join('')+'</select></label></div>'+
+    '<div class="ex-row"><label>Дата: <select data-trash-field="dateBy">'+opt('record','Сохранения / ставки',trashUI.dateBy)+opt('event','Матча (любого в экспрессе)',trashUI.dateBy)+'</select></label><label>С <input type="date" data-trash-field="from" value="'+esc(trashUI.from)+'"></label><label>По <input type="date" data-trash-field="to" value="'+esc(trashUI.to)+'"></label><button data-trash-action="dates">Все даты</button></div>'+
+    (trashUI.from&&trashUI.to&&trashUI.from>trashUI.to?'<div class="bad">Дата начала позже даты окончания.</div>':'')+
+    '<div class="hint" style="text-align:left">'+(bin?'Эти записи не входят в аналитику, деньги и обучение.':'Удаление анализа переносит связанные прогнозы и ставки. Экспресс удаляется целиком. Удаление в программе не отменяет ставку у букмекера.')+'</div>'+
+    '<div class="ex-row"><button data-trash-action="all">Выбрать все ('+filtered.length+')</button><button data-trash-action="none">Снять выбор</button><button data-trash-action="apply" class="'+(bin?'':'trash-danger')+'" '+(!count?'disabled':'')+'>'+(bin?'Восстановить':'В корзину')+' ('+count+')</button></div>'+
+    '<div class="report-sub">Найдено: '+filtered.length+' · выбрано: '+count+'</div>'+
+    (filtered.length?filtered.slice(0,trashUI.limit).map(r=>'<label class="trash-item"><input type="checkbox" data-trash-check="'+esc(r.key)+'" '+(trashUI.selected.has(r.key)?'checked':'')+'><span><b>'+esc(r.title)+'</b><small>'+esc(r.sub)+'</small><small>'+esc('Запись: '+reportDate(r.at)+(r.events.some(Boolean)?' · матч: '+r.events.filter(Boolean).map(t=>reportDate(t)).join(', '):''))+'</small>'+(r.state?'<small>'+esc(STATE_LBL[r.state]||r.state)+'</small>':'')+(bin?'<small>В корзине с '+esc(reportDate(trashState[r.key]?.at))+'</small>':'')+'</span></label>').join(''):'<div class="status-msg">Нет записей по фильтрам.</div>')+
+    (filtered.length>trashUI.limit?'<button data-trash-action="more">Показать ещё ('+(filtered.length-trashUI.limit)+')</button>':'')+'</section>';
+}
+function trashOpen(mode,kind='all',range=null){
+  trashUI.mode=mode;trashUI.kind=kind;trashUI.from=range?.from||'';trashUI.to=range?.to||'';trashUI.dateBy=range?.dateBy||'record';trashUI.selected.clear();trashUI.limit=50;
+  currentStatusTab='trash';$('statsBar').open=false;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab==='trash'));renderMatches();$('matchesContainer').scrollIntoView?.({block:'start'});
+}
+function handleTrashClick(e){
+  const b=e.target.closest('[data-trash-action]');if(!b)return false;
+  const a=b.dataset.trashAction;
+  if(a==='open'){
+    const kind=b.dataset.trashKind||'all';
+    if(b.closest('#statsBar')){const rg=readPeriod();trashOpen('active',kind,{dateBy:'record',from:rg.from>0?ymd(new Date(rg.from)):'',to:Number.isFinite(rg.to)?ymd(new Date(rg.to)):''});}
+    else if(currentStatusTab==='history'||currentStatusTab==='analyses'){const rg=hfRange();trashOpen('active',kind,{dateBy:'event',from:rg.from>0?ymd(new Date(rg.from)):'',to:Number.isFinite(rg.to)?ymd(new Date(rg.to)):''});}
+    else trashOpen('active',kind);return true;
+  }
+  if(a==='bin'&&(currentStatusTab!=='trash'||b.closest('#statsBar'))){trashOpen('trash');return true;}
+  if(a==='active'||a==='bin'){trashUI.mode=a==='bin'?'trash':'active';trashUI.selected.clear();trashUI.limit=50;}
+  else if(a==='dates'){trashUI.from=trashUI.to='';trashUI.selected.clear();trashUI.limit=50;}
+  else if(a==='all')trashUI.selected=new Set(trashFiltered(trashRows(),trashUI).map(r=>r.key));
+  else if(a==='none')trashUI.selected.clear();
+  else if(a==='more')trashUI.limit+=50;
+  else if(a==='apply'){const valid=new Set(trashFiltered(trashRows(),trashUI).map(r=>r.key));trashApply([...trashUI.selected].filter(k=>valid.has(k)),trashUI.mode==='trash');return true;}
+  else if(a==='one'){trashApply([b.dataset.trashKey],false);return true;}
+  renderMatches();return true;
+}
+function handleTrashChange(e){
+  const b=e.target;
+  if(b.dataset.trashCheck!==undefined){if(b.checked)trashUI.selected.add(b.dataset.trashCheck);else trashUI.selected.delete(b.dataset.trashCheck);renderMatches();}
+  else if(['kind','dateBy','from','to'].includes(b.dataset.trashField)){trashUI[b.dataset.trashField]=b.value;trashUI.selected.clear();trashUI.limit=50;renderMatches();}
+}
+
 function loadStore(){
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e){ return d; } };
   preds = get('fb_preds', []); exps = get('fb_exps', []); track = get('fb_track', {}); analyses = get('fb_analyses', []); hist = get('fb_hist', []);
+  try{trashPartition({p:preds,a:analyses,e:exps},get('fb_trash_state',{}));}catch(e){toast('Не удалось прочитать корзину: '+e.message);}
 }
 /* ----- перенос данных между устройствами ----- */
 /* Version 2 portable backup: memory snapshot + persisted settings + IndexedDB archive. */
@@ -4686,7 +4850,7 @@ function backupSnapshot(withKeys){
   const data=Object.create(null);
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(backupKey(k,withKeys))data[k]=localStorage.getItem(k);}
   // Read directly from memory, including changes waiting for debounced storage writes.
-  const current={fb_preds:preds,fb_exps:exps,fb_analyses:analyses,fb_track:track,fb_hist:hist,fb_ai:aiCfg,fb_open:openOdds,fb_scout:scoutCache,fb_afb_used:afbUsed,fb_transfer_ui:backupPreferences()};
+  const all=trashAll();const current={fb_preds:all.p,fb_exps:all.e,fb_analyses:all.a,fb_trash_state:trashState,fb_track:track,fb_hist:hist,fb_ai:aiCfg,fb_open:openOdds,fb_scout:scoutCache,fb_afb_used:afbUsed,fb_transfer_ui:backupPreferences()};
   current.fb_scan_filters={sports:[...scanSports],types:[...expTypes],policy:$('scanPolicy').value,min:$('scanMin').value,limit:$('scanLimit').value,topN:$('scanTopN').value};
   for(const [k,id] of [['fb_backend','backendUrl'],['fb_tracker','trackerUrl'],['fb_interval','intervalSelect'],['fb_src','srcMode'],['fb_anmode','anMode'],['fb_arc_days','arcDays'],['fb_stake_def','stakeDef']])data[k]=$(id).value;
   data.fb_detail=$('detailChk').checked?'1':'0';
@@ -4719,11 +4883,12 @@ function backupPlan(j){
   const incoming=j.v===2?j.archive||[]:[];
   if(!Array.isArray(incoming))throw Error('Некорректный архив');
   backupArchiveMerge([],incoming);
-  const plan=new Map(),memory={fb_preds:preds,fb_exps:exps,fb_analyses:analyses,fb_hist:hist};
+  const all=trashAll(),plan=new Map(),memory={fb_preds:all.p,fb_exps:all.e,fb_analyses:all.a,fb_hist:hist};
   for(const [k,v] of Object.entries(j.data)){
     if(!backupKey(k,j.keys===true))continue;
     if(typeof v!=='string')throw Error('Некорректный раздел '+k);
-    if(MERGE_ID[k]){
+    if(k==='fb_trash_state'){plan.set(k,JSON.stringify(trashMergeLedger(trashState,JSON.parse(v))));}
+    else if(MERGE_ID[k]){
       const theirs=JSON.parse(v);if(!Array.isArray(theirs))throw Error('Некорректный раздел '+k);
       const mine=memory[k];
       plan.set(k,JSON.stringify(backupRecordMap(mine,theirs,MERGE_ID[k],(a,b)=>backupChoose(k,a,b))));
@@ -4829,10 +4994,8 @@ function saveStore(){
   if (importLock) return;
   try { notifyChanges(); } catch (e){}
   try {
-    localStorage.setItem('fb_preds', JSON.stringify(preds));
-    localStorage.setItem('fb_exps', JSON.stringify(exps));
+    trashWriteRecords(trashAll());
     localStorage.setItem('fb_track', JSON.stringify(track));
-    localStorage.setItem('fb_analyses', JSON.stringify(analyses));
   } catch (e){backupStorageWarning();}
 }
 function snap(m){
@@ -4956,6 +5119,7 @@ function backfillMonitoring(byId){
     if (!A.timeline) A.timeline = [{ t: A.at, min: '', score: A.score }];
     const m = byId[A.mid]; if (!m || m.status === 'finished') return;
     A.bets.forEach(b => {
+      if(b.pid&&trashDeleted('p',b.pid))return;
       if (b.pid && preds.some(p => p.pid === b.pid)) return;
       const p = makePred(m, { src: 'single', market: b.market, key: b.key, sub: b.sub, odd: b.odd, risk: b.risk, desc: b.desc, reason: b.reason, prob: b.prob, pAI: b.pAI, pbase: b.pbase, pm: b.pm, pf: b.pf, ev: b.ev, aiProv: A.prov, aiModel: A.model, aiMode: A.mode, sProv: A.scoutProv, sModel: A.scoutModel });
       p.aid = A.aid; p.virtual = true; p.off = !!b.off; preds.push(p); b.pid = p.pid;
@@ -5018,7 +5182,7 @@ function savedMatchAnalyses(mid){
 
 function recordAnalysis(m){
   const es = pickEntries(m); if (!es.length && aiCfg.analyst !== 'chat') return null;
-  const old = analyses.filter(a => a.prov !== 'chat' && a.mid === String(m.id) && !a.ended && !a.bets.some(b => { const p = predOf(b); return p && !p.virtual; }));
+  const old = analyses.filter(a => a.prov !== 'chat' && a.mid === String(m.id) && !a.ended && !a.bets.some(b=>b.pid&&trashDeleted('p',b.pid)) && !a.bets.some(b => { const p = predOf(b); return p && !p.virtual; }));
   const oldIds = new Set(old.map(a => a.aid));
   analyses = analyses.filter(a => !oldIds.has(a.aid)); preds = preds.filter(p => !(p.virtual && oldIds.has(p.aid)));
   const r = aiResults[m.id];
@@ -5151,8 +5315,7 @@ function handleConfirm(b){
   }
   else if (c === 'open') openMatchModal(b.dataset.mid);
   else if (c === 'del'){
-    if (window.confirm && !window.confirm('Удалить анализ из списка? Уже подтверждённые ставки останутся в истории.')) return;
-    analyses = analyses.filter(a => a.aid !== aid); saveStore(); renderAll();
+    trashApply([trashId('a',aid)]);
   }
 }
 
@@ -5168,7 +5331,7 @@ function analysisBetHtml(A, b, i){
 }
 /* Если в разборе есть подтверждённые ставки, показываем только их; остальные прогнозы ИИ свёрнуты */
 function analysisCard(A){
-  const all = A.bets.map((b, i) => ({ b, i })), mine = all.filter(x => isMine(x.b)), hasMine = mine.length > 0;
+  const all = A.bets.map((b, i) => ({ b, i })).filter(x=>!x.b.pid||!trashDeleted('p',x.b.pid)), mine = all.filter(x => isMine(x.b)), hasMine = mine.length > 0;
   const rows = hasMine ? mine : all, others = hasMine ? all.filter(x => !isMine(x.b)) : [];
   const pending = rows.some(x => { const p = predOf(x.b); return p && p.state === 'pending'; });
   const tl = (A.timeline || []).map(x => `${x.min ? x.min + ' ' : ''}<b>${esc(x.score)}</b>`).join(' → ');
@@ -5230,7 +5393,7 @@ function anBody(){
   if (!conf.length) return h + `<div class="status-msg">${analyses.some(a => a.bets.some(isMine)) ? 'По фильтру ничего не найдено.' : 'Подтверждённых ставок пока нет. Откройте матч, нажмите «⚡ AI Анализ матча», затем «✅ Подтвердить ставку».'}</div>`;
   return h + conf.slice(0, 100).map(analysisCard).join('');
 }
-function renderAnalyses(){ return hfBar() + `<div id="hBody">${anBody()}</div>`; }
+function renderAnalyses(){ return hfBar()+trashEntry('analysis') + `<div id="hBody">${anBody()}</div>`; }
 
 /* ----- сервер слежения: ловит итоги, пока приложение закрыто ----- */
 const trackerBase = () => (($('trackerUrl') && $('trackerUrl').value) || '').trim().replace(/\/$/, '');
@@ -5580,7 +5743,7 @@ function reportLeg(p,showReason){
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
     (showReason&&p.reason?'<div class="why">Первоначальное обоснование: '+esc(p.reason)+'</div>':'')+
     (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
-    '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button>';
+    '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button> '+(!isLeg?'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('p',p.pid))+'">В корзину</button>':'');
   return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary,full);
 }
 function reportRow(row){
@@ -5589,7 +5752,7 @@ function reportRow(row){
   const summary='<div class="report-meta">'+esc('Ставка: '+reportDate(e.at)+' · общий кэф '+(e.total||'—'))+'</div>'+
     '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+reportFinance(row.money);
   const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+row.legs.map(p=>reportLeg(p,true)).join('');
-  return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body);
+  return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>');
 }
 function rememberReportCards(el){
   if(!el)return;
@@ -5606,7 +5769,7 @@ function renderPredictionReport(period){
   const options=[['real','Мои ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
   const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':x.kind!=='forecast'))&&(reportState==='all'||x.state===reportState));
   const selectedPreds=preds.filter(p=>inPer(p.at,period));
-  el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+
+  el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+trashEntry('all')+
     '<div class="report-sub">Подтверждено в приложении: '+real.length+' (включая экспрессы). Без ставки: '+virt.length+'. Это локальный учёт, не выписка букмекерского счёта.</div>'+
     tallyHtml('Прогнозы без ставки:',vt)+
     '<div class="ex-row">'+options.map(([k,t])=>'<button data-report-mode="'+k+'" class="'+(reportMode===k?'active':'')+'">'+t+'</button>').join('')+'</div>'+
@@ -5645,6 +5808,7 @@ function initStats(){
   ['stFrom', 'stTo'].forEach(id => $(id).addEventListener('input', () => { renderStats(); renderMatches(); }));
   $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')&&$('statsBar').open)renderStats();});
   $('statsBar').addEventListener('click',e=>{
+    if(handleTrashClick(e))return;
     const b=e.target.closest('[data-mm],[data-report-mode],[data-report-state],[data-report-more],[data-report-sync],[data-report-open]');if(!b)return;
     if(b.dataset.reportOpen!==undefined){openMatchModal(b.dataset.reportOpen);return;}
     if(b.dataset.reportSync!==undefined){syncResults(true).finally(renderStats);renderStats();return;}
@@ -5772,7 +5936,7 @@ function histBody(){
   h += list.length ? list.slice(0, 100).map(e => expCard(e, pm, exps.indexOf(e) + 1)).join('') : `<div class="status-msg">${exps.length ? 'По фильтру экспрессов нет.' : 'Экспрессов нет. Соберите экспресс во вкладке «🎯 Экспресс» и нажмите «✅ Подтвердить экспресс».'}</div>`;
   return h;
 }
-function renderHistory(){ return hfBar() + `<div id="hBody">${histBody()}</div>`; }
+function renderHistory(){ return hfBar()+trashEntry('express') + `<div id="hBody">${histBody()}</div>`; }
 function handleHistAct(b){
   const a = b.dataset.hact;
   if (a === 'set'){
@@ -5784,11 +5948,9 @@ function handleHistAct(b){
     if (!mm){ toast('Введите счёт в формате 2:1'); return; }
     applyScore(b.dataset.mid, Number(mm[1]), Number(mm[2]), 'manual');
   } else if (a === 'delex'){
-    if (window.confirm && !window.confirm('Удалить экспресс из истории?')) return;
-    const ex = exps.find(x => x.eid === b.dataset.eid);
-    if (ex){ preds = preds.filter(p => !ex.legs.includes(p.pid)); exps = exps.filter(x => x !== ex); }
+    trashApply([trashId('e',b.dataset.eid)]);return;
   } else if (a === 'delpred'){
-    preds = preds.filter(p => p.pid !== b.dataset.pid);
+    trashApply([trashId('p',b.dataset.pid)]);return;
   }
   saveStore(); renderStats(); renderAll();
 }
