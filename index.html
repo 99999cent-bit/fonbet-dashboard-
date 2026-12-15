@@ -670,7 +670,7 @@ function buildMatches(data){
       idx: fresh.length, sortOrder: String(ev.sortOrder || ''), t1id: ev.team1Id !== undefined ? String(ev.team1Id) : '', t2id: ev.team2Id !== undefined ? String(ev.team2Id) : '', tv: Array.isArray(ev.tv) ? ev.tv : null, seg: ev.sportId, alias: rootObj.alias || '', blocked: blockMap[ev.id] === 'blocked', info: infoMap[ev.id] || null, id: ev.id, team1: ev.team1 || 'Команда 1', team2: ev.team2 || 'Команда 2',
       league, sport: sportName, sportKey: grp.key, sportIcon: grp.icon, sportCategory: sportName.toLowerCase(), tier: leagueTier(league),
       status, start, place: ev.place || '',
-      score: `${s1} : ${s2}`, comment: misc.comment || '',
+      score: `${s1} : ${s2}`, comment: misc.comment || '', feedAt:fetchedAt, scoreKnown:misc.score1!==undefined&&misc.score1!==null&&misc.score1!==''&&misc.score2!==undefined&&misc.score2!==null&&misc.score2!=='',
       timerSeconds: misc.timerSeconds ?? null, timerDir: misc.timerDirection ?? 1, timerAt: (Number(misc.timerUpdateTimestampMsec) > Date.now() - 3 * 3600e3 && Number(misc.timerUpdateTimestampMsec) < Date.now() + 60e3) ? Number(misc.timerUpdateTimestampMsec) : fetchedAt,
       odds: pf.main, prim: pf.prim, extra: pf.extra, subs, oddsDir: {}, scoreChanged: false
     });
@@ -873,18 +873,19 @@ function processData(data){
     prevReal.forEach(m => {
       if (m.status === 'live' && !freshIds.has(m.id)){
         finishedStore.set(m.id, Object.assign({}, m, { status:'finished', synthetic:true, finishedAt: Date.now(), scoreChanged:false, oddsDir:{} }));
-        addLog(m.id, 'Матч пропал из лайва → завершён'); recordFinal(m);
+        addLog(m.id, 'Матч исчез из лайва — ожидается официальный итог');
       }
     });
   }
-  fresh.forEach(m => finishedStore.delete(m.id));
+  fresh.forEach(m => {finishedStore.delete(m.id);if(m.status==='finished'&&m.scoreKnown===true)recordFinal(m);});
   updateTracking(fresh, !prevReal.length || fresh.length >= prevReal.length * 0.5);
-  startupDone = true; syncResults(false).then(() => { if (!resOk) maybeResolve(); }); syncTracker(false, fresh); lineupRecheck();
+  startupDone = true;
   renderStats();
   while (finishedStore.size > 150) finishedStore.delete(finishedStore.keys().next().value);
 
   parsedMatches = fresh.concat([...finishedStore.values()]);
   matchById = {}; parsedMatches.forEach(m => matchById[m.id] = m);
+  syncResults(false).then(() => { if (!resOk) maybeResolve(); }); syncTracker(false, fresh); lineupRecheck();
   updateDiag(data, fresh);
   renderAll();
 }
@@ -1250,7 +1251,7 @@ function openOnly(card){
 }
 
 function onContainerClick(e){
-  const sa = e.target.closest('[data-sact]'); if (sa){ resolveViaSearch(true); return; }
+  const sa = e.target.closest('[data-sact]'); if (sa){if(sa.dataset.sact==='fonbet')syncResults(true);else resolveViaSearch(true);return;}
   const ca = e.target.closest('[data-cact]'); if (ca){ handleConfirm(ca); return; }
   const av = e.target.closest('[data-av]'); if (av){ anView = av.dataset.av; renderMatches(); return; }
   const hv = e.target.closest('[data-hv]'); if (hv){ histView = hv.dataset.hv; renderMatches(); return; }
@@ -2263,6 +2264,7 @@ function factsHtml(r, d){
   if (Array.isArray(r.notes) && r.notes.length) h += `<div class="hx-n">${r.notes.map(esc).join('<br>')}</div>`;
   if (r.critic && r.critic.notes) h += `<div class="why">🧐 Критик: ${esc(r.critic.notes)}</div>`;
   if (d && Array.isArray(d.facts) && d.facts.length) h += `<div class="why" style="margin:4px 0 8px"><b>Что учтено:</b><br>` + d.facts.slice(0, 8).map(f => '• ' + esc(f)).join('<br>') + `</div>`;
+  if(Array.isArray(d?.chatMarkets)&&d.chatMarkets.length)h+=`<details class="man"><summary>📊 Расчётные вероятности (${d.chatMarkets.length} рынков)</summary><div class="hint" style="text-align:left">Приближённые оценки модели, не гарантии и не рекомендации всех показанных исходов.</div>${d.chatMarkets.map(x=>`<div class="bd-row"><span>${esc(x.market)} · кэф ${esc(x.odd)}</span><b>${Number(x.prob).toFixed(1)}%</b></div>`).join('')}</details>`;
   const c = r.ctx || {}, parts = [c.model, c.move, c.weather].filter(Boolean);
   if (c.fb) h += `<details class="man"><summary>📊 Статистика Фонбета: таблица, форма, составы</summary><div class="why">${esc(c.fb).replace(/\n/g, '<br>')}</div></details>`;
   if (parts.length || c.afb) h += `<details class="man"><summary>📐 Модель, движение линии${c.weather ? ', погода' : ''}${c.afb ? ', API-Football' : ''}</summary>${parts.map(x => `<div class="why">${esc(x)}</div>`).join('')}${c.afb ? `<div class="why">${esc(c.afb).replace(/\n/g, '<br>')}</div>` : ''}</details>`;
@@ -2867,6 +2869,7 @@ async function runScout(m, force){
   const c = scoutCache[m.id];
   if (!force && c && Date.now() - c.at < scoutTTL(m)) return Object.assign({ cached: true }, c);
   const p = searchProv();
+  if(!p&&aiCfg.analyst==='chat')return {data:null,sources:[],note:'Дополнительный поиск новостей недоступен. Прямые источники статистики и результатов работают независимо от ИИ.'};
   if (!p) return { data: null, sources: [], note: aiCfg.analyst !== 'chat' && !PROV[aiCfg.prov].search && aiCfg.scoutOther !== true ? `Разведка в интернете выключена в настройках (у ${aiName()} нет поиска).` : `Разведка в интернете пропущена: у ${aiName()} нет поиска, а другого рабочего ИИ с поиском нет (нет ключа или лимит исчерпан).` };
   const r = await aiRequest(buildScoutPrompt(m), { search: true, prov: p, temp: 0.2, maxTokens: 5000 });
   const rec = { at: Date.now(), data: parseBets(r.text), sources: (r.sources || []).slice(0, 12), prov: r.prov, model: r.model };
@@ -3134,35 +3137,73 @@ function chatAutoWeights(m){
   if(h.n>=30){const shift=Math.round(Math.min(10,Math.max(0,h.bias*50)));w.form+=shift;w.elo-=shift;}
   aiCfg.chatWeights=w;saveAi();renderChatWeights();
 }
-function chatLiveState(m){
-  if(m.status==='upcoming')return {rem:1,a:0,b:0};
-  // Only normal 90-minute football in explicitly recognised leagues; never infer a clock for esports.
-  if(m.status!=='live'||!chatOpenLeague(m)||m.timerDir!==1||!Number.isFinite(Number(m.timerAt))||Date.now()-Number(m.timerAt)>120000)return null;
-  const min=elapsedMin(m), score=String(m.score||'').match(/^\s*(\d+)\s*:\s*(\d+)\s*$/);
-  if(!Number.isFinite(min)||min<0||min>=90||!score||Number(score[1])>20||Number(score[2])>20||/перерыв|half.?time|прерван|suspend/i.test(m.comment||''))return null;
-  return {rem:(90-min)/90,a:Number(score[1]),b:Number(score[2]),min};
+/* Live time and archive coverage are separate. Never infer a score from the UI's 0:0 placeholder. */
+function chatLiveInfo(m,now=Date.now()){
+  const out=reason=>({state:null,reason});
+  if(m.status==='upcoming')return {state:{rem:1,a:0,b:0},reason:''};
+  if(m.status!=='live')return out('Матч не находится в LIVE или до начала.');
+  if(chatCyber(m)||!['football','hockey'].includes(m.sportKey))return out('Для этого вида спорта пока нет независимой модели LIVE.');
+  const desc=[m.league,m.comment].join(' ');
+  if(/футзал|мини.?футбол|futsal|beach|пляж|short|быстрые|[234]\s*[хx×]\s*\d+\s*(мин|m\b)|пенальти|буллит|овертайм|extra time|shootout|прерван|suspend/i.test(desc))return out('Нестандартный формат или дополнительное время: обычная модель неприменима.');
+  const score=String(m.score||'').match(/^\s*(\d+)\s*:\s*(\d+)\s*$/);
+  if(m.scoreKnown!==true||!score||Number(score[1])>30||Number(score[2])>30)return out('Фонбет не передал подтверждённый текущий счёт.');
+  if(!Number.isFinite(m.feedAt)||now-m.feedAt>90000||m.feedAt-now>5000)return out('Лента Фонбета устарела. Обновите события и пересчитайте.');
+  const raw=m.timerSeconds, dir=Number(m.timerDir), at=Number(m.timerAt);
+  if(raw===null||raw===undefined||raw===''||!Number.isFinite(Number(raw))||Number(raw)<0||!Number.isFinite(at)||at>now+5000)return out('Фонбет не передал корректный игровой таймер.');
+  const dt=Math.max(0,(now-at)/1000);
+  let min,full;
+  const breakNow=/перерыв|half.?time|intermission/i.test(m.comment||'');
+  if(m.sportKey==='football'){
+    full=90;
+    if(dir===1&&!breakNow)min=(Number(raw)+dt)/60;
+    else if(dir===0&&breakNow&&Number(raw)>=44*60&&Number(raw)<=46*60)min=45;
+    else return out('Футбольный таймер остановлен или идёт в обратную сторону; время матча неоднозначно.');
+  }else{
+    full=60;
+    if(!/\b(?:khl|vhl|nhl|ahl|mhl)\b|кхл|вхл|нхл|ахл|мхл/i.test(m.league||''))return out('Хоккей LIVE: не подтверждён стандартный формат 3×20 минут.');
+    const c=String(m.comment||'');
+    const periodMatch=c.match(/(?:^|\s)([123])\s*(?:-й|-ый|й|ый)?\s*(?:период|period)/i)||c.match(/(?:период|period)\s*([123])(?:\D|$)/i);
+    const period=periodMatch?Number(periodMatch[1]):null;
+    if(dir===1&&!breakNow){
+      const seconds=Number(raw)+dt;
+      // Cumulative time is unambiguous beyond 20 minutes only if a stated period agrees.
+      if(period===1&&seconds<1200)min=seconds/60;
+      else if(period&&seconds>=(period-1)*1200&&seconds<period*1200&&seconds>=1200)min=seconds/60;
+      else return out('Хоккей LIVE: Фонбет не передал однозначный номер периода и накопленное время.');
+    }else if(dir===2&&!breakNow&&period&&Number(raw)<=1200&&Number(raw)-dt>=0){
+      min=(period-1)*20+(1200-Number(raw)+dt)/60;
+    }else return out('Хоккей LIVE: не подтверждён игровой таймер периода.');
+    if(!(Number(m.odds?.['X'])>1))return out('Хоккей LIVE: нет явного трёхисходного рынка основного времени.');
+  }
+  if(!Number.isFinite(min)||min<0||min>=full)return out('Основное время закончилось или таймер вышел за пределы модели.');
+  return {state:{rem:(full-min)/full,a:Number(score[1]),b:Number(score[2]),min,full},reason:''};
 }
+function chatLiveState(m){return chatLiveInfo(m).state;}
 function chatLocal(m,notes){
-  const S=chatIndependentStats(m), h=chatHistory(m.sportKey), bets=[], live=chatLiveState(m);
+  const S=chatIndependentStats(m), h=chatHistory(m.sportKey), bets=[], rows=[], info=chatLiveInfo(m), live=info.state;
   const supported=['football','hockey'].includes(m.sportKey)&&!chatCyber(m);
-  const valid=!!(supported&&live&&S&&S.lh>0&&S.la>0&&S.n>=5);
-  let summary=!supported?'Автономная модель пока не поддерживает этот вид спорта или киберспортивный формат.':!live?'Нет надёжного времени или поддерживаемого формата LIVE.':!valid?'Недостаточно независимых данных: требуется минимум пять исторических матчей каждой команды.':'';
+  const valid=!!(supported&&live&&S&&Number.isFinite(S.lh)&&Number.isFinite(S.la)&&S.lh>0&&S.la>0&&S.n>=5);
+  let summary=!supported?'Автономная модель пока не поддерживает этот вид спорта или киберспортивный формат.':!live?info.reason:!valid?'Недостаточно независимых данных: требуется минимум пять исторических матчей каждой команды.':'';
   if(valid){
     const ph=poisArr(S.lh*live.rem),pa=poisArr(S.la*live.rem);
     for(const k of Object.keys(m.odds||{})){
-      // Quarter lines include partial wins/returns; not calibrated as binary outcomes.
+      if(m.sportKey==='hockey'&&m.status==='live'&&!/^(П1|X|П2|1X|X2|12)$/.test(k))continue;
       const line=String(k).match(/\((-?\d+(?:[.,]\d+)?)\)$/);
       if(line&&Math.abs(Number(line[1].replace(',','.'))*2-Math.round(Number(line[1].replace(',','.'))*2))>1e-8)continue;
       const r=poisProb(k,ph,pa,live.a,live.b),odd=Number(m.odds[k]);
       if(!r||r.push>0.0001||!Number.isFinite(odd)||!(odd>1)||r.win<=0||r.win>=1)continue;
       const prob=Math.max(.01,Math.min(.99,r.win-(h.n>=30&&aiCfg.chatAuto?Math.max(0,Math.min(.08,h.bias*h.n/(h.n+50))):0)));
-      if(prob*odd-1>=.05)bets.push({market:k,odds:odd,prob:prob*100,reason:chatSourceText(S)+'; модель Пуассона'+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления и тактика не учтены.',risk:riskFrom(prob)});
+      const ev=prob*odd-1;
+      rows.push({market:k,prob:prob*100,odd,ev});
+      if(ev>=.05)bets.push({market:k,odds:odd,prob:prob*100,chatLocal:true,reason:chatSourceText(S)+'; модель Пуассона'+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления и тактика не учтены.',risk:riskFrom(prob)});
     }
-    summary='Автономный Chat: '+chatSourceText(S)+'. Ожидаемые голы '+(m.status==='live'?'до конца матча ':'')+(S.lh*live.rem).toFixed(2)+' : '+(S.la*live.rem).toFixed(2)+'. '+(bets.length?'Найдены варианты для проверки.':'Достаточного преимущества нет.');
+    summary='Автономный Chat: '+chatSourceText(S)+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(S.lh*live.rem).toFixed(2)+' : '+(S.la*live.rem).toFixed(2)+'. '+(bets.length?'Найдены варианты для проверки.':rows.length?'Вероятности рассчитаны, но порог модели не пройден.':'Нет поддерживаемых рынков для оценки.');
   }else summary+=' Прогноз не сформирован.';
   bets.sort((a,b)=>b.prob*b.odds-a.prob*a.odds);
   const modules={teams:{summary},players:{summary:'Без языкового ИИ влияние игроков не оценено.'},math:{summary},critic:{summary:h.text}};
-  const data={summary:summary+' '+h.text,facts:[h.text,chatSourceText(S)],data_quality:'low',bets:bets.slice(0,3),chatModules:modules,no_bet_reason:bets.length?'':summary};
+  const facts=[chatSourceText(S),h.text];
+  if(live&&m.status==='live')facts.unshift('Текущий счёт '+live.a+':'+live.b+'; игровое время '+live.min.toFixed(1)+' из '+live.full+' мин.');
+  const data={summary:summary+' '+h.text,facts,data_quality:'low',bets:bets.slice(0,3),chatMarkets:rows.slice(0,60),chatModules:modules,no_bet_reason:bets.length?'':summary};
   return {data,critic:null,modules,model:'Chat / автономный',notes,allBets:bets};
 }
 function chatDeepSeekReason(e){
@@ -3178,7 +3219,7 @@ function chatDeepSeekReason(e){
 async function runChatAnalysis(m, ctx, notes, stage, want, withDetail){
   chatAutoWeights(m);
   const local=()=>{stage('📐 Автономный Chat: расчёт по спортивной статистике...',45);return chatLocal(m,notes);};
-  if(!aiCfg.chatDeepSeek){notes.push('Chat: DeepSeek выключен в настройках.');return local();}
+  if(!aiCfg.chatDeepSeek){notes.push('Chat: автономный режим (DeepSeek выключен).');return local();}
   if(!provHasKeys('deepseek')){notes.push('Chat: ключ DeepSeek не задан, автономный режим.');return local();}
   if(!chatUsesDeepSeek()){notes.push('DeepSeek недоступен: ранее обнаружена ошибка ключа или лимита; автономный режим.');return local();}
   if(!modelOf('deepseek')){notes.push('DeepSeek недоступен: модель не выбрана; автономный режим.');return local();}
@@ -3226,11 +3267,11 @@ function finalizeChatBets(m,d,critic){
     if(veto.has(normMk(String(b.market||'')))) return;
     const rp=resolvePick(m,b.market), sb=rp.sub>=0?m.subs[rp.sub]:null;
     const odd=rp.key?Number(sb?sb.odds[rp.key]:m.odds[rp.key]):Number(b.odds);
-    let prob=Number(b.prob); if(prob>0&&prob<=1) prob*=100;
+    let prob=Number(b.prob); if(!b.chatLocal&&prob>0&&prob<=1) prob*=100;
     const c=critic&&Array.isArray(critic.bets)?critic.bets.find(x=>normMk(String(x.market||''))===normMk(String(b.market||''))):null;
     if(c&&Number(c.prob)>0&&Number(c.prob)<100) prob=(prob+Number(c.prob))/2;
     if(!(prob>0&&prob<100)){b.hiddenWhy='Нет корректной независимой вероятности';return;}
-    b.pAI=prob/100; b.pbase=null; b.pf=prob/100; b.pm=null; b.pmod=null;
+    b.pAI=b.chatLocal?null:prob/100; b.pbase=null; b.pf=prob/100; b.pm=null; b.pmod=null;
     if(!rp.key || !(odd>1))return;
     if(odd>1){b.odds=odd;b.ev=evOf(prob/100,0,odd);b.kelly=kellyOf(prob/100,0,odd);b.risk=riskFrom(prob/100);b.prob=prob;b.value=b.ev>=0.03;}
     b.reason=(b.reason||'')+(b.ev!==undefined?` Независимая вероятность Chat: ${prob.toFixed(1)}%; матожидание по текущему коэффициенту: ${(b.ev*100).toFixed(1)}%.`:'');
@@ -3239,7 +3280,7 @@ function finalizeChatBets(m,d,critic){
   d.bets=kept.sort((a,b)=>(b.ev??-9)-(a.ev??-9));
 }
 async function analyzeSingleMatch(id, force){
-  const m = matchById[id]; if (!m) return;
+  let m = matchById[id]; if (!m) return;
   const cur = aiResults[id];
   if (cur && (cur.state === 'loading' || (cur.state === 'done' && !force))) return;
   const mode = $('anMode').value, withDetail = $('detailChk').checked, notes = [], want = getRiskSel();
@@ -3265,6 +3306,7 @@ async function analyzeSingleMatch(id, force){
       ({ scout, afb, W } = await gatherCtx(m, gatherMode, force, notes, stage));
       const ctx = { M, scout, afb, W, F };
       if (chatSelected){
+        if(matchById[id]&&!matchById[id].synthetic)m=matchById[id];
         const chat = await runChatAnalysis(m, ctx, notes, stage, want, withDetail);
         data = chat.data; critic = chat.critic; prov = 'chat'; model = chat.model;
         stage('🧾 Проверка итогов и подготовка результата...',95);
@@ -3412,7 +3454,7 @@ async function ssisGet(kind, id){
     let last = 'нет ответа';
     for (const h of hosts){
       try {
-        const r = await fetch(`${h}/ssis/api/v1/${kind}?eventId=${encodeURIComponent(id)}&sysId=21&deviceId=${devId()}`, { cache: 'no-store' });
+        const r = await fetch(`${h}/ssis/api/v1/${kind}?eventId=${encodeURIComponent(id)}&sysId=21&deviceId=${devId()}`, { cache: 'no-store',signal:backgroundTimeout(12000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         if (d && d.result === 'OK' && d.response) return d.response;
@@ -4100,6 +4142,8 @@ async function buildChatExpressResult(list,n,auto,allowedRisk,stage){
     if(m.blocked||!['live','upcoming'].includes(m.status)||chatCyber(m)||!['football','hockey'].includes(m.sportKey)){stage('Chat: проверено '+(++count)+' из '+pool.length,5+65*count/pool.length);return null;}
     const F=await ssisFor(m);
     if(chatOpenLeague(m))try{await chatLoadOpen(m);}catch(e){}
+    const current=matchById[m.id];if(current&&!current.synthetic)m=current;
+    if(m.blocked||!['live','upcoming'].includes(m.status)){stage('Chat: проверено '+(++count)+' из '+pool.length,5+65*count/pool.length);return null;}
     const notes=[],R=chatLocal(m,notes);
     const possible=R.allBets.filter(b=>allowedRisk.includes(b.risk)&&(!expTypes.size||expTypes.has(divOf(b.market))));
     stage('Chat: проверено '+(++count)+' из '+pool.length,5+65*count/pool.length);
@@ -4565,7 +4609,7 @@ function explainPred(p){
   const [a, b] = String(p.final).split(':').map(Number); if (isNaN(a) || isNaN(b)) return '';
   const k = String(p.market), t1 = p.t1, t2 = p.t2;
   const verdict = p.state === 'won' ? '✅ ставка зашла' : p.state === 'lost' ? '❌ ставка не зашла' : '↩️ возврат ставки';
-  const src = p.via === 'search' ? ' (по данным интернета)' : p.via === 'server' ? ' (данные сервера слежения)' : p.via === 'manual' ? ' (счёт введён вручную)' : '';
+  const src = p.via === 'search' ? ' (по данным интернета)' : p.via === 'fonbet' ? ' (официальные результаты Фонбета)' : p.via === 'server' ? ' (данные сервера слежения)' : p.via === 'manual' ? ' (счёт введён вручную)' : '';
   if (p.early) return `${p.sub ? '«' + p.sub + '»: ' : ''}условие выполнено уже при счёте ${p.final} → ${verdict}${src}`;
   const sc = p.sub ? `«${p.sub}»: ${a}:${b}` : `итог ${t1} ${a}:${b} ${t2}`;
   const win = a > b ? `победил ${t1}` : b > a ? `победил ${t2}` : 'ничья';
@@ -4580,9 +4624,9 @@ function explainPred(p){
 }
 function settleMatch(mid, how){
   const t = track[mid]; if (!t) return;
-  const stale = how === 'gone' && (!t.seenLive || Date.now() - t.lastSeen > 15 * 60 * 1000);
+  const stale = how === 'gone' || !Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b<0;
   preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
-    if (stale){ p.state = 'unknown'; p.note = t.seenLive ? 'Страница была неактивна, когда матч закончился: итоговый счёт не получен' : 'Матч не наблюдался в лайве: итог не получен'; }
+    if (stale){ p.state = 'unknown'; p.note = 'Матч исчез из ленты или счёт недоступен. Ожидается официальный результат Фонбета.'; }
     else {
       p.state = evalPred(p, t);
       const sc = p.sub ? t.subs[normName(p.sub)] : t;
@@ -4624,11 +4668,12 @@ function updateTracking(fresh, healthy){
         if (!last || last.score !== m.score){ a.timeline.push({ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }); if (a.timeline.length > 40) a.timeline.shift(); }
       });
       preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
+        if(m.scoreKnown!==true)return;
         const r = evalEarly(p, t); if (!r) return;
         const sc = p.sub ? t.subs[normName(p.sub)] : t;
         p.state = r; p.early = true; p.final = `${sc.a}:${sc.b}`; p.settledAt = Date.now();
       });
-      if (m.status === 'finished') settleMatch(mid, 'feed');
+      if (m.status === 'finished' && m.scoreKnown===true) settleMatch(mid, 'feed');
     } else if (healthy){
       t.miss = (t.miss || 0) + 1;
       if (t.miss >= 2 || (!startupDone && fresh.length > 50 && Date.now() - t.lastSeen > 15 * 60 * 1000)) settleMatch(mid, 'gone');
@@ -4866,23 +4911,25 @@ function setTrackerStatus(ok, msg, custom){
   el.style.color = ok ? 'var(--accent)' : 'var(--red)';
   el.textContent = ok ? `✅ Слежение за итогами работает (${custom ? 'отдельный сервер' : 'встроено в бэкенд'}, проверка ${clock()})` : `❌ Слежение за итогами не работает: ${msg}`;
 }
-function applyServerResults(res){
+function validResultScore(a,b){return a!==null&&b!==null&&a!==undefined&&b!==undefined&&String(a).trim()!==''&&String(b).trim()!==''&&Number.isInteger(Number(a))&&Number.isInteger(Number(b))&&Number(a)>=0&&Number(b)>=0;}
+function applyServerResults(res,source='server'){
   let n = 0;
   Object.entries(res).forEach(([mid, r]) => {
     if (!r.finished){
       if (r.gone && !r.seenLive) preds.filter(p => p.mid === String(mid) && p.state === 'unknown').forEach(p => { p.note = 'Матч не показывался в лайве (нет онлайн-трансляции), поэтому сервер счёта не видел. Введите итоговый счёт под «Исправить вручную».'; });
       return;
     }
+    if(!validResultScore(r.a,r.b))return;
     const t = { a: Number(r.a), b: Number(r.b), subs: {} };
-    Object.entries(r.subs || {}).forEach(([name, sc]) => { t.subs[normName(name)] = { n: name, a: Number(sc.a), b: Number(sc.b) }; });
+    Object.entries(r.subs || {}).forEach(([name, sc]) => { if(sc&&validResultScore(sc.a,sc.b))t.subs[normName(name)] = { n: name, a: Number(sc.a), b: Number(sc.b) }; });
     preds.filter(p => p.mid === String(mid) && (p.state === 'pending' || p.state === 'unknown')).forEach(p => {
       const st = evalPred(p, t);
-      if (st === 'unknown'){ p.note = 'Сервер слежения: для этого рынка нет данных'; return; }
+      if (st === 'unknown'){ p.note = 'Источник итогов: для этого рынка нет данных'; return; }
       const sc = p.sub ? t.subs[normName(p.sub)] : t;
-      p.state = st; p.final = `${sc.a}:${sc.b}`; p.via = 'server'; p.early = false; p.note = ''; p.settledAt = Date.now(); n++;
+      p.state = st; p.final = `${sc.a}:${sc.b}`; p.via = source; p.early = false; p.note = ''; p.settledAt = Date.now(); n++;
       if (!p.sub) histAddPred(p, t.a, t.b);
     });
-    analyses.filter(x => x.mid === String(mid) && !x.final).forEach(x => { x.final = `${t.a}:${t.b}`; x.ended = x.ended || Date.now(); x.via = 'server'; });
+    analyses.filter(x => x.mid === String(mid) && !x.final).forEach(x => { x.final = `${t.a}:${t.b}`; x.ended = x.ended || Date.now(); x.via = source; n++; });
     if (!preds.some(p => p.mid === String(mid) && p.state === 'pending')) delete track[String(mid)];
   });
   if (n){ saveStore(); renderStats(); renderAll(); }
@@ -4915,7 +4962,7 @@ async function syncTracker(force, fresh){
 
 /* ----- итоги прямо с Фонбета (раздел «Результаты»): работает без сервера, даже если приложение было закрыто ----- */
 const FB_RES_HOSTS = ['https://clientsapi-vk02-w.bk6bba-resources.ru', 'https://clientsapi-vk01-w.bk6bba-resources.ru', 'https://clientsapi-lb54-w.bk6bba-resources.com', 'https://clientsapi-lb61-w.bk6bba-resources.com'];
-let lastResHost = '', resBusy = false, resLastAt = 0, resInfo = '', resOk = false;
+let lastResHost = '', resBusy = false, resLastAt = 0, resInfo = '', resOk = false, resDayCursor=0;
 const mskDate = ms => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
 const SUB_TITLES = { 'тайм': i => `${i}-й тайм`, 'четверть': i => `${i}-я четверть`, 'период': i => `${i}-й период`, 'сет': i => `${i}-й сет`, 'карта': i => `${i}-я карта`, 'гейм': i => `${i}-й гейм` };
 /* ответ results/v2/getByDate → формат слежения {id:{finished,a,b,subs}} для нужных матчей */
@@ -4925,10 +4972,11 @@ function resultsToTrack(j, ids){
   (j.events || []).forEach(ev => {
     const id = String(ev.id); if (!want.has(id) || ev.parentId) return;
     const mi = miscs.get(id); if (!mi) return;
-    if (ev.status === 4){ out[id] = { finished: false, cancelled: true }; return; }   // матч отменён или не состоялся
+    if (Number(ev.status) === 4){ out[id] = { finished: false, cancelled: true }; return; }   // матч отменён или не состоялся
+    if(!validResultScore(mi.score1,mi.score2)||/^(live|line)$/i.test(String(ev.place||'')))return;
     const subs = {};
-    (mi.subScores || []).forEach((ss, i) => { const f = SUB_TITLES[String(ss.title || '').toLowerCase()]; if (f && ss.score1 !== undefined) subs[f(i + 1)] = { a: Number(ss.score1), b: Number(ss.score2) }; });
-    (kids.get(id) || []).forEach(sb => { const sm = miscs.get(String(sb.id)); if (sb.name && sm && sm.score1 !== undefined) subs[sb.name] = { a: Number(sm.score1), b: Number(sm.score2) }; });
+    (mi.subScores || []).forEach((ss, i) => { const f = SUB_TITLES[String(ss.title || '').toLowerCase()]; if (f && validResultScore(ss.score1,ss.score2)) subs[f(i + 1)] = { a: Number(ss.score1), b: Number(ss.score2) }; });
+    (kids.get(id) || []).forEach(sb => { const sm = miscs.get(String(sb.id)); if (sb.name && sm && validResultScore(sm.score1,sm.score2)) subs[sb.name] = { a: Number(sm.score1), b: Number(sm.score2) }; });
     out[id] = { finished: true, a: Number(mi.score1), b: Number(mi.score2), subs, seenLive: true };
   });
   return out;
@@ -4952,23 +5000,26 @@ async function syncResults(force){
   const now = Date.now();
   const open = preds.filter(p => (p.state === 'pending' || p.state === 'unknown') && 
     (!matchById[p.mid] || matchById[p.mid].status === 'finished') && (!p.ms || (p.ms < 1e12 ? p.ms * 1000 : p.ms) < now - 20 * 60e3));
-  if (!open.length) return;
+  const unscored=analyses.filter(a=>a.prov==='chat'&&!a.final&&(!matchById[a.mid]||matchById[a.mid].status==='finished')&&now-(a.ms?(a.ms<1e12?a.ms*1000:a.ms):a.at)>20*60e3);
+  if (!open.length&&!unscored.length){if(force){resInfo='Нет завершившихся матчей, ожидающих итога Фонбета.';renderAll();}return;}
   resBusy = true; resLastAt = now;
   try {
-    const days = new Set(), ids = [...new Set(open.map(p => p.mid))];
-    open.forEach(p => { const ms = p.ms ? (p.ms < 1e12 ? p.ms * 1000 : p.ms) : p.at; days.add(mskDate(ms)); days.add(mskDate(ms + 864e5)); });
-    const list = [...days].filter(d => d <= mskDate(now)).sort().slice(-4);
+    const days=new Set(),pending=[...open,...unscored],ids=[...new Set(pending.map(p=>String(p.mid)))];
+    pending.forEach(p=>{const ms=p.ms?(p.ms<1e12?p.ms*1000:p.ms):p.at;if(!Number.isFinite(ms)||ms<=0)return;days.add(mskDate(ms));days.add(mskDate(ms+864e5));});
+    const all=[...days].filter(d=>d<=mskDate(now)).sort();
+    const list=all.length<=4?all:[...Array(4)].map((_,i)=>all[(resDayCursor+i)%all.length]);
+    resDayCursor=all.length?(resDayCursor+4)%all.length:0;
     let found = {}, ok = 0, err = '';
     for (const day of list){
       try { const j = await fetchResultsDay(day); ok++; Object.assign(found, resultsToTrack(j, ids.filter(id => !(id in found)))); }
       catch (e){ err = e.message; }
     }
     Object.entries(found).forEach(([mid, r]) => { if (r.cancelled) open.filter(p => p.mid === mid).forEach(p => { p.note = 'Фонбет: матч отменён или не состоялся (ставка обычно возвращается). Если нужно, отметьте вручную.'; }); });
-    applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)));
+    applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)),'fonbet');
     resOk = ok > 0;
     resInfo = ok ? `итоги с Фонбета проверены ${clock()}: найдено ${Object.keys(found).length} из ${ids.length}` : `итоги с Фонбета недоступны: ${err}`;
   } catch (e){ resInfo = 'итоги с Фонбета: ' + e.message; }
-  finally { resBusy = false; }
+  finally { resBusy = false;renderAll(); }
 }
 
 /* ----- итоги матчей, закончившихся при закрытом приложении: ищем в интернете через Gemini (поиск Google) ----- */
@@ -4991,7 +5042,8 @@ function searchBar(){
   let h = '';
   if (resInfo) h += `<div class="hint" style="text-align:left">📋 ${esc(resInfo)}</div>`;
   if (geminiDown && Date.now() - geminiDown.at < 2 * 3600e3) h += `<div class="srv-note">⚠️ Поиск итогов через ${esc(aiName(searchProv() || aiCfg.prov))} не работает: ${esc(friendlyGemini(geminiDown.msg))}</div>`;
-  if (unknownAny && !trackerOk && !resOk) h += `<div class="srv-note">Слежение за итогами на сервере пока не работает: обновите бэкенд (server.js и tracker-core.js на GitHub). Без него итоги ловятся, только пока приложение открыто.</div>`;
+  if (unknownAny && !trackerOk && !resOk) h += `<div class="srv-note">Сервер слежения или прямой источник итогов пока недоступен. Программа повторит проверку Фонбета; DeepSeek для неё не требуется.</div>`;
+  if(preds.some(p=>['pending','unknown'].includes(p.state))||analyses.some(a=>a.prov==='chat'&&!a.final))h+=`<div class="cf-row"><button class="cf-btn" data-sact="fonbet" ${resBusy?'disabled':''}>${resBusy?'⏳ Проверка итогов…':'🔄 Проверить итоги Фонбета (без ИИ)'}</button></div>`;
   if (n) h += `<div class="cf-row"><button class="cf-btn" data-sact="search">🔎 Узнать итоги через интернет (матчей: ${n})</button></div>`;
   return h;
 }
