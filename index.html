@@ -273,8 +273,8 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
   <div class="input-group">
     <label>ИИ и модель:</label>
     <div style="display:flex;gap:6px"><select id="aiProvMain" style="width:auto;flex:0 0 112px"></select><select id="modelSelect" style="flex:1;min-width:0"><option value="">— сначала добавьте ключ в ⚙️ —</option></select></div>
-    <div class="key-status" id="keyStatus"></div>
-    <div class="hint" style="text-align:left;margin-top:6px">Режим анализа: <b id="anModeTxt"></b> (меняется в ⚙️, там же экономия токенов)</div>
+    <div class="key-status" id="keyStatus"></div><div class="hint" style="text-align:left;margin-top:4px">Chat работает автономно. DeepSeek можно включить в настройках «Анализ и ставки».</div>
+    <div class="hint" style="text-align:left;margin-top:6px">Режим анализа: <b id="anModeTxt"></b> (меняется в ⚙️). Для Chat отдельный ключ не нужен.</div>
   </div>
 </div>
 
@@ -324,7 +324,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
     <div class="stabs" id="stabBar"><button data-st="ai">🤖 ИИ</button><button data-st="afb">⚽ API-Football</button><button data-st="an">🧠 Анализ и ставки</button><button data-st="arc">📚 Архив</button><button data-st="src">📡 Данные</button><button data-st="watch">🔔 Слежение</button><button data-st="move">💾 Перенос</button></div>
     <div class="stab" data-stab="ai">
       <div class="d-title">🤖 Искусственный интеллект и ключи</div>
-      <div class="input-group"><label>Какой ИИ анализирует:</label><select id="aiProv"></select></div>
+      <div class="input-group"><label>Какой аналитик работает:</label><select id="aiProv"></select><div class="hint" style="text-align:left">Chat — встроенная аналитическая система: 4 специализированных этапа и единый финальный вывод. DeepSeek необязателен: без ключа или при отключении доступен автономный расчёт.</div></div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:6px 0"><input type="checkbox" id="aiFallback" style="margin-top:3px"><span>Если у выбранного ИИ закончились ключи или лимит, пробовать другие ИИ, у которых есть ключи</span></label>
       <div class="hint" style="text-align:left">Нажмите на название ИИ, чтобы развернуть или свернуть его ключи. «➕ Добавить ключ» добавляет новое поле. Если на ключе закончился лимит или он не работает, программа сама переходит к следующему ключу и запоминает рабочий. Ключи хранятся только в этом браузере.</div>
       <div id="aiBlocks"></div>
@@ -345,7 +345,13 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
         <option value="max">🏆 Максимум: разведчик + аналитик дважды + критик (4–5 запросов)</option>
       </select>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-top:8px"><input type="checkbox" id="detailChk" checked style="margin-top:3px"><span>📖 Полное обоснование по нажатию на ставку (ИИ пишет больше текста; выключите, чтобы тратить меньше токенов)</span></label>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-top:8px"><input type="checkbox" id="scoutOtherChk" style="margin-top:3px"><span>🔎 Разведка в интернете через другой ИИ, если выбранный не умеет искать (например, DeepSeek). По умолчанию выключено: тогда всё делает только выбранный ИИ, а разведка пропускается. Включите, если нужен поиск составов и новостей через Gemini, Qwen или Claude. ИИ с исчерпанным лимитом пропускается сам.</span></label>
+      <div id="chatWeightsBox" style="display:none;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:10px">
+        <b>🤖 Chat — веса спортивных факторов</b>
+        <div class="hint" style="text-align:left">Веса задают относительную важность факторов. Они автоматически нормализуются при расчёте. Коэффициенты не входят в оценку спортивной силы.</div>
+        <label><input type="checkbox" id="chatDeepSeek"> DeepSeek (необязательно)</label><br><label><input type="checkbox" id="chatAuto"> Автовеса по истории</label><div id="chatLearnInfo"></div><div id="chatWeights"></div>
+        <button type="button" class="btn-small" id="chatWeightsReset" style="margin-top:8px">↺ Сбросить веса</button>
+      </div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-top:8px"><input type="checkbox" id="scoutOtherChk" style="margin-top:3px"><span>🔎 Разведка в интернете через другой ИИ, если выбранный не умеет искать (например, DeepSeek). Для обычных аналитиков работает этот переключатель; Chat автоматически использует доступный поисковый ИИ, если он подключён. ИИ с исчерпанным лимитом пропускается сам.</span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-top:8px"><input type="checkbox" id="diverseChk" style="margin-top:3px"><span>🎲 Разнообразить типы ставок: в разборе матча 3–5 ставок разных типов (победа, двойной шанс, фора, тоталы, обе забьют), в экспрессе не больше ~40% ставок одного типа.</span></label>
       <div class="input-group" style="margin-top:8px"><label>🎯 Экспресс: для скольких событий делать разведку в интернете и запросы API-Football:</label>
         <select id="scoutN" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px">
@@ -1279,13 +1285,16 @@ const PROV = {
   apifb:    { name:'API-Football', ph:'ключ API-Football', data:true, how:'Бесплатно 100 запросов в день: dashboard.api-football.com. Даёт для футбола составы, травмы, стадион, судью, сравнение команд. Один глубокий разбор тратит 2–4 запроса.' }
 };
 const AI_LIST = ['gemini', 'deepseek', 'qwen', 'claude'];
+const CHAT_WEIGHT_DEFAULTS = { elo:25, form:25, players:20, tactics:10, fatigue:10, conditions:10 };
+const CHAT_WEIGHT_LABELS = { elo:'Сила команды и рейтинг', form:'Форма и качество соперников', players:'Состав и сила игроков', tactics:'Тактика и стиль игры', fatigue:'Отдых и нагрузка', conditions:'Условия и дополнительные факторы' };
 const DEF_MODELS = { deepseek:['deepseek-v4-pro', 'deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'], qwen:['qwen3.8-max', 'qwen3.8-flash', 'qwen-max', 'qwen-plus', 'qwen-flash'], claude:['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'] };
 let aiCfg = { prov:'gemini', fallback:false, base:{}, model:{} }, aiKeys = {}, aiIdx = {}, aiInfo = {};
 const kOpen = new Set(), kShow = new Set();
 
 function loadAi(){
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e){ return d; } };
-  aiCfg = Object.assign({ prov:'gemini', fallback:false, base:{}, model:{}, useAfb:true, scoutOther:false, scoutN:null, diverse:true }, get('fb_ai', {}));
+  aiCfg = Object.assign({ prov:'gemini', analyst:'provider', chatDeepSeek:false, chatAuto:true, chatWeights:CHAT_WEIGHT_DEFAULTS, fallback:false, base:{}, model:{}, useAfb:true, scoutOther:false, scoutN:null, diverse:true }, get('fb_ai', {}));
+  aiCfg.chatWeights = Object.assign({}, CHAT_WEIGHT_DEFAULTS, aiCfg.chatWeights || {});
   aiCfg.base = aiCfg.base || {}; aiCfg.model = aiCfg.model || {};
   aiKeys = get('fb_ai_keys', null); aiIdx = get('fb_ai_idx', {}) || {};
   if (!aiKeys || typeof aiKeys !== 'object'){
@@ -1326,9 +1335,10 @@ function saveAi(){
     saveKeyInfo();
   } catch (e){}
 }
-const aiName = (p = aiCfg.prov) => PROV[p] ? PROV[p].name : p;
+const aiName = (p = aiCfg.prov) => p === 'chat' ? 'Chat' : (p === aiCfg.prov && aiCfg.analyst === 'chat' ? (aiCfg.chatDeepSeek && provHasKeys('deepseek') ? 'Chat · DeepSeek' : 'Chat · автономный') : (PROV[p] ? PROV[p].name : p));
 const provBase = p => String((aiCfg.base && aiCfg.base[p]) || PROV[p].base || '').trim().replace(/\/$/, '');
 const provHasKeys = p => (aiKeys[p] || []).some(Boolean);
+const chatUsesDeepSeek = () => aiCfg.chatDeepSeek === true && provUsable('deepseek');
 const claudeHeaders = k => ({ 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' });
 /* порядок ключей: с последнего рабочего; ключи «на лимите» и недействительные пробуем в последнюю очередь */
 function keyOrderOf(p){
@@ -1466,6 +1476,10 @@ async function listModels(p){
 async function loadModels(){
   const p = aiCfg.prov, st = $('keyStatus'), sel = $('modelSelect');
   paintAiName();
+  if (aiCfg.analyst === 'chat' && !chatUsesDeepSeek()){
+    st.className = 'key-status ok'; st.textContent = '✅ Chat: автономный режим (DeepSeek отключён или недоступен).';
+    sel.innerHTML = '<option value="">— автономный Chat —</option>'; return;
+  }
   if (!keyOrderOf(p).length){
     st.className = 'key-status bad'; st.textContent = `Нет ключа ${aiName(p)}: откройте ⚙️ Настройки → «Искусственный интеллект»`;
     sel.innerHTML = `<option value="">— добавьте ключ ${esc(aiName(p))} в ⚙️ —</option>`; return;
@@ -1473,7 +1487,7 @@ async function loadModels(){
   st.className = 'key-status'; st.textContent = `⏳ Проверяю ключ ${aiName(p)}...`;
   let ms = [], err = '';
   try { ms = await listModels(p); } catch (e){ err = e.message; if (DEF_MODELS[p]) ms = DEF_MODELS[p].slice(); }
-  if (p !== aiCfg.prov) return;
+  if (p !== aiCfg.prov || (aiCfg.analyst === 'chat' && !chatUsesDeepSeek())) return;
   if (!ms.length){ st.className = 'key-status bad'; st.textContent = err || '⚠️ Ключ принят, но подходящих моделей нет'; return; }
   sel.innerHTML = ms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   const saved = aiCfg.model[p];
@@ -1584,8 +1598,8 @@ function provUsable(p){
 }
 /* ИИ для поиска в интернете: выбранный, если умеет искать; иначе (если разрешено в настройках) другой рабочий ИИ с поиском */
 function searchProv(){
-  if (PROV[aiCfg.prov].search && provHasKeys(aiCfg.prov)) return aiCfg.prov;
-  if (aiCfg.scoutOther !== true) return null;
+  if (PROV[aiCfg.prov] && PROV[aiCfg.prov].search && provHasKeys(aiCfg.prov)) return aiCfg.prov;
+  if (aiCfg.analyst !== 'chat' && aiCfg.scoutOther !== true) return null;
   return AI_LIST.find(p => p !== aiCfg.prov && PROV[p].search && provUsable(p) && modelOf(p)) || null;
 }
 const scoutName = () => { const p = searchProv(); return p ? aiName(p) : 'выключен'; };
@@ -1628,7 +1642,7 @@ async function callGemini(promptText){
 /* ---------- настройки ключей: сворачиваемые блоки, «+ ключ», проверка ---------- */
 function paintAiName(){
   document.querySelectorAll('.ai-nm').forEach(e => { e.textContent = aiName(); });
-  ['aiProv', 'aiProvMain'].forEach(id => { const s = $(id); if (s && s.value !== aiCfg.prov) s.value = aiCfg.prov; });
+  ['aiProv', 'aiProvMain'].forEach(id => { const s = $(id); if (s) s.value = aiCfg.analyst === 'chat' ? 'chat' : aiCfg.prov; });
 }
 function keyBadgeHtml(p, i){
   const inf = aiInfo[p][i]; if (!aiKeys[p][i]) return '';
@@ -1715,13 +1729,24 @@ async function checkKeys(p){
   if (p === aiCfg.prov) loadModels();
 }
 function setProv(p){
-  if (!PROV[p] || PROV[p].data) return;
-  aiCfg.prov = p; saveAi(); kOpen.add(p);
-  renderKeyBlocks(); paintAiName(); updAnHint(); loadModels(); renderAll();
+  if (p === 'chat'){ aiCfg.analyst = 'chat'; aiCfg.prov = 'deepseek'; kOpen.add('deepseek'); }
+  else { if (!PROV[p] || PROV[p].data) return; aiCfg.analyst = 'provider'; aiCfg.prov = p; kOpen.add(p); }
+  saveAi(); renderKeyBlocks(); renderChatWeights(); paintAiName(); updAnHint(); if ($('modelSelect')) $('modelSelect').innerHTML = '<option value="">Загрузка модели…</option>'; loadModels(); renderAll();
+}
+function renderChatWeights(){
+  const box = $('chatWeightsBox'), host = $('chatWeights'); if (!box || !host) return;
+  box.style.display = aiCfg.analyst === 'chat' ? 'block' : 'none';
+  $('chatDeepSeek').checked=aiCfg.chatDeepSeek; $('chatAuto').checked=aiCfg.chatAuto; $('chatLearnInfo').textContent=chatHistory().text;
+  host.innerHTML = Object.keys(CHAT_WEIGHT_DEFAULTS).map(k => `<label style="display:block;margin-top:8px;font-size:12px"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(CHAT_WEIGHT_LABELS[k])}</span><b id="chatWeightVal-${k}">${Number(aiCfg.chatWeights[k]) || 0}%</b></span><input type="range" min="0" max="50" step="5" value="${Math.max(0,Math.min(50,Number(aiCfg.chatWeights[k]) || 0))}" data-chat-weight="${k}" style="width:100%"></label>`).join('');
+  host.querySelectorAll('[data-chat-weight]').forEach(el => el.addEventListener('input', () => { aiCfg.chatAuto=false; $('chatAuto').checked=false; const k = el.dataset.chatWeight; aiCfg.chatWeights[k] = Number(el.value); const v = $('chatWeightVal-' + k); if (v) v.textContent = el.value + '%'; saveAi(); }));
+}
+function chatWeightsText(){
+  const w = aiCfg.chatWeights || CHAT_WEIGHT_DEFAULTS, sum = Object.keys(CHAT_WEIGHT_DEFAULTS).reduce((a,k)=>a+Math.max(0,Number(w[k])||0),0) || 1;
+  return Object.keys(CHAT_WEIGHT_DEFAULTS).map(k => `${CHAT_WEIGHT_LABELS[k]}: ${Math.round((Math.max(0,Number(w[k])||0)/sum)*100)}%`).join('; ');
 }
 function initAiSettings(){
-  const opts = AI_LIST.map(p => `<option value="${p}">${esc(aiName(p))}</option>`).join('');
-  ['aiProv', 'aiProvMain'].forEach(id => { const s = $(id); if (!s) return; s.innerHTML = opts; s.value = aiCfg.prov; s.addEventListener('change', () => setProv(s.value)); });
+  const opts = '<option value="chat">🤖 Chat · встроенная система</option>' + AI_LIST.map(p => `<option value="${p}">${esc(PROV[p].name)}</option>`).join('');
+  ['aiProv', 'aiProvMain'].forEach(id => { const s = $(id); if (!s) return; s.innerHTML = opts; s.value = aiCfg.analyst === 'chat' ? 'chat' : aiCfg.prov; s.addEventListener('change', () => setProv(s.value)); });
   $('afbUse').checked = aiCfg.useAfb !== false;
   $('afbUse').addEventListener('change', () => { aiCfg.useAfb = $('afbUse').checked; saveAi(); updAnHint(); });
   $('scoutN').value = aiCfg.scoutN === null || aiCfg.scoutN === undefined ? '' : String(aiCfg.scoutN);
@@ -1732,6 +1757,10 @@ function initAiSettings(){
   $('scoutOtherChk').addEventListener('change', () => { aiCfg.scoutOther = $('scoutOtherChk').checked; saveAi(); updAnHint(); });
   $('aiFallback').checked = !!aiCfg.fallback;
   $('aiFallback').addEventListener('change', () => { aiCfg.fallback = $('aiFallback').checked; saveAi(); });
+  renderChatWeights();
+  $('chatDeepSeek').onchange=()=>{aiCfg.chatDeepSeek=$('chatDeepSeek').checked;saveAi();renderChatWeights();updAnHint();loadModels();};
+  $('chatAuto').onchange=()=>{aiCfg.chatAuto=$('chatAuto').checked;saveAi();renderChatWeights();};
+  $('chatWeightsReset').addEventListener('click', () => { aiCfg.chatWeights = Object.assign({}, CHAT_WEIGHT_DEFAULTS); saveAi(); renderChatWeights(); });
   renderKeyBlocks();
   for (const box of [$('aiBlocks'), $('afbBlock')]){
   box.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('kblock')){ if (d.open) kOpen.add(d.dataset.prov); else kOpen.delete(d.dataset.prov); } }, true);
@@ -2069,7 +2098,7 @@ function calibrationHtml(ps){
   return `<div class="bd"><b>Честность вероятностей ИИ</b>${rows}<div class="hint" style="text-align:left">Если «сбылось» заметно ниже заявленного, ИИ слишком самоуверен.</div></div>`;
 }
 const betOpen = new Set();
-const MODE_LBL = { math: '📐 Только математика (без ИИ)', quick: '⚡ Быстрый анализ', deep: '🧠 Глубокий анализ (разведка в интернете)', max: '🏆 Максимум (разведка, два расчёта, критик)', express: '🎯 Сборка экспресса', top: '🔥 Подбор лучших ставок' };
+const MODE_LBL = { chat: '🤖 Chat · командный анализ и финальная проверка', math: '📐 Только математика (без ИИ)', quick: '⚡ Быстрый анализ', deep: '🧠 Глубокий анализ (разведка в интернете)', max: '🏆 Максимум (разведка, два расчёта, критик)', express: '🎯 Сборка экспресса', top: '🔥 Подбор лучших ставок' };
 const modeLabel = m => MODE_LBL[m] || (m ? String(m) : '');
 /* пометка: каким ИИ, какой моделью и в каком режиме сделан прогноз */
 function aiTagHtml(o){
@@ -2739,7 +2768,7 @@ async function runScout(m, force){
   const c = scoutCache[m.id];
   if (!force && c && Date.now() - c.at < scoutTTL(m)) return Object.assign({ cached: true }, c);
   const p = searchProv();
-  if (!p) return { data: null, sources: [], note: !PROV[aiCfg.prov].search && aiCfg.scoutOther !== true ? `Разведка в интернете выключена в настройках (у ${aiName()} нет поиска).` : `Разведка в интернете пропущена: у ${aiName()} нет поиска, а другого рабочего ИИ с поиском нет (нет ключа или лимит исчерпан).` };
+  if (!p) return { data: null, sources: [], note: aiCfg.analyst !== 'chat' && !PROV[aiCfg.prov].search && aiCfg.scoutOther !== true ? `Разведка в интернете выключена в настройках (у ${aiName()} нет поиска).` : `Разведка в интернете пропущена: у ${aiName()} нет поиска, а другого рабочего ИИ с поиском нет (нет ключа или лимит исчерпан).` };
   const r = await aiRequest(buildScoutPrompt(m), { search: true, prov: p, temp: 0.2, maxTokens: 5000 });
   const rec = { at: Date.now(), data: parseBets(r.text), sources: (r.sources || []).slice(0, 12), prov: r.prov, model: r.model };
   if (!rec.data) rec.note = 'Разведчик ответил не в формате JSON: факты не разобраны.';
@@ -2881,6 +2910,122 @@ async function gatherCtx(m, mode, force, notes, stage){
   }
   return { scout, afb, W };
 }
+function chatEvidenceText(m, ctx){
+  const before = m.start || Date.now()/1000;
+  const A = m.t1id ? teamStats(m.t1id, before, 10) : null, B = m.t2id ? teamStats(m.t2id, before, 10) : null;
+  const hh = m.t1id && m.t2id ? h2hIds(m.t1id, m.t2id, before) : [];
+  const parts = [`МАТЧ: ${m.team1} — ${m.team2}; ${m.league}; ${m.sport}; ${whenText(m)}; статус ${m.status}${m.status==='live' ? ', счёт '+m.score : ''}.`,
+    `ВЕСА ФАКТОРОВ: ${chatWeightsText()}.`, `ИСТОРИЯ ПРОГНОЗОВ: ${chatHistory(m.sportKey).text}`,
+    `АРХИВ ФОНБЕТА — ${m.team1}: ${statsText(m.team1,A,m.sportKey)}`,
+    `АРХИВ ФОНБЕТА — ${m.team2}: ${statsText(m.team2,B,m.sportKey)}`,
+    `ОЧНЫЕ ВСТРЕЧИ: ${hh.length ? hh.map(r=>`${r.hn} ${r.x}:${r.y} ${r.an} (${new Date(r.t*1000).toLocaleDateString('ru-RU')})`).join('; ') : 'нет доступных данных'}`];
+  if (m.info) parts.push('ТЕКУЩАЯ СТАТИСТИКА ФОНБЕТА: '+JSON.stringify(m.info).slice(0,1800));
+  if (ctx.F) parts.push('МАТЧ-ЦЕНТР ФОНБЕТА: '+ssisText(ctx.F,m).slice(0,5000));
+  if (ctx.scout && ctx.scout.data) parts.push('ВНЕШНЯЯ РАЗВЕДКА: '+JSON.stringify(ctx.scout.data).slice(0,5500));
+  if (ctx.afb) parts.push('API-FOOTBALL: '+afbText(ctx.afb).slice(0,3500));
+  if (ctx.W) parts.push('ПОГОДА: '+weatherText(ctx.W));
+  const log=(matchLog[m.id]||[]).slice(-12).map(l=>`${clock(l.t).slice(0,5)} ${l.text}`).join('\n');
+  if (log) parts.push('СОБЫТИЯ LIVE: '+log);
+  return parts.join('\n\n');
+}
+function chatRolePrompt(role, evidence, m){
+  const common = `Ты один из четырёх специализированных модулей встроенной системы Chat. Не выдумывай факты. Отсутствующие сведения обозначай как неизвестные. Не используй букмекерские коэффициенты и не делай вывод о ставке. Веса факторов — относительная важность при оценке: учитывай их пропорционально, но никогда не заполняй пробелы выдуманными данными.\n${evidence}\n`;
+  if (role==='teams') return common+`РОЛЬ 1 — АНАЛИТИК КОМАНД. Оцени силу команд, форму с поправкой на уровень соперников, домашние/гостевые показатели, атаку, оборону, тактический стиль, календарь и очные встречи. Не считай пять побед над слабыми соперниками доказательством высокой силы. Укажи факты и неопределённость. Верни ТОЛЬКО JSON: {"summary":"","team1_strength":0,"team2_strength":0,"advantages_team1":[],"advantages_team2":[],"form_assessment":"","tactical_matchup":"","risks":[],"confidence":"high|medium|low"}`;
+  if (role==='players') return common+`РОЛЬ 2 — АНАЛИТИК ИГРОКОВ. Разбери доступные сведения о составе, ключевых игроках, игровом времени, травмах, дисквалификациях и влиянии потерь. Не придумывай стартовый состав и статистику. Верни ТОЛЬКО JSON: {"summary":"","lineups":{"team1":"","team2":"","confirmed":false},"key_players":[{"team":"","player":"","status":"играет|под вопросом|не играет|неизвестно","impact":""}],"absences":[],"unknowns":[],"confidence":"high|medium|low"}`;
+  const markets = Object.keys(m.odds||{}).join(', ');
+  const submarkets = (m.subs||[]).filter(x=>Object.keys(x.odds||{}).length).slice(0,20).map(x=>x.name+': '+Object.keys(x.odds).join(', ')).join('\n');
+  return common+`РОЛЬ 3 — НЕЗАВИСИМЫЙ МАТЕМАТИЧЕСКИЙ МОДУЛЬ. Оцени вероятности только по спортивным данным выше, без букмекерских коэффициентов. Доступные ключи основных рынков (это только названия, без цен): ${markets}. Дополнительные рынки: ${submarkets||'нет'}. Не выдумывай статистические параметры. Если данных недостаточно, расширяй неопределённость и снижай уверенность. Верни ТОЛЬКО JSON: {"summary":"","probabilities":[{"market":"точный ключ рынка","prob":50,"confidence":"high|medium|low","basis":""}],"expected_scenarios":[],"data_gaps":[],"confidence":"high|medium|low"}`;
+}
+function chatHistory(sk){
+  const seen=new Set(), rows=preds.filter(p=>p.aiProv==='chat' && (!sk||p.sk===sk) && ['won','lost'].includes(p.state) && Number(p.prob)>0).filter(p=>{const k=p.mid+'|'+p.market+'|'+(p.sub||'');if(seen.has(k))return false;seen.add(k);return true;});
+  const n=rows.length, wins=rows.filter(p=>p.state==='won').length;
+  const bias=n?rows.reduce((a,p)=>a+Number(p.prob)/100-(p.state==='won'?1:0),0)/n:0;
+  const brier=n?rows.reduce((a,p)=>a+(Number(p.prob)/100-(p.state==='won'?1:0))**2,0)/n:0;
+  return {n,bias,text:`История Chat: ${n} проверенных прогнозов, ${wins} успешных; Brier ${n?brier.toFixed(3):'—'}. ${n<30?'Для адаптации нужно минимум 30 прогнозов.':'Применяется осторожная поправка уверенности.'}`};
+}
+function chatAutoWeights(m){
+  if(!aiCfg.chatAuto)return;
+  const h=chatHistory(m.sportKey), w={...CHAT_WEIGHT_DEFAULTS};
+  if(h.n>=30){const shift=Math.round(Math.min(10,Math.max(0,h.bias*50)));w.form+=shift;w.elo-=shift;}
+  aiCfg.chatWeights=w;saveAi();renderChatWeights();
+}
+function chatLocal(m,notes){
+  const S=statLambdas(m), h=chatHistory(m.sportKey), bets=[];
+  let summary='Недостаточно независимых спортивных данных. Матч лучше пропустить.';
+  if(m.status!=='live' && ['football','hockey'].includes(m.sportKey) && S && S.lh>0 && S.la>0 && S.n>=5){
+    const ph=poisArr(S.lh),pa=poisArr(S.la);
+    for(const k of Object.keys(m.odds||{})){
+      const r=poisProb(k,ph,pa,0,0), odd=Number(m.odds[k]);
+      if(!r||r.push>0.0001||!(odd>1)||r.win<=0||r.win>=1)continue;
+      const prob=Math.max(.01,Math.min(.99,r.win-(h.n>=30&&aiCfg.chatAuto?Math.max(0,Math.min(.08,h.bias*h.n/(h.n+50))):0)));
+      if(prob*odd-1>=.05)bets.push({market:k,odds:odd,prob:prob*100,reason:'Независимая модель Пуассона по истории команд; составы и тактика не оценены.',risk:riskFrom(prob)});
+    }
+    summary=`Автономный Chat: ожидаемые голы ${S.lh.toFixed(2)} : ${S.la.toFixed(2)}. ${bets.length?'Найдены варианты для проверки.':'Достаточного преимущества нет.'}`;
+  }
+  bets.sort((a,b)=>b.prob*b.odds-a.prob*a.odds);bets.splice(3);
+  const modules={teams:{summary},players:{summary:'Без языкового ИИ влияние игроков не оценено.'},math:{summary},critic:{summary:h.text}};
+  const data={summary:summary+' '+h.text,facts:[h.text],data_quality:'low',bets,chatModules:modules,no_bet_reason:bets.length?'':summary};
+  return {data,critic:null,modules,model:'Chat / автономный',notes};
+}
+async function runChatAnalysis(m, ctx, notes, stage, want, withDetail){
+  chatAutoWeights(m);
+  if(!chatUsesDeepSeek() || !modelOf('deepseek'))return chatLocal(m,notes);
+  try{return await runChatDeepSeek(m,ctx,notes,stage,want,withDetail);}catch(e){notes.push('DeepSeek недоступен: переход в автономный режим.');return chatLocal(m,notes);}
+}
+async function runChatDeepSeek(m, ctx, notes, stage, want, withDetail){
+  const evidence = chatEvidenceText(m,ctx), call = async (prompt,system,maxTokens=3500) => {
+    const r=await aiRequest(prompt,{prov:'deepseek',json:true,thinking:true,temp:0.2,system,maxTokens});
+    const d=parseBets(r.text); if(!d) throw new Error('DeepSeek вернул ответ не в формате JSON'); return {data:d,result:r};
+  };
+  stage('🤖 Chat · 1/4: анализ силы команд...');
+  const teams=await call(chatRolePrompt('teams',evidence,m),'Ты аналитик команд. Строго JSON.',3500);
+  stage('🤖 Chat · 2/4: анализ игроков и составов...');
+  const players=await call(chatRolePrompt('players',evidence,m),'Ты аналитик игроков и составов. Строго JSON.',3500);
+  stage('🤖 Chat · 3/4: независимый расчёт вероятностей...');
+  const math=await call(chatRolePrompt('math',evidence,m),'Ты независимый спортивный статистик. Не используй коэффициенты. Строго JSON.',4500);
+  const odds=JSON.stringify(m.odds||{}), subs=(m.subs||[]).filter(x=>Object.keys(x.odds||{}).length).slice(0,20).map(x=>({name:x.name,odds:x.odds}));
+  const draft=`Ты финальный координатор системы Chat. Объедини результаты трёх модулей. Только теперь разрешено увидеть линию букмекера: используй её исключительно для оценки цены и математического ожидания, но не как доказательство спортивной силы. Если данные слабые или модули расходятся — укажи это и можешь отказаться от ставки. Выбирай только рынки, которые реально есть в линии. Не обещай выигрыш.\nМАТЧ: ${m.team1} — ${m.team2}; ${m.league}; ${m.sport}; ${whenText(m)}.\nЛИНИЯ (только для проверки цены): ${odds}\nДОП. РЫНКИ: ${JSON.stringify(subs).slice(0,3500)}\nАНАЛИТИК КОМАНД: ${JSON.stringify(teams.data).slice(0,3000)}\nАНАЛИТИК ИГРОКОВ: ${JSON.stringify(players.data).slice(0,3000)}\nНЕЗАВИСИМЫЕ ВЕРОЯТНОСТИ: ${JSON.stringify(math.data).slice(0,4500)}\nКРИТИЧЕСКИ УЧТИ: неизвестный состав, неполные данные, слабая выборка, разные уровни соперников, коррелирующие факторы. Если нет достаточного преимущества — верни bets=[] и no_bet_reason. Ответь ТОЛЬКО JSON: {"summary":"","facts":[],"data_quality":"high|medium|low","lineups":{"team1":"","team2":"","confirmed":false},"key_players":[],"adjustments":[],"bets":[{"market":"точный ключ рынка","odds":1.8,"prob":55,"value":true,"risk":"low|medium|high","reason":"","detail":""}],"no_bet_reason":""}`;
+  stage('🤖 Chat · формирование предварительного заключения...');
+  const preliminary=await call(draft,'Ты координатор аналитической системы Chat. Строго JSON.',5500);
+  stage('🤖 Chat · 4/4: DeepSeek проверяет ошибки и риски...');
+  const criticPrompt=`Ты независимый критик. Твоя задача — попытаться опровергнуть каждый прогноз. Проверь соответствие спортивным данным, неопределённость, составы, арифметику вероятностей и цену. Не соглашайся из вежливости. Верни ТОЛЬКО JSON: {"bets":[{"market":"точный рынок","keep":true,"prob":55,"why":""}],"notes":"","confidence":"high|medium|low"}\nДАННЫЕ КОМАНД: ${JSON.stringify(teams.data).slice(0,2500)}\nДАННЫЕ ИГРОКОВ: ${JSON.stringify(players.data).slice(0,2500)}\nМАТЕМАТИКА: ${JSON.stringify(math.data).slice(0,3500)}\nПРЕДВАРИТЕЛЬНЫЙ ВЫВОД: ${JSON.stringify(preliminary.data).slice(0,4500)}\nЛИНИЯ: ${odds}`;
+  const critic=await call(criticPrompt,'Ты строгий независимый спортивный аудитор. Строго JSON.',3000);
+  stage('🤖 Chat · единый финальный вывод...');
+  const finalPrompt=`Сформируй окончательное заключение Chat на основании трёх аналитиков и критика. Критик может снять ставку или скорректировать вероятность. Не возвращай снятые ставки. Не завышай уверенность. Для каждой ставки укажи конкретные доводы и риски. Если нет обоснованного варианта, bets должен быть пустым. Ответ ТОЛЬКО JSON в схеме: {"summary":"","facts":[],"data_quality":"high|medium|low","lineups":{"team1":"","team2":"","confirmed":false},"key_players":[],"adjustments":[],"bets":[{"market":"точный ключ","odds":1.8,"prob":55,"value":true,"risk":"low|medium|high","reason":"","detail":""}],"no_bet_reason":""}\nКОМАНДЫ: ${JSON.stringify(teams.data).slice(0,3000)}\nИГРОКИ: ${JSON.stringify(players.data).slice(0,3000)}\nМАТЕМАТИКА: ${JSON.stringify(math.data).slice(0,4000)}\nПРЕДВАРИТЕЛЬНЫЙ ВЫВОД: ${JSON.stringify(preliminary.data).slice(0,4000)}\nКРИТИК: ${JSON.stringify(critic.data).slice(0,3000)}\nЛИНИЯ ДЛЯ РАСЧЁТА ЦЕНЫ: ${odds}`;
+  const final=await call(finalPrompt,'Ты Chat Final — единый координатор системы. Строго JSON.',6000);
+  const data=final.data;
+  data.summary=(data.summary||'')+'\n\nChat использовал четыре аналитических этапа: команды, игроки, независимая математика и критическая проверка. Языковые этапы выполнены через DeepSeek.';
+  data.lineups=data.lineups||players.data.lineups||null;
+  if(!Array.isArray(data.key_players)||!data.key_players.length) data.key_players=players.data.key_players||[];
+  data.facts=(data.facts||[]).concat((teams.data.advantages_team1||[]).slice(0,2),(teams.data.advantages_team2||[]).slice(0,2),(math.data.data_gaps||[]).slice(0,2)).slice(0,8);
+  const veto=new Set((critic.data.bets||[]).filter(x=>x.keep===false).map(x=>normMk(String(x.market||''))));
+  data.bets=(data.bets||[]).filter(b=>!veto.has(normMk(String(b.market||''))));
+  if(critic.data.notes) notes.push('DeepSeek-критик: '+critic.data.notes);
+  if(critic.data.confidence) data.chatCriticConfidence=critic.data.confidence;
+  if(!data.data_quality) data.data_quality=math.data.confidence||teams.data.confidence||'medium';
+  data.chatModules={teams:teams.data,players:players.data,math:math.data,critic:critic.data};
+  return {data,critic:critic.data,modules:data.chatModules,prov:'chat',model:'Chat / '+modelOf('deepseek'),notes};
+}
+function finalizeChatBets(m,d,critic){
+  if(!d||!Array.isArray(d.bets)) return;
+  const veto=new Set((critic&&critic.bets||[]).filter(x=>x.keep===false).map(x=>normMk(String(x.market||''))));
+  const kept=[];
+  d.bets.forEach(b=>{
+    if(veto.has(normMk(String(b.market||'')))) return;
+    const rp=resolvePick(m,b.market), sb=rp.sub>=0?m.subs[rp.sub]:null;
+    const odd=rp.key?Number(sb?sb.odds[rp.key]:m.odds[rp.key]):Number(b.odds);
+    let prob=Number(b.prob); if(prob>0&&prob<=1) prob*=100;
+    const c=critic&&Array.isArray(critic.bets)?critic.bets.find(x=>normMk(String(x.market||''))===normMk(String(b.market||''))):null;
+    if(c&&Number(c.prob)>0&&Number(c.prob)<100) prob=(prob+Number(c.prob))/2;
+    if(!(prob>0&&prob<100)){b.hiddenWhy='Нет корректной независимой вероятности';return;}
+    b.pAI=prob/100; b.pbase=null; b.pf=prob/100; b.pm=null; b.pmod=null;
+    if(!rp.key || !(odd>1))return;
+    if(odd>1){b.odds=odd;b.ev=evOf(prob/100,0,odd);b.kelly=kellyOf(prob/100,0,odd);b.risk=riskFrom(prob/100);b.prob=prob;b.value=b.ev>=0.03;}
+    b.reason=(b.reason||'')+(b.ev!==undefined?` Независимая вероятность Chat: ${prob.toFixed(1)}%; матожидание по текущему коэффициенту: ${(b.ev*100).toFixed(1)}%.`:'');
+    b.critic=c&&c.why||''; b.fin=true; if(b.ev>=0.03) kept.push(b);
+  });
+  d.bets=kept.sort((a,b)=>(b.ev??-9)-(a.ev??-9));
+}
 async function analyzeSingleMatch(id, force){
   const m = matchById[id]; if (!m) return;
   const cur = aiResults[id];
@@ -2894,14 +3039,28 @@ async function analyzeSingleMatch(id, force){
     stage('📐 Считаю модель...');
     const M = modelFor(m);
     let data, scout = null, afb = null, W = null, prov = '', model = '', critic = null;
-    if (mode === 'math'){
+    if (mode === 'math' && aiCfg.analyst !== 'chat'){
       data = mathBets(m, M, want.length < 3 ? want : null);
       const st = F && F.SI ? standingsText(F.SI, [F.P1, F.P2].filter(Boolean).map(x => String(x.id))) : '';
       if (st) data.facts = data.facts.concat(st.split('\n').slice(1));
     }
     else {
-      ({ scout, afb, W } = await gatherCtx(m, mode, force, notes, stage));
+      const chatSelected = aiCfg.analyst === 'chat';
+      const gatherMode = chatSelected ? 'deep' : mode;
+      ({ scout, afb, W } = await gatherCtx(m, gatherMode, force, notes, stage));
       const ctx = { M, scout, afb, W, F };
+      if (chatSelected){
+        const chat = await runChatAnalysis(m, ctx, notes, stage, want, withDetail);
+        data = chat.data; critic = chat.critic; prov = 'chat'; model = chat.model;
+        finalizeChatBets(m, data, critic);
+        data.hidden = data.hidden || [];
+        if (want.length < 3){ const kept=[]; data.bets.forEach(b => { if (want.includes(b.risk)) kept.push(b); else { b.hiddenWhy=`Цвет ставки ${RISK[b.risk] || b.risk} не входит в выбранные (${wantTxt(want)}).`; data.hidden.push(b); } }); data.bets=kept; }
+        aiResults[id] = { state:'done', raw:JSON.stringify(data), data, at:Date.now(), score:m.score, mode:'chat', prov, model, notes, critic, chatModules:chat.modules, want,
+          sources:(scout&&scout.sources)||[], scoutAt:scout?scout.at:0, scoutProv:(scout&&scout.prov)||'', scoutModel:(scout&&scout.model)||'', scoutCached:!!(scout&&scout.cached), scout:scout&&scout.data?scout.data:null,
+          ctx:{weather:weatherText(W),afb:afb?afbText(afb):'',move:movementText(m),model:M?M.notes.join(' '):'',fb:F?ssisText(F,m):''} };
+        const A=recordAnalysis(m); if(A) aiResults[id].aid=A.aid;
+        renderAll(); return;
+      }
       stage(`🧠 Аналитик (${aiName()}) считает вероятности...`);
       const prompt = buildAnalystPrompt(m, ctx, withDetail, want);
       const runA = async () => { const r = await aiRequest(prompt, { json: true, thinking: true, temp: 0.3, system: SYS_ANALYST, maxTokens: 8000 }); return { d: parseBets(r.text), r }; };
@@ -2920,7 +3079,7 @@ async function analyzeSingleMatch(id, force){
       }
       if (!data.data_quality && scout && scout.data) data.data_quality = scout.data.data_quality;
     }
-    finalizeBets(m, data, M, critic);
+    if (aiCfg.analyst !== 'chat') finalizeBets(m, data, M, critic);
     data.hidden = data.hidden || [];
     if (want.length < 3){   // ставки не выбранных цветов не пропадают: лежат в «скрыто по цветам», их можно подтвердить вручную
       const keep = [];
@@ -3424,7 +3583,8 @@ function afbUsageInfo(){
 function updAnHint(){
   if (!$('anMode')) return;
   const v = $('anMode').value, det = $('detailChk').checked, sp = searchProv();
-  $('anModeTxt').textContent = { math: '📐 только математика', quick: '⚡ быстрый', deep: '🧠 глубокий', max: '🏆 максимум' }[v] || v;
+  $('anModeTxt').textContent = aiCfg.analyst === 'chat' ? '🤖 Chat · четыре этапа + финальный вывод' : ({ math: '📐 только математика', quick: '⚡ быстрый', deep: '🧠 глубокий', max: '🏆 максимум' }[v] || v);
+  if (aiCfg.analyst === 'chat') { $('anHint').textContent = `${chatUsesDeepSeek() ? 'Chat: языковые этапы через DeepSeek; при сбое — автономный расчёт.' : 'Chat: автономный расчёт без DeepSeek. Поддерживаются футбол и хоккей до начала матча при достаточной статистике.'} Для поиска составов используется доступный поисковый ИИ (${sp ? aiName(sp) : 'не подключён'}). ${provHasKeys('apifb') && aiCfg.useAfb !== false ? 'API-Football подключён.' : 'API-Football не подключён или выключен.'}`; return; }
   const t = { math: 'Без ИИ: модель по коэффициентам и архиву Фонбета. Токены не тратятся.',
     quick: `1 запрос к ${aiName()} без поиска в интернете.`,
     deep: `2 запроса: разведчик с поиском (${sp ? aiName(sp) : 'нет ИИ с поиском и ключом'}) и аналитик ${aiName()}.`,
@@ -3703,7 +3863,7 @@ function saveExpDraft(){
 async function buildExpress(){
   if (expResult && expResult.state === 'loading') return;
   const allowedRisk = Object.keys(expRisk).filter(k => expRisk[k]);
-  const mode = $('anMode') ? $('anMode').value : 'quick';
+  const mode = aiCfg.analyst === 'chat' && !chatUsesDeepSeek() ? 'math' : ($('anMode') ? $('anMode').value : 'quick');
   const sel = [...expSel].map(id => matchById[id]).filter(m => m && m.status !== 'finished' && Object.keys(m.odds).length);
   const auto = !sel.length;
   const fail = t => { expResult = { state: 'error', text: t }; saveExpDraft(); renderExpressResult(); };
@@ -4200,15 +4360,15 @@ function updateTracking(fresh, healthy){
 /* Анализ матча: сохраняется в «Анализ матча». Ставкой (в истории и аналитике) становится только после «Подтвердить» */
 function predOf(b){ return b && b.pid ? preds.find(x => x.pid === b.pid) : null; }
 function recordAnalysis(m){
-  const es = pickEntries(m); if (!es.length) return null;
-  const old = analyses.filter(a => a.mid === String(m.id) && !a.ended && !a.bets.some(b => { const p = predOf(b); return p && !p.virtual; }));
+  const es = pickEntries(m); if (!es.length && aiCfg.analyst !== 'chat') return null;
+  const old = analyses.filter(a => a.prov !== 'chat' && a.mid === String(m.id) && !a.ended && !a.bets.some(b => { const p = predOf(b); return p && !p.virtual; }));
   const oldIds = new Set(old.map(a => a.aid));
   analyses = analyses.filter(a => !oldIds.has(a.aid)); preds = preds.filter(p => !(p.virtual && oldIds.has(p.aid)));
   const r = aiResults[m.id];
   const A = { aid: uid('a'), mid: String(m.id), seg: m.seg || '', alias: m.alias || '', t1: m.team1, t2: m.team2, league: m.league, icon: m.sportIcon, at: Date.now(), score: m.score, ms: m.start || 0,
     summary: (r && r.data && r.data.summary) || '', facts: (r && r.data && Array.isArray(r.data.facts)) ? r.data.facts.slice(0, 8).map(String) : [], lineups: (r && r.data && r.data.lineups) || null,
     players: (r && r.data && Array.isArray(r.data.key_players)) ? r.data.key_players.slice(0, 16) : [], quality: (r && r.data && r.data.data_quality) || '', mode: (r && r.mode) || '', sources: ((r && r.sources) || []).slice(0, 8),
-    prov: (r && r.prov) || '', model: (r && r.model) || '', scoutProv: (r && r.scoutProv) || '', scoutModel: (r && r.scoutModel) || '', notes: (r && r.notes) || [], ctx: null, criticNote: (r && r.critic && r.critic.notes) || '', bets: [], timeline: [{ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }], final: null, ended: null };
+    prov: (r && r.prov) || '', model: (r && r.model) || '', chatModules: (r && r.chatModules) || (r && r.data && r.data.chatModules) || null, chatWeights: aiCfg.analyst === 'chat' ? Object.assign({}, aiCfg.chatWeights) : null, scoutProv: (r && r.scoutProv) || '', scoutModel: (r && r.scoutModel) || '', notes: (r && r.notes) || [], ctx: null, criticNote: (r && r.critic && r.critic.notes) || '', bets: [], timeline: [{ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }], final: null, ended: null };
   es.forEach(e => {
     const sb = e.sub >= 0 ? m.subs[e.sub] : null;
     const b = { market: e.key || String(e.b.market || ''), key: e.key, sub: sb ? sb.name : '', risk: e.risk,
@@ -4360,6 +4520,7 @@ function analysisCard(A){
     ${pending ? '<div class="mon">👁 Слежу за матчем автоматически</div>' : ''}
     ${A.recheck ? `<div class="hx-n">${esc(A.recheck)}</div>` : ''}
     ${!hasMine && A.summary ? `<div class="ai-sum">${esc(A.summary)}</div>` : ''}
+    ${A.chatModules ? `<details class="man"><summary>🤖 Подробности четырёх модулей Chat</summary><div class="why"><b>Аналитик команд</b><br>${esc((A.chatModules.teams && A.chatModules.teams.summary) || 'Нет отдельного вывода')}<br><br><b>Аналитик игроков</b><br>${esc((A.chatModules.players && A.chatModules.players.summary) || 'Нет отдельного вывода')}<br><br><b>Независимая математика</b><br>${esc((A.chatModules.math && A.chatModules.math.summary) || 'Нет отдельного вывода')}<br><br><b>Критик</b><br>${esc((A.chatModules.critic && (A.chatModules.critic.notes || A.chatModules.critic.summary)) || 'Нет замечаний')}</div>${A.chatWeights ? `<div class="hint">Веса факторов на момент анализа: ${esc(Object.entries(A.chatWeights).map(([k,v])=>`${CHAT_WEIGHT_LABELS[k]||k} ${v}%`).join(' · '))}</div>` : ''}</details>` : ''}
     <div class="tl">Ход матча: ${tl}${A.ended ? (A.final ? ` → итог <b>${esc(A.final)}</b> 🏁` : ' → итог не получен') : ''}</div>`;
   rows.forEach(x => { h += analysisBetHtml(A, x.b, x.i); });
   if (others.length) h += `<details class="man"><summary>Другие прогнозы ИИ в этом разборе (${others.length}): не отслеживаются как мои ставки</summary>${others.map(x => analysisBetHtml(A, x.b, x.i)).join('')}</details>`;
@@ -4670,6 +4831,7 @@ function renderStats(){
 }
 function initStats(){
   loadStore();
+  renderChatWeights();
   preds.forEach(p => { if (p.src === 'single' && !p.aid) p.virtual = true; });
   if (!localStorage.getItem('fb_srchfix')){ preds.forEach(p => { p.srchN = 0; p.srchAt = 0; }); localStorage.setItem('fb_srchfix', '1'); }
   $('stPeriod').addEventListener('change', () => { const c = $('stPeriod').value === 'custom'; $('stFrom').style.display = c ? '' : 'none'; $('stTo').style.display = c ? '' : 'none'; renderStats(); renderMatches(); });
@@ -4836,7 +4998,7 @@ async function analyzeTopLine(scope){
     out.textContent = up ? 'Модель не нашла кандидатов: для будущих матчей ей нужна статистика команд из архива Фонбета. ' + (ARC.info || 'Архив ещё загружается (⚙️ → Архив итогов Фонбета).') : 'Модель не построилась ни для одного лайв-матча (нет основных коэффициентов).';
     return;
   }
-  if ($('anMode').value === 'math' || !keyOrder().length || !modelOf(aiCfg.prov)){
+  if ($('anMode').value === 'math' || (aiCfg.analyst === 'chat' && !chatUsesDeepSeek()) || !keyOrder().length || !modelOf(aiCfg.prov)){
     out.textContent = `📐 Лучшие ${up ? 'ставки на будущие матчи' : 'лайв-ставки'} по модели (без ИИ):\n` + top.slice(0, up ? 5 : 3).map((c, i) => (i + 1) + '. ' + line(c)).join('\n') + '\n\nВыгода по модели — не гарантия: модель знает только коэффициенты и статистику архива Фонбета. Перед ставкой откройте матч и сделайте глубокий анализ.';
     return;
   }
