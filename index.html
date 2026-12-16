@@ -564,7 +564,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <div class="d-title">🔗 Chat Bridge · помощник поиска исхода</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="bridgeEnabled"> Передавать исход в Chat Bridge</label>
       <div class="hint" style="text-align:left">Откройте программу и сайт в одном браузере с Tampermonkey. Модуль только показывает название рынка и при точном совпадении выделяет его. Не нажимает коэффициенты, не добавляет в купон, не оформляет ставки. Передаются только публичные данные матча и выбранного исхода через фрагмент ссылки и резервное хранилище скрипта.</div>
-      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js?v=0.11.0" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.11</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
+      <div class="ex-row"><a class="btn-fb btn-fb-small" href="https://addons.mozilla.org/ru/android/addon/tampermonkey/" target="_blank" rel="noopener noreferrer">Tampermonkey для Firefox</a><a class="btn-fb btn-fb-small" href="https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/chat-bridge.user.js?v=0.11.1" target="_blank" rel="noopener noreferrer">Установить / обновить Chat Bridge 0.11.1</a></div><div class="ex-row"><button type="button" class="cf-btn ghost" id="bridgeTest">Проверить подключение модуля</button></div><div id="bridgeStatus" class="hint" role="status" style="text-align:left">Проверьте подключение после обновления скрипта.</div>
       <div class="hint" style="text-align:left">Экспериментальная версия: точная структура сайта пока не проверена. Если рынок не найден, используйте подсказку и проверьте условия самостоятельно. При отключении остаётся прежнее открытие матча.</div>
     </div>
     <div class="stab" data-stab="move">
@@ -626,8 +626,8 @@ window.addEventListener('load', () => {
   initSettings();
   initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
-  document.addEventListener('chatbridge:ready',e=>{const v=String(e.detail||'');if(!/^\d+\.\d+\.\d+$/.test(v))return;$('bridgeStatus').textContent=v==='0.11.0'?'Chat Bridge 0.11 подключён в этом браузере.':'Обнаружен Chat Bridge '+v+'. Требуется обновление до 0.11.0.';});
-  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.11 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
+  document.addEventListener('chatbridge:ready',e=>{const v=String(e.detail||'');if(!/^\d+\.\d+\.\d+$/.test(v))return;$('bridgeStatus').textContent=v==='0.11.1'?'Chat Bridge 0.11.1 подключён в этом браузере.':'Обнаружен Chat Bridge '+v+'. Требуется обновление до 0.11.1.';});
+  $('bridgeTest').addEventListener('click',()=>{$('bridgeStatus').textContent='Модуль 0.11.1 не обнаружен. Проверьте Tampermonkey и разрешения.';document.dispatchEvent(new CustomEvent('chatbridge:probe'));});
   $('bridgeEnabled').addEventListener('change',()=>{localStorage.setItem('fb_bridge_enabled',$('bridgeEnabled').checked?'1':'0');renderAll();});
   $('aiOutput').addEventListener('click',handlePickTap);
   document.addEventListener('keydown',e=>{const el=e.target.closest?.('[role="button"][data-pick-nav],.odd-btn[role="button"][data-pk]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();handlePickTap(e);}});
@@ -3162,7 +3162,7 @@ async function afbBundle(m, deep){
   return out;
 }
 function afbText(B){
-  if (!B) return '';
+  if (!B?.fx) return '';
   const f = B.fx, L = [];
   L.push(`API-Football: матч найден (${f.h} — ${f.a}, ${f.lg}${f.cn ? ', ' + f.cn : ''}). Стадион: ${f.vn || '—'}${f.vc ? ', ' + f.vc : ''}. Судья: ${f.ref || 'не назначен/неизвестен'}.`);
   if (Array.isArray(B.lineups) && B.lineups.length) B.lineups.forEach(t => {

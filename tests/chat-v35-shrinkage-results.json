@@ -1,0 +1,71 @@
+{
+  "note": "Historical comparison on the same English and German seasons previously used in V3.2. No future match results enter each fit. This is not a new independent holdout or proof of future accuracy. No candidate adopted.",
+  "candidateOrder": [
+    "existing 180/360 corrected mixture",
+    "10% league-average shrinkage",
+    "20% league-average shrinkage"
+  ],
+  "results": [
+    {
+      "league": "en.1",
+      "season": "2024-25",
+      "n": 315,
+      "brier": [
+        0.19821068593225405,
+        0.19848416429690335,
+        0.19911677043897677
+      ],
+      "logLoss": [
+        0.992669219493616,
+        0.9952584680998461,
+        0.9992267926357388
+      ]
+    },
+    {
+      "league": "en.1",
+      "season": "2025-26",
+      "n": 292,
+      "brier": [
+        0.20128964086554121,
+        0.20168954805676945,
+        0.2023029487121191
+      ],
+      "logLoss": [
+        1.009955985463085,
+        1.011989687691396,
+        1.0147914411715528
+      ]
+    },
+    {
+      "league": "de.1",
+      "season": "2024-25",
+      "n": 255,
+      "brier": [
+        0.2074031190894328,
+        0.2072505208938683,
+        0.2074338254714847
+      ],
+      "logLoss": [
+        1.0371915468861999,
+        1.0362709089937543,
+        1.0372726948583906
+      ]
+    },
+    {
+      "league": "de.1",
+      "season": "2025-26",
+      "n": 243,
+      "brier": [
+        0.19102070080140274,
+        0.19172740483468093,
+        0.19279309564777397
+      ],
+      "logLoss": [
+        0.9698023176900682,
+        0.9725944794842976,
+        0.9773482237831885
+      ]
+    }
+  ],
+  "source": "OpenFootball blobs listed in tests/chat-v32-results.json"
+}
