@@ -1,0 +1,115 @@
+{
+  "note": "Chronological test on previously unused 2026/27 season files, limited to results present by 2026-09-20. Model already fixed on prior seasons; no candidate chosen on these results. 233 completed fixtures, 170 eligible, 63 insufficient history. Not a prospective real-time or profitability test.",
+  "candidateOrder": [
+    "180/360 corrected mixture",
+    "180-day Poisson",
+    "league average Poisson"
+  ],
+  "results": [
+    {
+      "league": "en.1",
+      "n": 32,
+      "skip": 13,
+      "previous": "41e223ee5954e6b634beb4bc70d7188b3183c665",
+      "current": "60e281f0fcc51cfca1a901353666a688cf62a8ba",
+      "metrics": [
+        {
+          "b": 0.20858444337784107,
+          "l": 1.0498607447491377
+        },
+        {
+          "b": 0.20751439144609798,
+          "l": 1.0418769574471054
+        },
+        {
+          "b": 0.22908120959389483,
+          "l": 1.1274096475733748
+        }
+      ]
+    },
+    {
+      "league": "de.1",
+      "n": 25,
+      "skip": 8,
+      "previous": "320994ff4b376c0aa7abe7929f9b9740cfc0eff5",
+      "current": "c8696353819299a131f8041513f8c50ee28522a2",
+      "metrics": [
+        {
+          "b": 0.17356187071361917,
+          "l": 0.8915986428532777
+        },
+        {
+          "b": 0.17457504494839837,
+          "l": 0.89682796625391
+        },
+        {
+          "b": 0.194471030315438,
+          "l": 0.9784321494828895
+        }
+      ]
+    },
+    {
+      "league": "es.1",
+      "n": 45,
+      "skip": 19,
+      "previous": "ca95ceb8861f8f1ae876eb066e71148ff773425b",
+      "current": "daf0d8a5ff04578b06ca32927bfcb6609e50797c",
+      "metrics": [
+        {
+          "b": 0.1816508382599927,
+          "l": 0.9216977469360933
+        },
+        {
+          "b": 0.1843929914768048,
+          "l": 0.9358168714392804
+        },
+        {
+          "b": 0.2110183531622476,
+          "l": 1.046391662160683
+        }
+      ]
+    },
+    {
+      "league": "fr.1",
+      "n": 32,
+      "skip": 9,
+      "previous": "b6eec1251b125725d32efe85c8a969b68765d26a",
+      "current": "ac75f05d04f914b95d2e70d7e267fd43c32e5d4f",
+      "metrics": [
+        {
+          "b": 0.206370989371283,
+          "l": 1.030549067479706
+        },
+        {
+          "b": 0.20630724560800018,
+          "l": 1.0316889415101864
+        },
+        {
+          "b": 0.2144386251316565,
+          "l": 1.0601579516531965
+        }
+      ]
+    },
+    {
+      "league": "it.1",
+      "n": 36,
+      "skip": 14,
+      "previous": "00c57db6aa94737d6f965a67d1b89de58fcf3746",
+      "current": "6b8e10596db7df51f98cd81bb4ea03304e784a1f",
+      "metrics": [
+        {
+          "b": 0.17402081775056394,
+          "l": 0.8994491462760751
+        },
+        {
+          "b": 0.17593751755803566,
+          "l": 0.9065454681722511
+        },
+        {
+          "b": 0.2145975248043709,
+          "l": 1.0625905503833826
+        }
+      ]
+    }
+  ]
+}
