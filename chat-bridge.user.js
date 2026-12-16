@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.10.0
+// @version      0.11.0
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.10.0'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.0'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -285,9 +285,12 @@ function recordTabTap(e){
   // Popular may not be a valid target for findMarketTab; clear any tap hint.
   if(e.target?.closest&&smallText(e.target.closest('button,[role="tab"],a')||e.target)==='популярное'){tappedTab='';tappedTabAt=0;}
 }
-function marketHeadingList(){
-  const nodes=smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&anyMarketHeading(smallText(e))));
-  return [...new Set(nodes.map(smallText))].slice(0,30);
+function marketHeadingNodes(){
+  return smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&anyMarketHeading(smallText(e)))).slice(0,150);
+}
+function classifyHeadings(all,matches,verified){
+  const matchSet=new Set(matches);
+  return [...new Set([...all,...matches])].map(node=>({node,kind:node===verified?'verified':matchSet.has(node)?'uncertain':'other'}));
 }
 // A matching price is a final guard, never a way to identify the outcome.
 function displayedPrice(e){
@@ -320,7 +323,7 @@ function makeOverlay(){
   overlay=document.createElement('div');overlay.setAttribute('data-chat-bridge-outline','1');
   overlay.style.cssText='all:initial;position:fixed;inset:0;pointer-events:none!important;z-index:2147483646!important';
   const sh=overlay.attachShadow({mode:'closed'}),style=document.createElement('style');
-  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell,.heading-mark{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.frame[hidden],.cell[hidden]{display:none!important}.heading-mark{border:3px solid #00a84a;border-radius:7px;box-shadow:0 0 0 1px #fff,0 0 8px #00a84a88}.heading-mark.uncertain{border-color:#e4a300;box-shadow:0 0 0 1px #fff,0 0 6px #b17a00}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
+  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell,.heading-mark{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.frame[hidden],.cell[hidden]{display:none!important}.heading-mark{border:3px solid #00a84a;border-radius:7px;box-shadow:0 0 0 1px #fff,0 0 8px #00a84a88}.heading-mark.uncertain{border-color:#e4a300;box-shadow:0 0 0 1px #fff,0 0 6px #b17a00}.heading-mark.other{border:2px solid #65a6d9;box-shadow:none;background:#65a6d910}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
   outlineBox=document.createElement('div');outlineBox.className='frame';
   cellBox=document.createElement('div');cellBox.className='cell';cellBox.hidden=true;
   headingLayer=document.createElement('div');sh.append(style,outlineBox,headingLayer,cellBox);outlineBox.hidden=true;
@@ -334,10 +337,10 @@ function drawRegion(){
   outlineBox.hidden=!rect;
   headingLayer.replaceChildren();
   let visibleHeads=0;
-  for(const item of headingTargets){const hr=regionRect([item.node],window.innerWidth,window.innerHeight);if(!hr)continue;const box=document.createElement('div');box.className='heading-mark'+(item.verified?'':' uncertain');Object.assign(box.style,{left:hr.left+'px',top:hr.top+'px',width:hr.width+'px',height:hr.height+'px'});headingLayer.append(box);visibleHeads++;}
+  for(const item of headingTargets){const hr=regionRect([item.node],window.innerWidth,window.innerHeight);if(!hr)continue;const box=document.createElement('div');box.className='heading-mark'+(item.kind==='verified'?'':' '+item.kind);Object.assign(box.style,{left:hr.left+'px',top:hr.top+'px',width:hr.width+'px',height:hr.height+'px'});headingLayer.append(box);visibleHeads++;}
   overlay.hidden=!rect&&!visibleHeads;
   if(rect)Object.assign(outlineBox.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
-  const valid=rect&&targetCell&&targetCell.isConnected&&available(targetCell)&&displayedPrice(targetCell)===payload.odd;
+  const valid=rect&&targetCell&&targetCell.isConnected&&available(targetCell)&&exactCell(region,payload)===targetCell;
   const cr=valid?regionRect([targetCell],window.innerWidth,window.innerHeight):null;
   cellBox.hidden=!cr;
   if(cr)Object.assign(cellBox.style,{left:cr.left+'px',top:cr.top+'px',width:cr.width+'px',height:cr.height+'px'});
@@ -357,12 +360,14 @@ function scan(){
   if(Date.now()-payload.at>TTL){stop('Подсказка устарела. Вернитесь в программу и откройте матч заново.');return;}
   if(!routeMatches(location.pathname,payload)){stop('Открыт другой матч. Подсветка отключена.');return;}
   const r=locateSection(payload);
-  headingTargets=matchingHeadings(payload).map(node=>({node,verified:!!(r?.verified&&r.heading===node)}));
+  const matches=matchingHeadings(payload),all=hasTeams()?marketHeadingNodes():[];
+  headingTargets=classifyHeadings(all,matches,r?.verified?r.heading:null);
   if(headingTargets.length)makeOverlay();
-  const headings=marketHeadingList();
+  const headings=[...new Set(all.map(smallText))].slice(0,30);
   if(headingInfo)headingInfo.textContent=headings.length?'Видимые заголовки рынков: '+headings.join(' · '):'Видимые заголовки рынков пока не распознаны.';
   if(!r){
-    if(headingTargets.length){lastRegionKind='';clearHighlight();drawRegion();if(tabButton)tabButton.hidden=true;status.textContent='Выделены возможные заголовки рынка. Проверьте команду и период; точный исход пока не подтверждён.';return;}
+    if(matches.length){lastRegionKind='';clearHighlight();drawRegion();if(tabButton)tabButton.hidden=true;status.textContent='Выделены возможные заголовки рынка. Проверьте команду и период; точный исход пока не подтверждён.';return;}
+    drawRegion();
     const tab=findMarketTab(payload);
     const selected=tab&&targetTabSelected(payload),recentTap=tappedTab===wantedTab(payload)&&Date.now()-tappedTabAt<60000;
     if(tabButton)tabButton.hidden=!tab||selected||recentTap;
@@ -399,18 +404,18 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.10';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.11';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.10 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.11 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
   const detail=document.createElement('details'),ds=document.createElement('summary');ds.textContent='Диагностика и условия';detail.append(ds);
   const info=(v)=>{const el=document.createElement('p');el.textContent=v;detail.append(el);};
-  info('Данные получены: '+transport);info(payload.t1+' — '+payload.t2);if(payload.condition)info(payload.condition);info('Исходный коэффициент: '+payload.odd+'. Текущий может отличаться.');
+  info('Синие рамки — распознанные заголовки рынков, жёлтые — возможное совпадение, зелёная — подтверждённый раздел.');info('Данные получены: '+transport);info(payload.t1+' — '+payload.t2);if(payload.condition)info(payload.condition);info('Исходный коэффициент: '+payload.odd+'. Текущий может отличаться.');
   status=add('Проверяю страницу…','muted');headingInfo=document.createElement('p');headingInfo.className='muted';detail.append(headingInfo);content.append(detail);
   tabButton=document.createElement('button');tabButton.type='button';tabButton.textContent='Показать вкладку «'+(payload.period||'Матч')+'»';tabButton.hidden=true;
   tabButton.addEventListener('click',()=>{scrolled=false;scan();const tab=findMarketTab(payload);if(tab)tab.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});});
