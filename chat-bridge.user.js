@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.11.1
+// @version      0.11.2
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.1'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.2'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -164,11 +164,11 @@ function groupMatches(text,spec,p){
   if(!spec||!t||t.length>160||scopeOf(t,p)==='wrong')return false;
   const team=normalizeLabel(spec.team);
   if(spec.group==='индивидуальный тотал')return individualRank(t,p)>0;
-  if(spec.group==='тотал')return /^тотал(?:\s|\(|$)/.test(t)&&!t.includes('команд')&&!t.includes(normalizeLabel(p.t1))&&!t.includes(normalizeLabel(p.t2))&&!/индивидуальн/.test(t);
+  if(spec.group==='тотал')return /^тотал(?:\s|\(|$)/.test(t)&&!t.includes('команд')&&!t.includes(normalizeLabel(p.t1))&&!t.includes(normalizeLabel(p.t2))&&!/индивидуальн|углов|карточ|удар|офсайд|фол|аут|сейв|четн|нечетн|чётн|нечётн|пенальти|сочетан|комбинир/.test(t);
   if(spec.group==='исход')return /^исход(?: матча)?(?:\s*\([^)]*\))?$/.test(t);
   if(spec.group==='двойной шанс')return /^(?:двойной шанс|исход матча)(?:\s*\((?:основное время|весь матч)\))?$/.test(t)||/^двойной шанс\s*\([^)]*\)$/.test(t)&&scopeOf(t,p)==='exact';
   if(spec.group==='обе забьют')return bttsHeading(t);
-  if(spec.group==='фора')return /^фора(?:\s|\(|$)/.test(t);
+  if(spec.group==='фора')return /^фора(?:\s|\(|$)/.test(t)&&!/углов|карточ|удар|офсайд|фол|аут|сейв|сочетан|комбинир/.test(t);
   return false;
 }
 function cellTextMatches(raw,spec){
@@ -407,12 +407,12 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.11.1';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.11.2';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.11.1 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.11.2 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
