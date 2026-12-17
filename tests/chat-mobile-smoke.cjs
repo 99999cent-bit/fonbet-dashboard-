@@ -46,13 +46,27 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
- assert.match(await page.locator('.logo').textContent(),/V3\.9/);
+ assert.match(await page.locator('.logo').textContent(),/V3\.10/);
  await page.evaluate(()=>document.getElementById('chatDiagButton').click());
  await page.waitForFunction(()=>document.getElementById('chatDiagStatus').textContent.includes('ключ не задан'),{timeout:10000});
  assert.match(await page.locator('#chatDiagStatus').textContent(),/нет подтверждённого доступа/);
  const values=await page.evaluate(()=>({xg:typeof chatApiXg==='function',prospective:typeof chatProspectiveSample==='function',age:typeof chatDataAge==='function'}));
  assert.deepEqual(values,{xg:true,prospective:true,age:true});
- console.log('PASS mobile dashboard loads V3.9 and analytics functions');
+ console.log('PASS mobile dashboard loads V3.10 and analytics functions');
+ await page.evaluate(()=>{document.getElementById('statsBar').open=true;renderStats();});
+ const blind=page.locator('#chatBlindHost');
+ await blind.waitFor({state:'visible',timeout:6000});
+ await page.evaluate(()=>{
+  chatBlindState.run={sealed:JSON.stringify([{key:'fixture',date:'2026-09-01',h:'Alpha',a:'Beta',p:[.6,.2,.2],base:[.4,.3,.3],mode:[1,0],over:.4,btts:.3}]),truth:new Map([['fixture',[4,3]]]),league:'en.1',season:'2026-27',last:'2026-09-01',scheduled:1,completed:1,skipped:{insufficient:0,stale:0}};
+  chatBlindState.phase='sealed';chatBlindPaint();
+ });
+ assert.match(await blind.textContent(),/Факт скрыт/);
+ assert.doesNotMatch(await blind.textContent(),/Факт 4:3/);
+ await blind.locator('[data-blind="reveal"]').click();
+ assert.match(await blind.textContent(),/Факт 4:3/);
+ assert.match(await blind.textContent(),/Проверено 1 матчей/);
+ assert.match(await blind.textContent(),/П1 60%/);
+ console.log('PASS mobile blind replay hides scores until reveal, preserves predicted probability');
  assert.deepEqual(errors,[],'no unhandled page errors in fixture');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
