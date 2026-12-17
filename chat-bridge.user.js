@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.11.2
+// @version      0.11.3
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.2'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.3'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -333,7 +333,7 @@ let framePending=false;
 function scheduleDraw(){if(framePending||closed)return;framePending=true;requestAnimationFrame(()=>{framePending=false;if(!closed)drawRegion();});}
 function bridgeOwnMutation(record,owned){return owned.some(e=>e&&(record.target===e||e.contains(record.target)));}
 function drawRegion(){
-  if(!overlay||closed)return;
+  if(!overlay||closed||document.hidden)return;
   if(!routeMatches(location.pathname,payload)){headingTargets=[];headingLayer.replaceChildren();clearHighlight();return;}
   if(region&&!region.heading.isConnected)clearHighlight();
   const rect=region?regionRect(region.nodes,window.innerWidth,window.innerHeight):null;
@@ -355,11 +355,17 @@ function markRegion(r){
   drawRegion();
   if(!scrolled){scrolled=true;r.heading.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
+function bridgeResume(){
+  if(closed||!payload)return;
+  if(document.hidden){if(cellBox)cellBox.hidden=true;if(outlineBox)outlineBox.hidden=true;if(overlay)overlay.hidden=true;return;}
+  // Re-check identity and the current DOM before showing any overlay on return.
+  scrolled=true;scan();
+}
 function stop(message){
-  headingTargets=[];if(headingLayer)headingLayer.replaceChildren();clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',scheduleDraw,true);window.removeEventListener('resize',scheduleDraw);closed=true;if(status)status.textContent=message;
+  headingTargets=[];if(headingLayer)headingLayer.replaceChildren();clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',scheduleDraw,true);window.removeEventListener('resize',scheduleDraw);document.removeEventListener('visibilitychange',bridgeResume);window.removeEventListener('pageshow',bridgeResume);window.removeEventListener('popstate',bridgeResume);window.visualViewport?.removeEventListener('resize',scheduleDraw);closed=true;if(status)status.textContent=message;
 }
 function scan(){
-  if(closed||!payload)return;
+  if(closed||!payload||document.hidden)return;
   if(Date.now()-payload.at>TTL){stop('Подсказка устарела. Вернитесь в программу и откройте матч заново.');return;}
   if(!routeMatches(location.pathname,payload)){stop('Открыт другой матч. Подсветка отключена.');return;}
   const r=locateSection(payload);
@@ -407,12 +413,12 @@ function mount(){
   const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.11.2';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.11.3';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.11.2 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.11.3 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
@@ -427,7 +433,7 @@ function mount(){
   document.addEventListener('click',recordTabTap,true);
   const schedule=()=>{if(scheduled||closed)return;scheduled=true;setTimeout(()=>{scheduled=false;scan();},250);};
   observer=new MutationObserver(records=>{if(records.every(record=>bridgeOwnMutation(record,[panel,overlay])))return;if(cellBox)cellBox.hidden=true;targetCell=null;schedule();});observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-event-id','data-factor-id','data-factor','data-line','data-param','data-pt','disabled','aria-disabled','aria-selected','aria-current','data-state','data-active','aria-expanded','class','hidden']});
-  window.addEventListener('scroll',scheduleDraw,{capture:true,passive:true});window.addEventListener('resize',scheduleDraw,{passive:true});timer=setInterval(scan,1500);scan();
+  window.addEventListener('scroll',scheduleDraw,{capture:true,passive:true});window.addEventListener('resize',scheduleDraw,{passive:true});window.visualViewport?.addEventListener('resize',scheduleDraw,{passive:true});document.addEventListener('visibilitychange',bridgeResume);window.addEventListener('pageshow',bridgeResume);window.addEventListener('popstate',bridgeResume);timer=setInterval(scan,1500);scan();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
