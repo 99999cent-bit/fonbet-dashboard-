@@ -25,7 +25,7 @@ check(api.chatApiXg(xg(0,0),11,12).a===0,'real zero xG retained');
 check(api.chatApiXg(xg('abc',2),11,12)===null,'invalid xG rejected');
 const q=api.chatApiXgSummary([rs[0]],12,new Map([[5,{h:1.5,a:.7}]]));check(q.n===1&&q.xgf===.7&&q.gf===1,'away xG correctly oriented');
 const pr=new Function(cut('function chatProspectiveSample(','function chatProspectiveHtml(')+'return {chatProspectiveSample,chatProspectiveMetrics};')();
-const a={mid:'1',prov:'chat',sk:'football',via:'fonbet',final:'2:1',snapshot:{at:100,evaluation:{v:1,start:200,prob:[.5,.3,.2]}}};
+const a={mid:'1',prov:'chat',sk:'football',via:'fonbet',resultVerified:true,verifiedAt:300,final:'2:1',snapshot:{at:100,evaluation:{v:1,identity:'fixture-1',start:200,prob:[.5,.3,.2]}}};
 check(pr.chatProspectiveSample([a,{...a,snapshot:{...a.snapshot,at:110}}]).length===1,'one pre-match prediction per event');
 check(pr.chatProspectiveSample([{...a,via:'manual'}]).length===0,'manual results excluded');
 check(pr.chatProspectiveSample([{...a,snapshot:{...a.snapshot,at:200}}]).length===0,'post-start forecast excluded');
