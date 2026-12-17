@@ -386,7 +386,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.6</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.7</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -3074,10 +3074,21 @@ function modelTable(m, limit){
 function riskFrom(p){ return p >= 0.7 ? 'low' : p >= 0.5 ? 'medium' : 'high'; }
 
 /* ================= Сторонние источники: погода (Open-Meteo), API-Football, английские названия с Фонбета ================= */
-const memo = {};
+const memo = new Map(), memoPending = new Map();
 async function cached(key, ttl, fn){
-  const c = memo[key]; if (c && Date.now() - c.at < ttl) return c.v;
-  const v = await fn(); memo[key] = { at: Date.now(), v }; return v;
+  const c=memo.get(key),age=c?Date.now()-c.at:-1;
+  if(c&&age>=0&&age<ttl){memo.delete(key);memo.set(key,c);return c.v;}
+  if(memoPending.has(key))return memoPending.get(key);
+  const p=Promise.resolve().then(fn).then(v=>{
+    memo.delete(key);memo.set(key,{at:Date.now(),v});
+    while(memo.size>400)memo.delete(memo.keys().next().value);
+    return v;
+  }).finally(()=>{if(memoPending.get(key)===p)memoPending.delete(key);});
+  memoPending.set(key,p);return p;
+}
+async function boundedRequest(fn,ms=12000){
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),ms);
+  try{return await fn(c.signal);}finally{clearTimeout(timer);}
 }
 const WCODE = { 0: 'ясно', 1: 'почти ясно', 2: 'переменная облачность', 3: 'пасмурно', 45: 'туман', 48: 'туман', 51: 'морось', 53: 'морось', 55: 'сильная морось', 61: 'небольшой дождь', 63: 'дождь', 65: 'сильный дождь', 66: 'ледяной дождь', 67: 'ледяной дождь', 71: 'небольшой снег', 73: 'снег', 75: 'сильный снег', 77: 'снежная крупа', 80: 'ливень', 81: 'ливень', 82: 'сильный ливень', 85: 'снегопад', 86: 'сильный снегопад', 95: 'гроза', 96: 'гроза с градом', 99: 'гроза с градом' };
 async function weatherFor(city, country, startSec){
@@ -3099,16 +3110,23 @@ const weatherText = W => !W ? '' : `Погода у стадиона (${W.place}
 
 /* английские названия тех же событий Фонбета: нужны, чтобы найти матч в API-Football */
 async function fonbetEnglish(){
-  return cached('fben', 10 * 60e3, async () => {
-    const hosts = lastDirect ? [lastDirect].concat(FB_LINE_HOSTS.filter(h => h !== lastDirect)) : FB_LINE_HOSTS;
-    for (const h of hosts.slice(0, 5)){
-      try {
-        const d = await (await fetch(h + '/events/list?lang=en&version=0&scopeMarket=1600', { cache: 'no-store' })).json();
-        if (d && Array.isArray(d.events)){ const map = {}; d.events.forEach(ev => { if (ev.level === 1 && ev.team1) map[String(ev.id)] = [ev.team1, ev.team2]; }); return map; }
-      } catch (e){}
+  try{return await cached('fben',10*60e3,async()=>{
+    const hosts=lastDirect?[lastDirect].concat(FB_LINE_HOSTS.filter(h=>h!==lastDirect)):FB_LINE_HOSTS;
+    for(const h of hosts.slice(0,5)){
+      try{
+        const d=await boundedRequest(async signal=>{
+          const r=await fetch(h+'/events/list?lang=en&version=0&scopeMarket=1600',{cache:'no-store',signal});
+          if(!r.ok)throw Error('HTTP '+r.status);return r.json();
+        },3000);
+        if(Array.isArray(d?.events)){
+          const map=Object.create(null);
+          for(const ev of d.events)if(ev?.level===1&&ev.team1&&ev.team2)map[String(ev.id)]=[ev.team1,ev.team2];
+          if(Object.keys(map).length)return map;
+        }
+      }catch(e){}
     }
-    return {};
-  });
+    throw Error('Нет английской линии Фонбета');
+  });}catch(e){return {};}
 }
 const TR = { а:'a', б:'b', в:'v', г:'g', д:'d', е:'e', ё:'e', ж:'zh', з:'z', и:'i', й:'y', к:'k', л:'l', м:'m', н:'n', о:'o', п:'p', р:'r', с:'s', т:'t', у:'u', ф:'f', х:'kh', ц:'ts', ч:'ch', ш:'sh', щ:'sch', ъ:'', ы:'y', ь:'', э:'e', ю:'yu', я:'ya' };
 const latin = s => String(s || '').toLowerCase().split('').map(c => TR[c] !== undefined ? TR[c] : c).join('')
@@ -3125,40 +3143,60 @@ function dice(a, b){
 /* ----- API-Football ----- */
 const AFB = 'https://v3.football.api-sports.io';
 let afbUsed = (() => { try { const o = JSON.parse(localStorage.getItem('fb_afb_used') || '{}'); return o.d === new Date().toISOString().slice(0, 10) ? o : { d: new Date().toISOString().slice(0, 10), n: 0 }; } catch (e){ return { d: '', n: 0 }; } })();
+function afbResponse(data,status){
+  if(!Number.isInteger(status)||status<200||status>=300)throw Error('API-Football: HTTP '+status);
+  const errors=data?.errors;
+  const errs=errors?(typeof errors==='object'?Object.values(errors):[errors]):[];
+  if(errs.length)throw Error('API-Football: '+errs.join('; '));
+  if(!Array.isArray(data?.response))throw Error('API-Football: некорректный ответ');
+  return data.response;
+}
 async function afbGet(path){
-  const { data } = await provFetch('apifb', k => ({ url: AFB + path, init: { headers: { 'x-apisports-key': k } } }));
-  const today = new Date().toISOString().slice(0, 10); if (afbUsed.d !== today) afbUsed = { d: today, n: 0 };
-  afbUsed.n++; try { localStorage.setItem('fb_afb_used', JSON.stringify(afbUsed)); } catch (e){}
-  const errs = data && data.errors ? (Array.isArray(data.errors) ? data.errors : Object.values(data.errors)) : [];
-  if (errs.length) throw new Error('API-Football: ' + errs.join('; '));
-  return data.response || [];
+  const today=new Date().toISOString().slice(0,10);
+  if(afbUsed.d!==today)afbUsed={d:today,n:0};
+  afbUsed.n++;try{localStorage.setItem('fb_afb_used',JSON.stringify(afbUsed));}catch(e){}
+  const {data,status}=await boundedRequest(signal=>provFetch('apifb',k=>({url:AFB+path,init:{headers:{'x-apisports-key':k},signal}})));
+  return afbResponse(data,status);
+}
+function afbFixtureRows(raw){
+  return raw.flatMap(x=>{
+    const f=x?.fixture,H=x?.teams?.home,A=x?.teams?.away,L=x?.league;
+    if(![f?.id,H?.id,A?.id,L?.id,L?.season].every(v=>Number.isInteger(v)&&v>0)||H.id===A.id||!Number.isFinite(f.timestamp)||f.timestamp<=0||typeof H.name!=='string'||typeof A.name!=='string'||!H.name.trim()||!A.name.trim())return [];
+    return [{id:f.id,ts:f.timestamp,h:H.name,a:A.name,hid:H.id,aid:A.id,lid:L.id,season:L.season,round:L.round,lg:L.name,cn:L.country,vn:f.venue?.name,vc:f.venue?.city,ref:f.referee||''}];
+  });
 }
 async function afbDayList(day){
-  const key = 'fb_afb_day_v36_' + day;
-  try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 4 * 3600e3) return c.list; } catch (e){}
-  const res = await afbGet('/fixtures?date=' + day);
-  const list = res.map(f => ({ id: f.fixture.id, ts: f.fixture.timestamp, h: f.teams.home.name, a: f.teams.away.name, hid:f.teams.home.id,aid:f.teams.away.id,lid:f.league.id,season:f.league.season,round:f.league.round, lg: f.league.name, cn: f.league.country, vn: f.fixture.venue && f.fixture.venue.name, vc: f.fixture.venue && f.fixture.venue.city, ref: f.fixture.referee || '' }));
-  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list })); } catch (e){}
-  return list;
+  return cached('afb-day-v37|'+day,4*3600e3,async()=>afbFixtureRows(await afbGet('/fixtures?date='+day)));
 }
-async function afbFind(m){
-  if (m.sportKey !== 'football' || !m.start || !provHasKeys('apifb') || aiCfg.useAfb === false) return null;
-  const en = (await fonbetEnglish())[String(m.id)] || [latin(m.team1), latin(m.team2)];
-  const day = new Date(m.start * 1000).toISOString().slice(0, 10);
-  const list = (await afbDayList(day)).filter(f => Math.abs(f.ts - m.start) <= 25 * 60);
-  const sc = list.map(f => ({ f, s1: dice(en[0], f.h), s2: dice(en[1], f.a) })).map(x => Object.assign(x, { s: x.s1 + x.s2 })).sort((a, b) => b.s - a.s);
-  const b = sc[0]; if (!b || b.s1 < 0.45 || b.s2 < 0.45 || b.s < 1.05 || (sc[1] && b.s - sc[1].s < 0.2)) return null;
+function afbFixtureDays(start){
+  if(!Number.isFinite(Number(start))||Number(start)<=0)return [];
+  const dates=[-1500,0,1500].map(d=>new Date((Number(start)+d)*1000));
+  return dates.every(d=>Number.isFinite(d.getTime()))?[...new Set(dates.map(d=>d.toISOString().slice(0,10)))]:[];
+}
+async function afbFind(m,strict=false){
+  if(m.sportKey!=='football'||!m.start||!provHasKeys('apifb')||aiCfg.useAfb===false)return null;
+  const days=afbFixtureDays(m.start);if(!days.length)return null;
+  const names=(await fonbetEnglish())[String(m.id)];
+  const list=(await Promise.all(days.map(afbDayList))).flat().filter(f=>Math.abs(f.ts-m.start)<=25*60);
+  if(strict)return chatApiFindStrict(m,list,names);
+  const en=names||[latin(m.team1),latin(m.team2)];
+  const sc=list.map(f=>({f,s1:dice(en[0],f.h),s2:dice(en[1],f.a)})).map(x=>Object.assign(x,{s:x.s1+x.s2})).sort((a,b)=>b.s-a.s);
+  const b=sc[0];if(!b||b.s1<.45||b.s2<.45||b.s<1.05||(sc[1]&&b.s-sc[1].s<.2))return null;
   return b.f;
 }
 /* составы, травмы, сравнение команд; кэш, чтобы не тратить лимит */
 async function afbBundle(m, deep, chatExtra=false){
-  const f = await afbFind(m); if (!f) return null;
+  const f = await afbFind(m,chatExtra); if (!f) return null;
   const out = { fx: f, lineups: null, injuries: null, pred: null, errs: [] };
   const soon = m.status === 'live' || (m.start * 1000 - Date.now() < 90 * 60e3);
   const get = async (name, path, ttl) => { try { out[name] = await cached('afb|' + path, ttl, () => afbGet(path)); } catch (e){ out.errs.push(e.message); } };
   if (soon) await get('lineups', '/fixtures/lineups?fixture=' + f.id, 15 * 60e3);
   await get('injuries', '/injuries?fixture=' + f.id, 6 * 3600e3);
   if (deep&&!chatExtra) await get('pred', '/predictions?fixture=' + f.id, 6 * 3600e3);
+  if(chatExtra){
+    if(Array.isArray(out.lineups))out.lineups=out.lineups.filter(t=>[f.hid,f.aid].includes(t?.team?.id)&&Array.isArray(t.startXI)&&t.startXI.every(x=>typeof x?.player?.name==='string'));
+    if(Array.isArray(out.injuries))out.injuries=out.injuries.filter(t=>[f.hid,f.aid].includes(t?.team?.id)&&t?.fixture?.id===f.id&&t?.player?.name);
+  }
   if(chatExtra){try{out.chatContext=await chatApiContext(m,f,out);}catch(e){out.errs.push('Расширенные данные Chat: '+(e?.message||String(e)));}}
   return out;
 }
@@ -3668,8 +3706,8 @@ async function chatLoadOpen(m){
   if(!O&&!L&&!D){chatOpenStats.delete(key);return null;}
   const available=[O,L,D].filter(Boolean),recent=available.filter(x=>!chatDataAge(m,x)?.stale),used=recent.length?recent:available;
   const sourceAudits=used.flatMap((x,i)=>used.slice(i+1).map(y=>chatSourceAudit(x,y))).filter(Boolean);
-  const {auditRows,...fit}=used[0];
-  const result={...fit,matchNames:m.team1+'|'+m.team2,fdWanted,checkedSources:used.map(x=>x.src==='openfootball'?'OpenFootball':x.src==='openligadb'?'OpenLigaDB':'Football-Data.org'),staleSources:available.filter(x=>!recent.includes(x)).map(x=>x.src),sourceAudits,sourceConflict:sourceAudits.some(x=>x.conflict)};
+  const fit=used[0];
+  const result={...fit,auditRows:(fit.auditRows||[]).slice(-400),matchNames:m.team1+'|'+m.team2,fdWanted,checkedSources:used.map(x=>x.src==='openfootball'?'OpenFootball':x.src==='openligadb'?'OpenLigaDB':'Football-Data.org'),staleSources:available.filter(x=>!recent.includes(x)).map(x=>x.src),sourceAudits,sourceConflict:sourceAudits.some(x=>x.conflict)};
   if(chatOpenStats.size>=500)chatOpenStats.delete(chatOpenStats.keys().next().value);
   chatOpenStats.set(key,result);return result;
 }
@@ -3685,10 +3723,17 @@ function chatFallbackStats(m){
   const avg=compAvg(A.comp,m.sportKey);if(!avg)return {A,B};
   return Object.assign(lamFrom(A,B,avg),{A,B,avg,n:Math.min(A.n,B.n),src:'archive'});
 }
+function chatMergeSourceEvidence(O,P){
+  if(!O||!P||O.cupPreview||P.cupPreview||O.league!==P.league)return O;
+  const audit=chatSourceAudit(O,P);
+  if(!audit)return O;
+  return {...O,checkedSources:[...new Set([...(O.checkedSources||[]),'API-Football'])],sourceAudits:[...(O.sourceAudits||[]),audit],sourceConflict:!!O.sourceConflict||audit.conflict};
+}
 function chatIndependentStats(m){
   const O=chatOpenStats.get(String(m.id)),P=chatApiStats.get(String(m.id));
-  if(chatArchiveMatches(m,O)&&!chatDataAge(m,O)?.stale)return O;
-  if(provHasKeys('apifb')&&aiCfg.useAfb!==false&&chatFreshExternal(m,P)&&!chatDataAge(m,P.fit)?.stale)return P.fit;
+  const freshApi=provHasKeys('apifb')&&aiCfg.useAfb!==false&&chatFreshExternal(m,P)&&!chatDataAge(m,P.fit)?.stale;
+  if(chatArchiveMatches(m,O)&&!chatDataAge(m,O)?.stale)return freshApi?chatMergeSourceEvidence(O,P.fit):O;
+  if(freshApi)return P.fit;
   if(chatArchiveMatches(m,O))return O;
   const S=chatFallbackStats(m);
   if(S&&Number.isFinite(S.lh)&&Number.isFinite(S.la)&&S.lh>0&&S.la>0&&S.n>=5)return S;
@@ -3697,7 +3742,7 @@ function chatIndependentStats(m){
 function chatSourceText(S){
   if(!S)return 'Нет подтверждённой истории команд';
   const name=S.src==='openfootball'?'OpenFootball':S.src==='openligadb'?'OpenLigaDB (ODbL, данные сообщества)':S.src==='footdata'?'Football-Data.org':S.src==='apifb'?'API-Football (архив результатов)':S.src==='fonbet'?'Матч-центр Фонбета':'Архив Фонбета';
-  return name+'; минимум '+S.n+' матчей на команду'+(S.model?' · '+S.matches+' матчей лиги · поправка на соперников и поле':' · возможна смесь турниров')+(S.checkedSources?.length>1?' · сверены '+S.checkedSources.join(' и '):'')+(S.sourceConflict?' · источники расходятся':'')+(S.staleSources?.length?' · устаревшие архивы: '+S.staleSources.join(', '):'')+(S.fdWanted&&!S.checkedSources?.includes('Football-Data.org')?' · Football-Data.org: нет подтверждённого совпадения / доступа':'');
+  return name+'; минимум '+S.n+' матчей на команду'+(S.model?' · '+S.matches+' матчей лиги · поправка на соперников и поле':' · возможна смесь турниров')+(S.checkedSources?.length>1?' · доступные архивы: '+S.checkedSources.join(' и ')+' · совпадающих записей в попарных сверках: '+(S.sourceAudits||[]).reduce((n,x)=>n+x.overlap,0):'')+(S.sourceConflict?' · источники расходятся':'')+(S.staleSources?.length?' · устаревшие архивы: '+S.staleSources.join(', '):'')+(S.fdWanted&&!S.checkedSources?.includes('Football-Data.org')?' · Football-Data.org: нет подтверждённого совпадения / доступа':'');
 }
 function chatDataAge(m,S){
   const day=chatMatchDay(m);if(!day||!S)return null;
@@ -3747,11 +3792,21 @@ function chatApiStrictMatch(m,f,names){
   const pair=Array.isArray(names)&&names.length===2?names:[m.team1,m.team2];
   return pair.every((x,i)=>!!chatOpenName(x)&&chatOpenName(x)===chatOpenName(i?f.a:f.h));
 }
+function chatApiFindStrict(m,list,names){
+  const matches=(list||[]).filter(f=>chatApiStrictMatch(m,f,names)||chatApiStrictMatch(m,f,null));
+  const unique=new Map();
+  for(const f of matches){
+    const sig=JSON.stringify([f.id,f.hid,f.aid,f.lid,f.season,f.ts,chatOpenName(f.h),chatOpenName(f.a)]);
+    if(unique.has(f.id)&&unique.get(f.id).sig!==sig)return null;
+    unique.set(f.id,{sig,f});
+  }
+  return unique.size===1?[...unique.values()][0].f:null;
+}
 function chatApiRows(raw,league,season){
   if(!Array.isArray(raw))return [];
   return raw.flatMap(x=>{
-    const f=x.fixture,H=x.teams?.home,A=x.teams?.away,lg=x.league;
-    if(lg?.id!==league||lg?.season!==season||!Number.isInteger(f?.id)||!Number.isFinite(f.timestamp)||!Number.isInteger(H?.id)||!Number.isInteger(A?.id)||H.id===A.id||!H.name||!A.name)return [];
+    const f=x?.fixture,H=x?.teams?.home,A=x?.teams?.away,lg=x?.league;
+    if(lg?.id!==league||lg?.season!==season||![f?.id,H?.id,A?.id].every(v=>Number.isInteger(v)&&v>0)||!Number.isFinite(f.timestamp)||f.timestamp<=0||H.id===A.id||!H.name||!A.name)return [];
     const dt=new Date(f.timestamp*1000);if(!Number.isFinite(dt.getTime()))return [];
     const date=dt.toISOString().slice(0,10),ft=x.score?.fulltime;
     const valid=f.status?.short==='FT'&&[ft?.home,ft?.away].every(v=>Number.isInteger(v)&&v>=0&&v<=20);
@@ -3783,7 +3838,7 @@ function chatApiLineupText(out,f){
     const ids=L.length===1&&Array.isArray(L[0].startXI)?L[0].startXI.map(x=>x.player?.id).filter(x=>Number.isInteger(x)):[];
     const complete=ids.length===11&&new Set(ids).size===11;
     const injured=new Set(I.map(x=>x.player?.id).filter(Number.isInteger));
-    lines.push(name+': '+(complete?'11 уникальных игроков стартового состава, схема '+(L[0].formation||'не указана'):'полный состав не подтверждён')+'; '+(Array.isArray(out.injuries)?injured.size+' игроков в записи о травмах/отсутствии (не оценка их важности)':'данные о травмах недоступны')+'.');
+    lines.push(name+': '+(complete?'11 уникальных игроков стартового состава, схема '+(L[0].formation||'не указана'):'полный состав не подтверждён')+'; '+(Array.isArray(out.injuries)?injured.size+' игроков в записи о травмах/отсутствии (не подтверждает отсутствие иных травм и не оценивает важность)':'данные о травмах недоступны')+'.');
   }
   return lines;
 }
@@ -3798,7 +3853,7 @@ async function chatApiContext(m,f,out){
   if(fixture.length!==1){lines.push('API-Football: точный матч не подтверждён в архиве турнира.');return {lines};}
   const current=fixture[0],cup=!chatOpenLeague(m)||chatIsCup(m)||/champions league|лига чемпионов|europa league|лига европы|conference league|лига конференц/i.test(m.league||'')||!/^(regular season|league stage|league phase)\b/i.test(String(current.round||''));
   const historical=all.filter(r=>r.ts<cutoff&&r.score?.ft),fit=chatModelBundle(historical,[current.team1,current.team2],day,chatOpenLeague(m)||'api');
-  if(fit){const S={...fit,src:'apifb',league:chatOpenLeague(m)||'api',day,teams:[current.team1,current.team2],cupPreview:cup,fetchedAt:Date.now(),checkedSources:['API-Football']};if(chatApiStats.size>=300)chatApiStats.delete(chatApiStats.keys().next().value);chatApiStats.set(String(m.id),{identity:chatEventIdentity(m),at:Date.now(),fit:S});lines.push('API-Football: '+fit.matches+' исторических матчей турнира'+(cup?' (кубковая оценка предварительная)':'')+'.');}
+  if(fit){const S={...fit,auditRows:chatPastRows(historical,day).slice(-400),src:'apifb',league:chatOpenLeague(m)||'api',day,teams:[current.team1,current.team2],cupPreview:cup,fetchedAt:Date.now(),checkedSources:['API-Football']};if(chatApiStats.size>=300)chatApiStats.delete(chatApiStats.keys().next().value);chatApiStats.set(String(m.id),{identity:chatEventIdentity(m),at:Date.now(),fit:S});lines.push('API-Football: '+fit.matches+' исторических матчей турнира'+(cup?' (кубковая оценка предварительная)':'')+'.');}
   const recent=[chatApiRecent(all,f.hid,cutoff),chatApiRecent(all,f.aid,cutoff)],unique=[...new Map(recent.flat().map(r=>[r.id,r])).values()],stats=new Map();
   // At most six unique requests; never pull current or future fixture xG.
   for(const r of unique){try{const raw=await cached('chat-afb-xg|'+r.id,24*3600e3,()=>afbGet('/fixtures/statistics?fixture='+r.id));const x=chatApiXg(raw,r.hid,r.aid);if(x)stats.set(r.id,x);}catch(e){break;}}

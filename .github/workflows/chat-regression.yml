@@ -2,7 +2,7 @@ name: Chat regression and mobile smoke
 on:
   pull_request:
   push:
-    branches: [main, chat-v36-evidence]
+    branches: [main, chat-v36-evidence, chat-v37-reliability]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
           node tests/chat-bridge-v0111.cjs
           node tests/chat-v36-regression.cjs
           node tests/chat-v36-extra.cjs
+          node tests/chat-v37-reliability.cjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/chat-mobile-smoke.cjs

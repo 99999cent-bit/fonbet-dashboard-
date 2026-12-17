@@ -36,10 +36,10 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
- assert.match(await page.locator('.logo').textContent(),/V3\.6/);
+ assert.match(await page.locator('.logo').textContent(),/V3\.7/);
  const values=await page.evaluate(()=>({xg:typeof chatApiXg==='function',prospective:typeof chatProspectiveSample==='function',age:typeof chatDataAge==='function'}));
  assert.deepEqual(values,{xg:true,prospective:true,age:true});
- console.log('PASS mobile dashboard loads V3.6 and analytics functions');
+ console.log('PASS mobile dashboard loads V3.7 and analytics functions');
  assert.deepEqual(errors,[],'no unhandled page errors in fixture');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
