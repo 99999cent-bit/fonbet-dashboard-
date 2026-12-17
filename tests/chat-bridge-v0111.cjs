@@ -12,7 +12,7 @@ function bridgeChecks(index,bridge){
  check(bridge.includes('characterData:true'),'text changes observed');
  check(bridge.includes('targetCell=null;schedule()'),'changed DOM clears target');
  check(bridge.includes('requestAnimationFrame'),'scroll frames coalesced');
- check(index.includes("v==='0.11.2'")&&bridge.includes('@version      0.11.2'),'bridge handshake version synchronized');
+ check(index.includes("v==='0.11.3'")&&bridge.includes('@version      0.11.3'),'bridge handshake version synchronized');
  return checks;
 }
 const root=path.join(__dirname,'..');const checks=bridgeChecks(fs.readFileSync(path.join(root,'index.html'),'utf8'),fs.readFileSync(path.join(root,'chat-bridge.user.js'),'utf8'));console.log(checks.join('\n')+'\n'+checks.length+' checks passed');

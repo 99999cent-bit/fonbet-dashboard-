@@ -19,7 +19,7 @@ function run36Extra(s,bridge){
  check(!g('Фора по ударам',hand,q),'shot handicap not confused with goals');
  check(s.includes("activeAnalyses().filter(a=>a.prov==='chat'&&(!a.final||a.snapshot?.evaluation&&a.via!=='fonbet')"),'official result queue includes no-pick reports');
  check(s.includes("if(source==='fonbet')x.verifiedAt=Date.now()"),'official result time recorded');
- check(s.includes("v==='0.11.2'")&&bridge.includes('@version      0.11.2'),'Bridge handshake');
+ check(s.includes("v==='0.11.3'")&&bridge.includes('@version      0.11.3'),'Bridge handshake');
  new Function(bridge);for(const m of s.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);check(true,'script syntax');
  return checks;
 }
