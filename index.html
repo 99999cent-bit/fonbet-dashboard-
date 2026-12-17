@@ -386,7 +386,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.8</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.9</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -2410,10 +2410,15 @@ function addResult(mm, a, b){
   // Keep the entire available result history; export is not limited by browser storage quota.
   saveHistSoon();
 }
-function histAddPred(p, a, b){ addResult({ id: p.mid, team1: p.t1, team2: p.t2, league: p.league, sportKey: p.sk }, Number(a), Number(b)); }
+function histAddPred(p,a,b,official=false){
+  if(!validResultScore(a,b))return;
+  const old=hist.find(h=>h.id===String(p.mid));
+  if(official&&old&&normName(old.t1)===normName(p.t1)&&normName(old.t2)===normName(p.t2)){old.a=Number(a);old.b=Number(b);old.via='fonbet';saveHistSoon();return;}
+  addResult({id:p.mid,team1:p.t1,team2:p.t2,league:p.league,sportKey:p.sk},Number(a),Number(b));
+}
 function recordFinal(m){
   const [a, b] = String(m.score).split(':').map(x => parseInt(x, 10));
-  if (isNaN(a) || isNaN(b) || m.tier < 0) return;
+  if (m.scoreKnown!==true||!validResultScore(a,b)||m.tier<0)return;
   if (m.sportKey === 'football' && m.timerSeconds !== null && m.timerSeconds !== undefined && m.timerSeconds < 80 * 60) return;   // матч мог быть прерван или данные устарели
   addResult(m, a, b);
 }
@@ -2694,39 +2699,50 @@ const idbDel = date => idb().then(db => new Promise(res => { const tx = db.trans
 function compactDay(j, date){
   const sp = {}; (j.sports || []).forEach(s => { sp[String(s.id)] = s.name; });
   const comp = {}; (j.competitions || []).forEach(c => { comp[String(c.id)] = { n: c.name || '', s: sp[String(c.sportId)] || '' }; });
-  const mi = new Map((j.eventMiscs || []).map(m => [String(m.id), m]));
-  const kids = {};
-  (j.events || []).forEach(ev => {
-    if (!ev.parentId || !ev.name) return;
-    const m = mi.get(String(ev.id)); if (!m || m.score1 === undefined) return;
+  const mi=uniqueResultRows(j.eventMiscs,m=>JSON.stringify([m.score1,m.score2,m.subScores]));
+  const evs=uniqueResultRows(j.events,e=>JSON.stringify([e.parentId,resultIdentity(e),e.status,e.place,e.name]));
+  const verified=resultsToTrack(j,[...evs.keys()]);
+  const kids={};
+  evs.forEach(ev=>{
+    if(!ev.parentId||!ev.name||Number(ev.status)===4||/^(live|line)$/i.test(String(ev.place||'')))return;
+    const m=mi.get(String(ev.id));if(!m||!validResultScore(m.score1,m.score2))return;
     (kids[String(ev.parentId)] = kids[String(ev.parentId)] || {})[ev.name] = [Number(m.score1), Number(m.score2)];
   });
   const rows = [], comps = {};
-  (j.events || []).forEach(ev => {
-    if (ev.parentId || !ev.team1Id || String(ev.team1Id) === '0' || !ev.team2Id || ev.status === 4) return;
-    const m = mi.get(String(ev.id)); if (!m || m.score1 === undefined) return;
+  evs.forEach(ev=>{
+    const vr=verified[String(ev.id)];
+    if(ev.parentId||!vr?.finished||!vr.identity.t1id||!vr.identity.t2id||vr.identity.t1id===vr.identity.t2id)return;
+    const m=mi.get(String(ev.id));if(!m||!validResultScore(m.score1,m.score2))return;
     const c = comp[String(ev.competitionId)] || { n: '', s: '' };
     comps[String(ev.competitionId)] = c.n;
-    const r = { i: String(ev.id), s: sportGroup(c.s, c.n).key, c: String(ev.competitionId), t: Number(ev.startTime) || 0, h: String(ev.team1Id), a: String(ev.team2Id), hn: ev.team1 || '', an: ev.team2 || '', x: Number(m.score1), y: Number(m.score2) };
-    if (Array.isArray(m.subScores) && m.subScores.length){ r.p = m.subScores.map(q => [Number(q.score1), Number(q.score2)]); r.pt = String(m.subScores[0].title || ''); }
+    const r = { i: String(ev.id), s: sportGroup(c.s, c.n).key, c: String(ev.competitionId), t: vr.identity.ms/1000, h: String(ev.team1Id), a: String(ev.team2Id), hn: ev.team1 || '', an: ev.team2 || '', x: Number(m.score1), y: Number(m.score2) };
+    if (Array.isArray(m.subScores) && m.subScores.length&&m.subScores.every(q=>validResultScore(q?.score1,q?.score2))){ r.p = m.subScores.map(q => [Number(q.score1), Number(q.score2)]); r.pt = String(m.subScores[0].title || ''); }
     if (m.firstGoal && m.firstGoal.team) r.fg = [Number(m.firstGoal.team), Number(m.firstGoal.minute) || 0];
     if (kids[r.i]) r.e = kids[r.i];
     rows.push(r);
   });
-  return { date, at: Date.now(), rows, comps };
+  return {date,at:Date.now(),rows,comps,validated:1};
+}
+function archiveValidRow(r,now=Date.now()){
+  return !!r&&r.i!=null&&String(r.i)!==''&&r.h&&r.a&&String(r.h)!=='0'&&String(r.a)!=='0'&&r.h!==r.a&&Number.isFinite(r.t)&&r.t>0&&r.t*1000<now-20*60e3&&validResultScore(r.x,r.y);
 }
 function buildArchiveIndex(){
-  const teams = new Map(), comps = new Map(), seen = new Set(); let count = 0;
-  Object.keys(ARC.days).sort().forEach(d => {
-    const D = ARC.days[d]; Object.assign(ARC.compNames, D.comps || {});
-    (D.rows || []).forEach(r => {
-      if (seen.has(r.i)) return; seen.add(r.i); count++;
-      [r.h, r.a].forEach(t => { let a = teams.get(t); if (!a) teams.set(t, a = []); a.push(r); });
-      let c = comps.get(r.c); if (!c) comps.set(r.c, c = []); c.push(r);
-    });
+  const teams=new Map(),comps=new Map(),by=new Map(),bad=new Set(),now=Date.now();let count=0;
+  Object.keys(ARC.days).sort().forEach(d=>{
+    const D=ARC.days[d];Object.assign(ARC.compNames,D.comps||{});
+    for(const r of D.rows||[]){
+      if(!archiveValidRow(r,now))continue;
+      const key=String(r.i),sig=JSON.stringify([r.h,r.a,r.t,r.x,r.y,r.c,r.s]);
+      if(by.has(key)&&by.get(key).sig!==sig)bad.add(key);by.set(key,{r,sig});
+    }
   });
-  teams.forEach(a => a.sort((x, y) => x.t - y.t));
-  ARC.teams = teams; ARC.comps = comps; ARC.count = count; ARC.avgCache = {};
+  for(const [key,{r}] of by){
+    if(bad.has(key))continue;count++;
+    for(const t of [r.h,r.a]){if(!teams.has(t))teams.set(t,[]);teams.get(t).push(r);}
+    if(!comps.has(r.c))comps.set(r.c,[]);comps.get(r.c).push(r);
+  }
+  teams.forEach(a=>a.sort((x,y)=>x.t-y.t));
+  ARC.teams=teams;ARC.comps=comps;ARC.count=count;ARC.avgCache={};
   computeElo();
 }
 function computeElo(){
@@ -2756,7 +2772,9 @@ async function archiveSync(){
     const oldest = want[want.length - 1];
     Object.keys(ARC.days).forEach(d => { if (d < memCut) delete ARC.days[d]; });   // в памяти держим не больше 120 дней
     // Depth controls fetching and working memory, not deletion of saved archive days.
-    const todo = want.filter(d => { const D = ARC.days[d]; return !D || (!D.final && Date.now() - D.at > 30 * 60e3); });
+    const normal=want.filter(d=>{const D=ARC.days[d];return !D||(!D.final&&Date.now()-D.at>30*60e3);});
+    const migration=want.filter(d=>ARC.days[d]&&!ARC.days[d].validated&&!normal.includes(d)).slice(0,4);
+    const todo=[...normal,...migration];
     let n = 0, err = '';
     for (const d of todo){
       if(importLock)break;
@@ -3751,14 +3769,19 @@ async function chatLoadOpen(m){
 function chatEventIdentity(m){return JSON.stringify([String(m.id),m.sportKey,m.league,m.team1,m.team2,String(m.start||''),m.t1id||'',m.t2id||'']);}
 function chatMarketSnapshot(m){return JSON.stringify([chatEventIdentity(m),m.status,m.score,m.blocked,Object.entries(m.odds||{}).sort(([a],[b])=>a.localeCompare(b))]);}
 function chatFreshExternal(m,X,now=Date.now()){return !!X&&X.identity===chatEventIdentity(m)&&Number.isFinite(X.at)&&now-X.at>=0&&now-X.at<30*60e3;}
+function chatArchiveAverageBefore(cid,sk,before){
+  const rows=(ARC.comps.get(String(cid))||[]).filter(r=>r.s===sk&&r.t<before-60&&r.t>=before-540*86400&&validResultScore(r.x,r.y));
+  if(rows.length<25)return null;
+  return {h:rows.reduce((s,r)=>s+Number(r.x),0)/rows.length,a:rows.reduce((s,r)=>s+Number(r.y),0)/rows.length,n:rows.length,last:Math.max(...rows.map(r=>r.t))};
+}
 function chatFallbackStats(m){
   const X=extStats[m.id];
   if(chatFreshExternal(m,X)&&X.A&&X.B){const avg=X.avg||DEF_AVG[m.sportKey];if(avg)return Object.assign(lamFrom(X.A,X.B,avg),{A:X.A,B:X.B,avg,n:Math.min(X.A.n,X.B.n),src:'fonbet'});}
   if(!m.t1id||!m.t2id||!ARC.count)return null;
   const before=m.start||Date.now()/1000,A=teamStats(m.t1id,before,10),B=teamStats(m.t2id,before,10);
   if(!A||!B||A.n<3||B.n<3)return {A,B};
-  const avg=compAvg(A.comp,m.sportKey);if(!avg)return {A,B};
-  return Object.assign(lamFrom(A,B,avg),{A,B,avg,n:Math.min(A.n,B.n),src:'archive'});
+  const avg=A.comp===B.comp?chatArchiveAverageBefore(A.comp,m.sportKey,before):null;if(!avg)return {A,B};
+  return Object.assign(lamFrom(A,B,avg),{A,B,avg,n:Math.min(A.n,B.n),src:'archive',lastLeague:avg.last});
 }
 function chatMergeSourceEvidence(O,P){
   if(!O||!P||O.cupPreview||P.cupPreview||O.league!==P.league)return O;
@@ -4078,7 +4101,7 @@ function chatLocal(m,notes){
       if(!warning&&ev>=.05)bets.push({market:k,odds:odd,prob:prob*100,chatLocal:true,pm,range,reason:chatSourceText(S)+'; '+F.name+(range?'; диапазон сценариев '+(100*range.lo).toFixed(1)+'–'+(100*range.hi).toFixed(1)+'% (не доверительный интервал)':'')+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления, xG и тактика численно не учтены.',risk:riskFrom(prob)});
     }
     const warnings=rows.filter(x=>x.warning).length;
-    summary='Автономный Chat v3.8: '+chatSourceText(S)+'. '+(preview?'Предварительная оценка турнира по доступной истории (не рекомендация). ':'')+F.name+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(F.lh*live.rem).toFixed(2)+' : '+(F.la*live.rem).toFixed(2)+'. '+(warnings?'Отмечено '+warnings+' рынков без надёжной контрольной проверки. ':'')+(bets.length?'Есть оценённые исходы, прошедшие проверку.':rows.length?'Нет исходов, прошедших проверку.':'Нет поддерживаемых рынков для оценки.');
+    summary='Автономный Chat v3.9: '+chatSourceText(S)+'. '+(preview?'Предварительная оценка турнира по доступной истории (не рекомендация). ':'')+F.name+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(F.lh*live.rem).toFixed(2)+' : '+(F.la*live.rem).toFixed(2)+'. '+(warnings?'Отмечено '+warnings+' рынков без надёжной контрольной проверки. ':'')+(bets.length?'Есть оценённые исходы, прошедшие проверку.':rows.length?'Нет исходов, прошедших проверку.':'Нет поддерживаемых рынков для оценки.');
   }else summary+=(summary?' ':'')+'Анализ завершён: достоверный численный прогноз недоступен.';
   bets.sort((a,b)=>b.prob*b.odds-a.prob*a.odds);
   const age=chatDataAge(m,S);
@@ -4099,7 +4122,7 @@ function chatLocal(m,notes){
     }
   }
   const data={summary:summary+' '+h.text,facts,data_quality:valid&&F&&S.model&&!preview?'medium':'low',bets:bets.slice(0,3),chatMarkets:rows.slice(0,60),chatModules:modules,calculation,evaluation,no_bet_reason:bets.length?'':!supported?'Вид спорта не поддерживается автономной моделью.':!live?info.reason:issue|| (preview&&rows.length?'Модель пока не проверена для данного турнира. Доступны предварительные вероятности без рекомендации.':'Нет исходов, прошедших проверку качества.')};
-  return {data,critic:null,modules,model:'Chat / автономный v3.8',notes,allBets:bets};
+  return {data,critic:null,modules,model:'Chat / автономный v3.9',notes,allBets:bets};
 }
 function chatDeepSeekReason(e){
   const msg=String(e && e.message || '');
@@ -4152,7 +4175,7 @@ async function runChatDeepSeek(m, ctx, notes, stage, want, withDetail){
   if(critic.data.confidence) data.chatCriticConfidence=critic.data.confidence;
   if(!data.data_quality) data.data_quality=math.data.confidence||teams.data.confidence||'medium';
   data.chatModules={teams:teams.data,players:players.data,math:math.data,critic:critic.data};
-  return {data,critic:critic.data,modules:data.chatModules,prov:'chat',model:'Chat v3.8 / '+modelOf('deepseek'),notes,evidence};
+  return {data,critic:critic.data,modules:data.chatModules,prov:'chat',model:'Chat v3.9 / '+modelOf('deepseek'),notes,evidence};
 }
 function finalizeChatBets(m,d,critic){
   if(!d||!Array.isArray(d.bets))return;
@@ -5122,13 +5145,13 @@ async function buildChatExpressResult(list,n,auto,allowedRisk,stage,f=readScan()
   }
   if(!auto&&legs.length!==n)throw Error('Chat: в ручном выборе есть связанные события с повторяющимися участниками. Выберите независимые события.');
   if(legs.length<2)throw Error('Chat: недостаточно двух независимых прогнозов. Расширьте выбор событий или дождитесь спортивных данных.');
-  let model='Chat / автономный v3.8',criticNote='';
+  let model='Chat / автономный v3.9',criticNote='';
   if(chatUsesDeepSeek()&&modelOf('deepseek')){
     stage('DeepSeek: проверка рисков экспресса...',80);
     try{
       const r=await aiRequest('Проверь только логические риски и возможную зависимость событий. Не придумывай спортивные факты, не меняй вероятности. Верни JSON {"drop":["id"],"notes":""}. Данные: '+JSON.stringify(legs.map(l=>({id:l.id,title:l.title,market:l.market,p:l.p,reason:l.reason}))),{prov:'deepseek',json:true,temp:.1,maxTokens:2500});
       const d=parseBets(r.text);if(!d||!Array.isArray(d.drop))throw Error('JSON');
-      const veto=new Set(d.drop.map(String));legs=legs.filter(l=>!veto.has(l.id));criticNote=typeof d.notes==='string'?d.notes.slice(0,1000):'';model='Chat v3.8 / '+modelOf('deepseek')+' (критик)';
+      const veto=new Set(d.drop.map(String));legs=legs.filter(l=>!veto.has(l.id));criticNote=typeof d.notes==='string'?d.notes.slice(0,1000):'';model='Chat v3.9 / '+modelOf('deepseek')+' (критик)';
     }catch(e){notes.push('DeepSeek недоступен: '+chatDeepSeekReason(e)+'; сохранён автономный расчёт.');}
     if(legs.length<2||(!auto&&legs.length!==n))throw Error('Chat: после проверки рисков не осталось полного набора событий. Выберите другие события.');
   }
@@ -5786,7 +5809,7 @@ function touchTrack(m){
 }
 function makePred(m, o){
   touchTrack(m);
-  return { pid: uid('p'), src: o.src, mid: String(m.id), sk: m.sportKey, seg: m.seg || '', alias: m.alias || '', ms: m.start || 0, t1: m.team1, t2: m.team2, league: m.league, icon: m.sportIcon,
+  return { pid: uid('p'), src: o.src, mid: String(m.id), sk: m.sportKey, seg: m.seg || '', alias: m.alias || '', ms: m.start || 0, t1: m.team1, t2: m.team2, t1id:m.t1id||'',t2id:m.t2id||'', league: m.league, icon: m.sportIcon,
     market: o.market, sub: o.sub || '', risk: o.risk, odd: o.odd, prob: o.prob || null, desc: o.desc || '', reason: o.reason || '', conditions:betConditions(m,o.market,o.sub||''),
     pAI: o.pAI ?? null, pbase: o.pbase ?? null, pm: o.pm ?? null, pf: o.pf ?? null, ev: o.ev ?? null,
     aiProv: o.aiProv || '', aiModel: o.aiModel || '', aiMode: o.aiMode || '', sProv: o.sProv || '', sModel: o.sModel || '',
@@ -5819,7 +5842,7 @@ function recordSingle(m){
 function evalPred(p, t){
   let a = t.a, b = t.b;
   if (p.sub){ const sc = t.subs[normName(p.sub)]; if (!sc) return 'unknown'; a = sc.a; b = sc.b; }
-  if (isNaN(a) || isNaN(b)) return 'unknown';
+  if(!validResultScore(a,b))return 'unknown';a=Number(a);b=Number(b);
   const k = String(p.market);
   if (k === 'П1') return a > b ? 'won' : 'lost';
   if (k === 'П2') return b > a ? 'won' : 'lost';
@@ -5830,7 +5853,7 @@ function evalPred(p, t){
   if (k === 'ОЗ да') return a > 0 && b > 0 ? 'won' : 'lost';
   if (k === 'ОЗ нет') return a > 0 && b > 0 ? 'lost' : 'won';
   const mm = k.match(/^(Ф1|Ф2|ТБ|ТМ|ИТ1Б|ИТ1М|ИТ2Б|ИТ2М)\((.*)\)$/); if (!mm) return 'unknown';
-  const p0 = parseFloat(String(mm[2]).replace(',', '.')); if (isNaN(p0)) return 'unknown';
+  const raw=String(mm[2]).trim().replace(',','.');if(!/^[+-]?\d+(?:\.\d+)?$/.test(raw))return 'unknown';const p0=Number(raw);if(!Number.isFinite(p0)||Math.abs(p0*4-Math.round(p0*4))>1e-8)return 'unknown';
   const lines = ((p0 * 4) % 2 !== 0) ? [p0 - 0.25, p0 + 0.25] : [p0];   // четвертные линии делим пополам
   let sum = 0;
   lines.forEach(l => {
@@ -5843,7 +5866,8 @@ function evalPred(p, t){
 function evalEarly(p, t){
   const k = String(p.market);
   if (k === 'ОЗ да' || k === 'ОЗ нет'){ const r = evalPred(p, t); return (k === 'ОЗ да' && r === 'won') || (k === 'ОЗ нет' && r === 'lost') ? r : null; }
-  const mm = k.match(/^(ТБ|ТМ|ИТ1Б|ИТ1М|ИТ2Б|ИТ2М)\(/); if (!mm) return null;
+  const mm=k.match(/^(ТБ|ТМ|ИТ1Б|ИТ1М|ИТ2Б|ИТ2М)\(([+-]?\d+(?:[.,]\d+)?)\)$/);if(!mm)return null;
+  const line=Number(mm[2].replace(',','.'));if(!Number.isFinite(line)||Math.abs(line*2-Math.round(line*2))>1e-8||Number.isInteger(line))return null;
   const r = evalPred(p, t), over = /Б$/.test(mm[1]);
   if (over && r === 'won') return 'won';
   if (!over && r === 'lost') return 'lost';
@@ -5914,7 +5938,7 @@ function updateTracking(fresh, healthy){
         if (!last || last.score !== m.score){ a.timeline.push({ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }); if (a.timeline.length > 40) a.timeline.shift(); }
       });
       preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
-        if(m.scoreKnown!==true)return;
+        if(m.scoreKnown!==true||m.status!=='live'||p.manual||p.via==='manual')return;
         const r = evalEarly(p, t); if (!r) return;
         const sc = p.sub ? t.subs[normName(p.sub)] : t;
         p.state = r; p.early = true; p.final = `${sc.a}:${sc.b}`; p.settledAt = Date.now();
@@ -5955,7 +5979,7 @@ function recordAnalysis(m){
   const old = r?.prov==='chat'?[]:analyses.filter(a => a.prov !== 'chat' && a.mid === String(m.id) && !a.ended && !a.bets.some(b=>b.pid&&trashDeleted('p',b.pid)) && !a.bets.some(b => { const p = predOf(b); return p && !p.virtual; }));
   const oldIds = new Set(old.map(a => a.aid));
   analyses = analyses.filter(a => !oldIds.has(a.aid)); preds = preds.filter(p => !(p.virtual && oldIds.has(p.aid)));
-  const A = { aid: uid('a'), mid: String(m.id), seg: m.seg || '', alias: m.alias || '', t1: m.team1, t2: m.team2, sk:m.sportKey, league: m.league, icon: m.sportIcon, at: Date.now(), score: m.score, ms: m.start || 0,
+  const A = { aid: uid('a'), mid: String(m.id), seg: m.seg || '', alias: m.alias || '', t1: m.team1, t2: m.team2,t1id:m.t1id||'',t2id:m.t2id||'', sk:m.sportKey, league: m.league, icon: m.sportIcon, at: Date.now(), score: m.score, ms: m.start || 0,
     summary: (r && r.data && r.data.summary) || '', facts: (r && r.data && Array.isArray(r.data.facts)) ? r.data.facts.slice(0, 8).map(String) : [], lineups: (r && r.data && r.data.lineups) || null,
     players: (r && r.data && Array.isArray(r.data.key_players)) ? r.data.key_players.slice(0, 16) : [], quality: (r && r.data && r.data.data_quality) || '', mode: (r && r.mode) || '', sources: ((r && r.sources) || []).slice(0, 8),
     prov: (r && r.prov) || '', model: (r && r.model) || '', chatModules: (r && r.chatModules) || (r && r.data && r.data.chatModules) || null, chatWeights: r?.prov === 'chat' ? Object.assign({}, aiCfg.chatWeights) : null, scoutProv: (r && r.scoutProv) || '', scoutModel: (r && r.scoutModel) || '', notes: (r && r.notes) || [], ctx: r?.ctx||null, snapshot:analysisSnapshot(r), criticNote: (r && r.critic && r.critic.notes) || '', bets: [], timeline: [{ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }], final: null, ended: null };
@@ -6181,28 +6205,63 @@ function setTrackerStatus(ok, msg, custom){
   el.style.color = ok ? 'var(--accent)' : 'var(--red)';
   el.textContent = ok ? `✅ Слежение за итогами работает (${custom ? 'отдельный сервер' : 'встроено в бэкенд'}, проверка ${clock()})` : `❌ Слежение за итогами не работает: ${msg}`;
 }
-function validResultScore(a,b){return a!==null&&b!==null&&a!==undefined&&b!==undefined&&String(a).trim()!==''&&String(b).trim()!==''&&Number.isInteger(Number(a))&&Number.isInteger(Number(b))&&Number(a)>=0&&Number(b)>=0;}
+function validResultScore(a,b){
+  const valid=x=>(typeof x==='number'||typeof x==='string'&&/^\d+$/.test(x.trim()))&&Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=10000;
+  return valid(a)&&valid(b);
+}
+function resultTimeMs(v){if(typeof v!=='number'&&typeof v!=='string'||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)&&n>0?(n<1e12?n*1000:n):null;}
+function resultIdentity(ev){
+  const id=v=>v==null||String(v)==='0'?'':String(v),name=v=>typeof v==='string'?v.trim():'';
+  return {mid:id(ev?.id),ms:resultTimeMs(ev?.startTime),t1:name(ev?.team1),t2:name(ev?.team2),t1id:id(ev?.team1Id),t2id:id(ev?.team2Id)};
+}
+function resultMatchesSaved(p,r,now=Date.now()){
+  const x=r?.identity,ms=resultTimeMs(p.ms);
+  if(!x||!x.mid||String(p.mid)!==x.mid||!ms||!Number.isFinite(x.ms)||x.ms>now-20*60e3||Math.abs(ms-x.ms)>60*60e3)return false;
+  const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
+  const same=(id,other,a,b)=>id&&String(id)!=='0'&&other?String(id)===other:!!norm(a)&&norm(a)===norm(b);
+  return same(p.t1id,x.t1id,p.t1,x.t1)&&same(p.t2id,x.t2id,p.t2,x.t2);
+}
+function officialResultNeeded(p){
+  if(p.manual||p.via==='manual')return false;
+  return ['pending','unknown'].includes(p.state)||(['won','lost','void'].includes(p.state)&&(p.early||p.via!=='fonbet'||p.aiProv==='chat'&&p.resultVerified!==true));
+}
+function officialAnalysisNeeded(a){
+  return a.prov==='chat'&&(!a.final||a.snapshot?.evaluation&&(a.via!=='fonbet'||a.resultVerified!==true));
+}
+function uniqueResultRows(rows,signature){
+  const by=new Map(),bad=new Set();
+  for(const x of Array.isArray(rows)?rows:[]){if(x?.id==null||String(x.id)==='')continue;const id=String(x.id),sig=signature(x);if(by.has(id)&&by.get(id).sig!==sig)bad.add(id);by.set(id,{x,sig});}
+  return new Map([...by].filter(([k])=>!bad.has(k)).map(([k,v])=>[k,v.x]));
+}
 function applyServerResults(res,source='server'){
-  let n = 0;
-  Object.entries(res).forEach(([mid, r]) => {
-    if (!r.finished){
-      if (r.gone && !r.seenLive) preds.filter(p => p.mid === String(mid) && p.state === 'unknown').forEach(p => { p.note = 'Матч не показывался в лайве (нет онлайн-трансляции), поэтому сервер счёта не видел. Введите итоговый счёт под «Исправить вручную».'; });
+  let n=0,changed=false;
+  const official=source==='fonbet',now=Date.now();
+  Object.entries(res||{}).forEach(([mid,r])=>{
+    if(!r?.finished){
+      if(r?.gone&&!r.seenLive)activePreds().filter(p=>p.mid===String(mid)&&p.state==='unknown').forEach(p=>{p.note='Матч не показывался в лайве. Ожидается официальный итог.';changed=true;});
       return;
     }
     if(!validResultScore(r.a,r.b))return;
-    const t = { a: Number(r.a), b: Number(r.b), subs: {} };
-    Object.entries(r.subs || {}).forEach(([name, sc]) => { if(sc&&validResultScore(sc.a,sc.b))t.subs[normName(name)] = { n: name, a: Number(sc.a), b: Number(sc.b) }; });
-    preds.filter(p => p.mid === String(mid) && (p.state === 'pending' || p.state === 'unknown')).forEach(p => {
-      const st = evalPred(p, t);
-      if (st === 'unknown'){ p.note = 'Источник итогов: для этого рынка нет данных'; return; }
-      const sc = p.sub ? t.subs[normName(p.sub)] : t;
-      p.state = st; p.final = `${sc.a}:${sc.b}`; p.via = source; p.early = false; p.note = ''; p.settledAt = Date.now(); n++;
-      if (!p.sub) histAddPred(p, t.a, t.b);
-    });
-    analyses.filter(x => x.mid === String(mid) && (!x.final||x.snapshot?.evaluation&&source==='fonbet'&&x.via!=='fonbet')).forEach(x => { x.final = `${t.a}:${t.b}`; x.ended = x.ended || Date.now(); x.via = source;if(source==='fonbet')x.verifiedAt=Date.now(); n++; });
-    if (!preds.some(p => p.mid === String(mid) && p.state === 'pending')) delete track[String(mid)];
+    const t={a:Number(r.a),b:Number(r.b),subs:{}};
+    Object.entries(r.subs||{}).forEach(([name,sc])=>{if(sc&&validResultScore(sc.a,sc.b))t.subs[normName(name)]={n:name,a:Number(sc.a),b:Number(sc.b)};});
+    for(const p of activePreds().filter(p=>p.mid===String(mid)&&(official?officialResultNeeded(p):['pending','unknown'].includes(p.state)&&!p.manual&&p.via!=='manual'))){
+      if(official&&!resultMatchesSaved(p,r,now)){p.note='Официальный итог найден, но команды или время начала не подтверждены. Требуется проверка.';changed=true;continue;}
+      const st=evalPred(p,t);
+      if(st==='unknown'){p.note='Источник итогов: для этого рынка нет данных';changed=true;continue;}
+      const sc=p.sub?t.subs[normName(p.sub)]:t;
+      p.state=st;p.final=sc.a+':'+sc.b;p.via=source;p.early=false;p.note='';p.settledAt=now;
+      if(official){p.resultVerified=true;p.verifiedAt=now;}else{delete p.resultVerified;delete p.verifiedAt;}
+      n++;if(!p.sub)histAddPred(p,t.a,t.b,official);
+    }
+    for(const x of activeAnalyses().filter(x=>x.mid===String(mid)&&(official?(!x.final||officialAnalysisNeeded(x)):!x.final))){
+      if(official&&!resultMatchesSaved(x,r,now))continue;
+      x.final=t.a+':'+t.b;x.ended=x.ended||now;x.via=source;
+      if(official){x.resultVerified=true;x.verifiedAt=now;}else{delete x.resultVerified;delete x.verifiedAt;}
+      n++;
+    }
+    if(!preds.some(p=>p.mid===String(mid)&&p.state==='pending'))delete track[String(mid)];
   });
-  if (n){ saveStore(); renderStats(); renderAll(); }
+  if(n||changed){saveStore();renderStats();renderAll();}
 }
 async function syncTracker(force, fresh){
   const ep = trackerEndpoints(); if (!ep || trackerBusy || (!ep.custom && backendNoTrack)) return;
@@ -6236,19 +6295,29 @@ let lastResHost = '', resBusy = false, resLastAt = 0, resInfo = '', resOk = fals
 const mskDate = ms => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
 const SUB_TITLES = { 'тайм': i => `${i}-й тайм`, 'четверть': i => `${i}-я четверть`, 'период': i => `${i}-й период`, 'сет': i => `${i}-й сет`, 'карта': i => `${i}-я карта`, 'гейм': i => `${i}-й гейм` };
 /* ответ results/v2/getByDate → формат слежения {id:{finished,a,b,subs}} для нужных матчей */
-function resultsToTrack(j, ids){
-  const want = new Set(ids.map(String)), miscs = new Map((j.eventMiscs || []).map(m => [String(m.id), m])), kids = new Map(), out = {};
-  (j.events || []).forEach(ev => { if (ev.parentId){ const k = String(ev.parentId); if (want.has(k)){ if (!kids.has(k)) kids.set(k, []); kids.get(k).push(ev); } } });
-  (j.events || []).forEach(ev => {
-    const id = String(ev.id); if (!want.has(id) || ev.parentId) return;
-    const mi = miscs.get(id); if (!mi) return;
-    if (Number(ev.status) === 4){ out[id] = { finished: false, cancelled: true }; return; }   // матч отменён или не состоялся
-    if(!validResultScore(mi.score1,mi.score2)||/^(live|line)$/i.test(String(ev.place||'')))return;
-    const subs = {};
-    (mi.subScores || []).forEach((ss, i) => { const f = SUB_TITLES[String(ss.title || '').toLowerCase()]; if (f && validResultScore(ss.score1,ss.score2)) subs[f(i + 1)] = { a: Number(ss.score1), b: Number(ss.score2) }; });
-    (kids.get(id) || []).forEach(sb => { const sm = miscs.get(String(sb.id)); if (sb.name && sm && validResultScore(sm.score1,sm.score2)) subs[sb.name] = { a: Number(sm.score1), b: Number(sm.score2) }; });
-    out[id] = { finished: true, a: Number(mi.score1), b: Number(mi.score2), subs, seenLive: true };
-  });
+function mergeResultBatch(found,part,bad){
+  for(const [id,r] of Object.entries(part||{})){
+    if(bad.has(id))continue;
+    if(found[id]&&JSON.stringify(found[id])!==JSON.stringify(r)){delete found[id];bad.add(id);continue;}
+    found[id]=r;
+  }
+}
+function resultsToTrack(j,ids,now=Date.now()){
+  const want=new Set(ids.map(String)),out=Object.create(null),kids=new Map();
+  const events=uniqueResultRows(j?.events,e=>JSON.stringify([e.parentId,resultIdentity(e),e.status,e.place,e.name]));
+  const miscs=uniqueResultRows(j?.eventMiscs,m=>JSON.stringify([m.score1,m.score2,m.subScores]));
+  for(const ev of events.values())if(ev.parentId&&want.has(String(ev.parentId))){const k=String(ev.parentId);if(!kids.has(k))kids.set(k,[]);kids.get(k).push(ev);}
+  for(const [id,ev] of events){
+    if(!want.has(id)||ev.parentId)continue;
+    const identity=resultIdentity(ev),mi=miscs.get(id);
+    if(Number(ev.status)===4){out[id]={finished:false,cancelled:true,identity};continue;}
+    if(!mi||!validResultScore(mi.score1,mi.score2)||/^(live|line)$/i.test(String(ev.place||''))||!identity.ms||identity.ms>now-20*60e3)continue;
+    const subs=Object.create(null),bad=new Set();
+    const add=(name,a,b)=>{if(!name||!validResultScore(a,b))return;const key=normName(name),v={a:Number(a),b:Number(b)};if(!key)return;if(subs[key]&&(subs[key].score.a!==v.a||subs[key].score.b!==v.b))bad.add(key);subs[key]={name,score:v};};
+    (Array.isArray(mi.subScores)?mi.subScores:[]).forEach((ss,i)=>{const f=SUB_TITLES[String(ss?.title||'').toLowerCase()];if(f)add(f(i+1),ss.score1,ss.score2);});
+    (kids.get(id)||[]).forEach(sb=>{const sm=miscs.get(String(sb.id));if(sb.name&&sm&&!/^(live|line)$/i.test(String(sb.place||''))&&Number(sb.status)!==4)add(sb.name,sm.score1,sm.score2);});
+    out[id]={finished:true,a:Number(mi.score1),b:Number(mi.score2),subs:Object.fromEntries(Object.entries(subs).filter(([k])=>!bad.has(k)).map(([,v])=>[v.name,v.score])),identity,seenLive:true};
+  }
   return out;
 }
 async function fetchResultsDay(day){
@@ -6268,26 +6337,28 @@ async function fetchResultsDay(day){
 async function syncResults(force){
   if (resBusy || (!force && Date.now() - resLastAt < 2 * 60e3)) return;
   const now = Date.now();
-  const open = activePreds().filter(p => (p.state === 'pending' || p.state === 'unknown') && 
+  const open = activePreds().filter(p => officialResultNeeded(p) && 
     (!matchById[p.mid] || matchById[p.mid].status === 'finished') && (!p.ms || (p.ms < 1e12 ? p.ms * 1000 : p.ms) < now - 20 * 60e3));
-  const unscored=activeAnalyses().filter(a=>a.prov==='chat'&&(!a.final||a.snapshot?.evaluation&&a.via!=='fonbet')&&(!matchById[a.mid]||matchById[a.mid].status==='finished')&&now-(a.ms?(a.ms<1e12?a.ms*1000:a.ms):a.at)>20*60e3);
+  const unscored=activeAnalyses().filter(a=>officialAnalysisNeeded(a)&&(!matchById[a.mid]||matchById[a.mid].status==='finished')&&now-(a.ms?(a.ms<1e12?a.ms*1000:a.ms):a.at)>20*60e3);
   if (!open.length&&!unscored.length){if(force){resInfo='Нет завершившихся матчей, ожидающих итога Фонбета.';renderAll();}return;}
   resBusy = true; resLastAt = now;
   try {
     const days=new Set(),pending=[...open,...unscored],ids=[...new Set(pending.map(p=>String(p.mid)))];
     pending.forEach(p=>{const ms=p.ms?(p.ms<1e12?p.ms*1000:p.ms):p.at;if(!Number.isFinite(ms)||ms<=0)return;days.add(mskDate(ms));days.add(mskDate(ms+864e5));});
     const all=[...days].filter(d=>d<=mskDate(now)).sort();
-    const list=all.length<=4?all:[...Array(4)].map((_,i)=>all[(resDayCursor+i)%all.length]);
-    resDayCursor=all.length?(resDayCursor+4)%all.length:0;
-    let found = {}, ok = 0, err = '';
+    const older=all.slice(0,-2),list=all.length<=4?all:[...new Set([...all.slice(-2),...Array.from({length:Math.min(2,older.length)},(_,i)=>older[(resDayCursor+i)%older.length])])];
+    resDayCursor=older.length?(resDayCursor+2)%older.length:0;
+    let found=Object.create(null),badResults=new Set(),ok=0,err='';
     for (const day of list){
-      try { const j = await fetchResultsDay(day); ok++; Object.assign(found, resultsToTrack(j, ids.filter(id => !(id in found)))); }
+      try { const j = await fetchResultsDay(day); ok++; mergeResultBatch(found,resultsToTrack(j,ids,now),badResults); }
       catch (e){ err = e.message; }
     }
-    Object.entries(found).forEach(([mid, r]) => { if (r.cancelled) open.filter(p => p.mid === mid).forEach(p => { p.note = 'Фонбет: матч отменён или не состоялся (ставка обычно возвращается). Если нужно, отметьте вручную.'; }); });
+    let cancelled=false;
+    Object.entries(found).forEach(([mid,r])=>{if(r.cancelled)open.filter(p=>p.mid===mid&&resultMatchesSaved(p,r,now)).forEach(p=>{p.note='Фонбет: матч отменён или не состоялся. Требуется проверка фактического расчёта.';cancelled=true;});});
+    if(cancelled)saveStore();
     applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)),'fonbet');
     resOk = ok > 0;
-    resInfo = ok ? `итоги с Фонбета проверены ${clock()}: найдено ${Object.keys(found).length} из ${ids.length}` : `итоги с Фонбета недоступны: ${err}`;
+    resInfo = ok ? `итоги с Фонбета проверены ${clock()}: найдено ${Object.keys(found).length} из ${ids.length}${badResults.size?' · противоречивых '+badResults.size:''}` : `итоги с Фонбета недоступны: ${err}`;
   } catch (e){ resInfo = 'итоги с Фонбета: ' + e.message; }
   finally { resBusy = false;renderAll(); }
 }
@@ -6313,7 +6384,7 @@ function searchBar(){
   if (resInfo) h += `<div class="hint" style="text-align:left">📋 ${esc(resInfo)}</div>`;
   if (geminiDown && Date.now() - geminiDown.at < 2 * 3600e3) h += `<div class="srv-note">⚠️ Поиск итогов через ${esc(aiName(searchProv() || aiCfg.prov))} не работает: ${esc(friendlyGemini(geminiDown.msg))}</div>`;
   if (unknownAny && !trackerOk && !resOk) h += `<div class="srv-note">Сервер слежения или прямой источник итогов пока недоступен. Программа повторит проверку Фонбета; DeepSeek для неё не требуется.</div>`;
-  if(activePreds().some(p=>['pending','unknown'].includes(p.state))||activeAnalyses().some(a=>a.prov==='chat'&&(!a.final||a.snapshot?.evaluation&&a.via!=='fonbet')))h+=`<div class="cf-row"><button class="cf-btn" data-sact="fonbet" ${resBusy?'disabled':''}>${resBusy?'⏳ Проверка итогов…':'🔄 Проверить итоги Фонбета (без ИИ)'}</button></div>`;
+  if(activePreds().some(officialResultNeeded)||activeAnalyses().some(officialAnalysisNeeded))h+=`<div class="cf-row"><button class="cf-btn" data-sact="fonbet" ${resBusy?'disabled':''}>${resBusy?'⏳ Проверка итогов…':'🔄 Проверить итоги Фонбета (без ИИ)'}</button></div>`;
   if (n) h += `<div class="cf-row"><button class="cf-btn" data-sact="search">🔎 Узнать итоги через интернет (матчей: ${n})</button></div>`;
   return h;
 }
@@ -6435,7 +6506,7 @@ function reportItems(ps,es,period){
 function reportSample(ps){
   const rows=[],seen=new Set();
   for(const p of activePreds(ps).sort((a,b)=>(a.predictedAt||a.at||0)-(b.predictedAt||b.at||0))){
-    if(p.off||p.early||!['won','lost'].includes(p.state)||p.manual||p.via==='manual')continue;
+    if(p.off||p.early||!['won','lost'].includes(p.state)||p.manual||p.via==='manual'||p.aiProv==='chat'&&(p.via!=='fonbet'||p.resultVerified!==true))continue;
     const prob=Number(p.pf)>0&&Number(p.pf)<1?Number(p.pf):Number(p.prob)/100;
     if(!(prob>0&&prob<1))continue;
     const line=String(p.market||'').match(/\((-?\d+(?:[.,]\d+)?)\)$/);
@@ -6472,13 +6543,15 @@ function reportCalibrationRows(rows){
   return groups.filter(g=>g.rows.length).map(g=>({lo:g.lo,hi:g.hi,...reportMetrics(g.rows)}));
 }
 function chatProspectiveSample(items){
-  const by=new Map();
+  const by=new Map(),bad=new Set();
   for(const a of items){
-    const e=a.snapshot?.evaluation,p=e?.prob,at=Number(a.snapshot?.at),z=String(a.final||'').match(/^(\d+):(\d+)$/);
-    if(e?.v!==1||a.prov!=='chat'||a.sk!=='football'||a.via!=='fonbet'||!a.mid||!z||!Number.isFinite(at)||!Number.isFinite(e.start)||at>=e.start||at<=0||!Array.isArray(p)||p.length!==3||!p.every(x=>Number.isFinite(x)&&x>0&&x<1)||Math.abs(p.reduce((a,b)=>a+b,0)-1)>1e-6)continue;
-    const old=by.get(String(a.mid));if(!old||at<old.at)by.set(String(a.mid),{at,p,verifiedAt:Number(a.verifiedAt)||0,method:e.method||'',source:e.source||'',y:Number(z[1])>Number(z[2])?0:Number(z[1])===Number(z[2])?1:2});
+    const e=a.snapshot?.evaluation,p=e?.prob,at=Number(a.snapshot?.at),verifiedAt=Number(a.verifiedAt),z=String(a.final||'').match(/^(\d+):(\d+)$/);
+    if(e?.v!==1||a.prov!=='chat'||a.sk!=='football'||a.via!=='fonbet'||a.resultVerified!==true||!a.mid||!z||Number(z[1])>20||Number(z[2])>20||typeof e.identity!=='string'||!e.identity||!Number.isFinite(at)||!Number.isFinite(e.start)||at>=e.start||at<=0||!Number.isFinite(verifiedAt)||verifiedAt<=e.start||!Array.isArray(p)||p.length!==3||!p.every(x=>Number.isFinite(x)&&x>0&&x<1)||Math.abs(p.reduce((a,b)=>a+b,0)-1)>1e-6)continue;
+    const key=String(a.mid),old=by.get(key),score=Number(z[1])+':'+Number(z[2]),y=Number(z[1])>Number(z[2])?0:Number(z[1])===Number(z[2])?1:2;
+    if(old&&(old.identity!==e.identity||old.score!==score||old.start!==e.start)){bad.add(key);continue;}
+    if(!old||at<old.at)by.set(key,{at,p,verifiedAt,start:e.start,identity:e.identity,score,method:e.method||'',source:e.source||'',y});
   }
-  return [...by.values()];
+  return [...by].filter(([k])=>!bad.has(k)).map(([,r])=>r);
 }
 function chatProspectiveMetrics(rows){
   const n=rows.length;if(!n)return {n,brier:null,logLoss:null};
@@ -6486,7 +6559,7 @@ function chatProspectiveMetrics(rows){
 }
 function chatTemperature(p,t){const w=p.map(x=>Math.pow(x,1/t)),sum=w.reduce((a,b)=>a+b,0);return w.map(x=>x/sum);}
 function chatCalibrationAudit(rows){
-  const rs=rows.filter(x=>Number.isFinite(x.verifiedAt)&&x.verifiedAt>x.at&&x.method==='Ансамбль 180/360 дней + поправка низких счетов').sort((a,b)=>a.at-b.at);
+  const rs=rows.filter(x=>Number.isFinite(x.start)&&x.start>x.at&&Number.isFinite(x.verifiedAt)&&x.verifiedAt>x.start&&x.method==='Ансамбль 180/360 дней + поправка низких счетов').sort((a,b)=>a.at-b.at);
   if(rs.length<300)return {ready:false,n:rs.length,reason:'Нужно минимум 300 уникальных матчей одного метода с датами официального подтверждения.'};
   const held=rs.slice(-100),boundary=held[0].at,train=rs.slice(0,-100).filter(x=>x.verifiedAt<boundary);
   if(train.length<200)return {ready:false,n:rs.length,reason:'Нужно 200 результатов, известных до начала контрольной выборки.'};
@@ -6503,10 +6576,10 @@ function chatShadowAudit(items){
     const by=new Map(),bad=new Set();
     for(const a of items){
       const e=a.snapshot?.evaluation,at=Number(a.snapshot?.at),verifiedAt=Number(a.verifiedAt),z=String(a.final||'').match(/^(\d+):(\d+)$/);
-      if(a.prov!=='chat'||a.sk!=='football'||a.via!=='fonbet'||!a.mid||!z||e?.v!==1||typeof e.identity!=='string'||!e.identity||!Number.isFinite(e.start)||!Number.isFinite(at)||at<=0||at>=e.start||!Number.isFinite(verifiedAt)||verifiedAt<=e.start||!Number.isFinite(e.featuresAt)||e.featuresAt<=0||e.featuresAt>at||!validProb(e.prob)||!validProb(e.shadow?.[name]))continue;
+      if(a.prov!=='chat'||a.sk!=='football'||a.via!=='fonbet'||a.resultVerified!==true||!a.mid||!z||Number(z[1])>20||Number(z[2])>20||e?.v!==1||typeof e.identity!=='string'||!e.identity||!Number.isFinite(e.start)||!Number.isFinite(at)||at<=0||at>=e.start||!Number.isFinite(verifiedAt)||verifiedAt<=e.start||!Number.isFinite(e.featuresAt)||e.featuresAt<=0||e.featuresAt>at||!validProb(e.prob)||!validProb(e.shadow?.[name]))continue;
       const key=String(a.mid),y=Number(z[1])>Number(z[2])?0:Number(z[1])===Number(z[2])?1:2,old=by.get(key);
-      if(old&&(old.y!==y||old.identity!==e.identity)){bad.add(key);continue;}
-      if(!old||at<old.at)by.set(key,{at,identity:e.identity,p:e.prob,q:e.shadow[name],y});
+      if(old&&(old.score!==a.final||old.identity!==e.identity||old.start!==e.start)){bad.add(key);continue;}
+      if(!old||at<old.at)by.set(key,{at,identity:e.identity,start:e.start,score:a.final,p:e.prob,q:e.shadow[name],y});
     }
     const rows=[...by].filter(([k])=>!bad.has(k)).map(([,r])=>r).sort((a,b)=>a.at-b.at),compare=xs=>({base:chatProspectiveMetrics(xs),candidate:chatProspectiveMetrics(xs.map(r=>({...r,p:r.q})))});
     const full=compare(rows),half=Math.floor(rows.length/2),parts=[compare(rows.slice(0,half)),compare(rows.slice(half))];
@@ -6519,8 +6592,8 @@ function chatShadowHtml(items){
   return '<div class="bd"><b>Эксперимент: влияние xG и изменения состава</b>'+Object.entries(m).map(([k,x])=>'<div class="why">'+(k==='xg-v1'?'xG':'Стабильность стартовой XI')+' · '+x.n+' матчей с одинаковыми исходными данными и официальным итогом. Brier '+fmt(x.base.brier)+' → '+fmt(x.candidate.brier)+'; log loss '+fmt(x.base.logLoss)+' → '+fmt(x.candidate.logLoss)+'. '+(!x.ready?'Нужно 200 матчей.':x.passed?'Улучшение на обеих половинах; требуется независимая проверка.':'Улучшение не подтверждено.')+'</div>').join('')+'<div class="hint">Эксперименты не влияют на ставки. Стабильность XI не означает силу отдельных игроков.</div></div>';
 }
 function chatProspectiveHtml(){
-  const rows=chatProspectiveSample(activeAnalyses()),q=chatProspectiveMetrics(rows),c=chatCalibrationAudit(rows);
-  return '<div class="bd"><b>Независимый журнал 1X2 до начала матча (Chat V3.6+)</b><div class="why">'+q.n+' уникальных матчей с официальным итогом, включая отчёты без ставки. Brier '+(q.brier===null?'—':q.brier.toFixed(3))+'; log loss '+(q.logLoss===null?'—':q.logLoss.toFixed(3))+'. '+(q.n<100?'Недостаточно данных для изменения модели.':'Доступна проверка на новой выборке.')+'</div><div class="why">Автопроверка калибровки: '+esc(!c.ready?c.reason:'Обучение '+c.train+', контроль '+c.test+'; T='+c.temperature.toFixed(2)+'. '+(c.passed?'Кандидат прошёл обе контрольные части, требует подтверждения на следующем периоде.':'Стабильного улучшения не обнаружено.'))+' Вероятности пока не изменяются автоматически.</div></div>';
+  const items=activeAnalyses(),rows=chatProspectiveSample(items),q=chatProspectiveMetrics(rows),c=chatCalibrationAudit(rows),awaiting=new Set(items.filter(a=>a.prov==='chat'&&a.snapshot?.evaluation&&a.resultVerified!==true).map(a=>String(a.mid))).size;
+  return '<div class="bd"><b>Независимый журнал 1X2 до начала матча (Chat V3.6+)</b><div class="why">'+q.n+' уникальных матчей с подтверждённым совпадением события, включая отчёты без ставки; '+awaiting+' ожидают проверки или имеют прежний неподтверждённый итог. Brier '+(q.brier===null?'—':q.brier.toFixed(3))+'; log loss '+(q.logLoss===null?'—':q.logLoss.toFixed(3))+'. '+(q.n<100?'Недостаточно данных для изменения модели.':'Доступна проверка на новой выборке.')+'</div><div class="why">Автопроверка калибровки: '+esc(!c.ready?c.reason:'Обучение '+c.train+', контроль '+c.test+'; T='+c.temperature.toFixed(2)+'. '+(c.passed?'Кандидат прошёл обе контрольные части, требует подтверждения на следующем периоде.':'Стабильного улучшения не обнаружено.'))+' Вероятности пока не изменяются автоматически.</div></div>';
 }
 function reportLearningHtml(ps){
   const rows=reportSample(ps),{q,groups,actions}=reportConclusion(rows);
@@ -6793,9 +6866,9 @@ function applyScore(mid, a, b, via){
   preds.filter(p => p.mid === String(mid) && !p.sub).forEach(p => {
     const st = evalPred(p, t); if (st === 'unknown') return;
     if (!p.sub) histAddPred(p, a, b);
-    p.state = st; p.final = `${a}:${b}`; p.via = via; p.early = false; p.note = ''; p.settledAt = Date.now(); n++;
+    p.state = st; p.final = `${a}:${b}`; p.via = via; p.early = false; p.note = ''; p.settledAt = Date.now(); delete p.resultVerified;delete p.verifiedAt;n++;
   });
-  analyses.filter(x => x.mid === String(mid)).forEach(x => { x.final = `${a}:${b}`; x.ended = x.ended || Date.now(); x.via = via;if(via!=='fonbet')delete x.verifiedAt; });
+  analyses.filter(x => x.mid === String(mid)).forEach(x => { x.final = `${a}:${b}`; x.ended = x.ended || Date.now(); x.via = via;if(via!=='fonbet'){delete x.verifiedAt;delete x.resultVerified;} });
   delete track[String(mid)];
   toast(n ? `Счёт ${a}:${b} применён, проверено ставок: ${n}` : 'Нет ставок, которые можно проверить по счёту');
 }
@@ -6803,7 +6876,7 @@ function legHtml(p){
   return `<div class="hx-leg ${p.state}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
     <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}${betConditionHtml(p,p.market,p.sub,p.conditions)}
     <div class="hx-l">${liveLine(p)} <span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
-    ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
+    ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 function expCard(ex, pm, no){
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean), st = expStatus(ex, pm);
@@ -6856,7 +6929,7 @@ function handleHistAct(b){
   const a = b.dataset.hact;
   if (a === 'set'){
     const p = preds.find(x => x.pid === b.dataset.pid);
-    if (p){ p.state = b.dataset.st; p.note = ''; p.manual = true; p.settledAt = Date.now(); }
+    if (p){ p.state = b.dataset.st; p.note = ''; p.manual = true; delete p.resultVerified;delete p.verifiedAt;p.settledAt = Date.now(); }
   } else if (a === 'score'){
     const inp = b.parentElement.querySelector('.sc-in');
     const mm = String((inp && inp.value) || '').match(/^\s*(\d+)\s*[:\-–]\s*(\d+)\s*$/);

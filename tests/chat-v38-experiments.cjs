@@ -33,7 +33,7 @@ check(Object.keys(mod.chatShadowCandidates(F,{xg:[{...q,n:2},q],continuity:[null
 const original=mod.chatJointThree(F.dist),same=mod.chatShadowCandidates(F,{continuity:[1,1]})['xi-v1'];
 check(same.every((v,i)=>Math.abs(v-original[i])<1e-9),'equal continuity leaves base unchanged');
 const audit=new Function(cut('function chatProspectiveMetrics(','function chatTemperature(')+cut('function chatShadowAudit(','function chatShadowHtml(')+'return chatShadowAudit;')();
-const item=(i)=>({mid:String(i),prov:'chat',sk:'football',via:'fonbet',final:'1:0',verifiedAt:300+i*1000,snapshot:{at:100+i*1000,evaluation:{v:1,identity:'id'+i,start:200+i*1000,featuresAt:90+i*1000,prob:[.4,.3,.3],shadow:{'xg-v1':[.5,.25,.25]}}}});
+const item=(i)=>({mid:String(i),prov:'chat',sk:'football',via:'fonbet',resultVerified:true,final:'1:0',verifiedAt:300+i*1000,snapshot:{at:100+i*1000,evaluation:{v:1,identity:'id'+i,start:200+i*1000,featuresAt:90+i*1000,prob:[.4,.3,.3],shadow:{'xg-v1':[.5,.25,.25]}}}});
 const a=item(1),good=audit([a]);
 check(good['xg-v1'].n===1&&!good['xg-v1'].ready&&good['xi-v1'].n===0,'paired metrics separated');
 check(audit([a,a])['xg-v1'].n===1,'deduplicate same event');
