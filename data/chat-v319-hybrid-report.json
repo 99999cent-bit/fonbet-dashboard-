@@ -1,0 +1,939 @@
+{
+  "version": "V3.19",
+  "source": "Fonbet SSIS + OpenFootball previous season",
+  "historicalOnly": true,
+  "method": "Previous season OpenFootball + same-league Fonbet SSIS past scores; current OpenFootball audit only. Exact aliases with at least five matching scores and zero conflicts, strict predate mask, fixed 705 fixture denominator. Repeat retrospective, not prospective proof.",
+  "sealSHA256": "7e190d6ff3af75ad45d464076ce8cfb9f483a02ffbebc7bd09596c46d2ad0ae9",
+  "truthSHA256": "63478f78e8ad64bbaabcb5f96119041e020bf2256bd7671fab6bab63cbd1fde0",
+  "inputsSeal": "f8ccf833c202862a2456f6d6657207c98aa0e904ea1dc569edc9daf36397ccb0",
+  "modelSHA256": "2ca38efa3077d5127d6caf500c08c21a042b4be19e5f01ee4dd5777f541a872f",
+  "archiveSHA256": {
+    "2025-26_it.1": "e8c895fa42ccc0abd0a371342d715aaba7a7b3558d1fa0c35cfd5596f0fc1f09",
+    "2026-27_it.1": "2972ca60693cc65f455b833e6eefa58edc5df7e086b46a5811f309e51c9e35d2",
+    "2025-26_en.1": "e0396d0ad28701cb79154f36623a5668d0929a8626d38aa50ef0dd3e46991e66",
+    "2026-27_en.1": "f9d6acbd5483bce7aaf2d472db900ed5ad8e411a9d946fce94910476a87d69a0",
+    "2025-26_de.1": "6addc7bfbe64382260b8852bc55cba2b4df220907da4d53cea60bd36f2b48724",
+    "2026-27_de.1": "a0ccff176d29f082d74b5476d125e13aa4e68e68abc2b8cd63bbf2d72f99839c",
+    "2025-26_fr.1": "2f4589923262eca52a716cf29f55f4f606d809ca7de3b5f4c61b17c809227c43",
+    "2026-27_fr.1": "37365a980211b17f67f51f37b28b343430b9785ab4796bae13a0ec7f211a4148",
+    "2025-26_es.1": "c9186671ffa0374ff0ff1730e2cb725da0f736d0f4ddb4fafbce412ee113d436",
+    "2026-27_es.1": "dc943b6facaf56d39121b2a06119d4a66948e350e5d98eb27c6cab3a1e6027c8"
+  },
+  "sources": [
+    {
+      "league": "it.1",
+      "finished": 150,
+      "valid": 150,
+      "invalid": 0,
+      "conflicts": 0,
+      "earliest": "2026-08-22",
+      "latest": "2026-12-14",
+      "rawSha256": "896f9733314603a148185331430eb39ae8668878b9792a159b0421c8bcccd522"
+    },
+    {
+      "league": "en.1",
+      "finished": 150,
+      "valid": 150,
+      "invalid": 0,
+      "conflicts": 0,
+      "earliest": "2026-08-21",
+      "latest": "2026-12-14",
+      "rawSha256": "a32c0d7dc862e6b64c547cf6b3d66986d81be7c28caacd3a37bbdcfa00a40078"
+    },
+    {
+      "league": "de.1",
+      "finished": 117,
+      "valid": 117,
+      "invalid": 0,
+      "conflicts": 0,
+      "earliest": "2026-08-28",
+      "latest": "2026-12-13",
+      "rawSha256": "570946914d5a315c252659997255e7d8fd88622bb74c3a091256214d44a377b8"
+    },
+    {
+      "league": "fr.1",
+      "finished": 126,
+      "valid": 126,
+      "invalid": 0,
+      "conflicts": 0,
+      "earliest": "2026-08-21",
+      "latest": "2026-12-13",
+      "rawSha256": "bed5aac0cd3cc4fa65a9df0dc18c01cc59f1567392ee806c4da575108b9d1c25"
+    },
+    {
+      "league": "es.1",
+      "finished": 162,
+      "valid": 162,
+      "invalid": 0,
+      "conflicts": 0,
+      "earliest": "2026-08-15",
+      "latest": "2026-12-14",
+      "rawSha256": "f510da6796a1ad8c7b687bbbd385c57c8616aa961e862a068310ba7397fae87c"
+    }
+  ],
+  "total": {
+    "available": 705,
+    "direct": {
+      "n": 303,
+      "brier": 0.20105865552640262,
+      "logLoss": 1.0090975321058617,
+      "correct": 157,
+      "accuracy": 0.5181518151815182,
+      "lower95": 0.4620160088661686,
+      "drawActual": 72,
+      "drawCorrect": 0
+    },
+    "hybrid": {
+      "n": 561,
+      "brier": 0.19793288877010679,
+      "logLoss": 0.9963258119240331,
+      "correct": 285,
+      "accuracy": 0.5080213903743316,
+      "lower95": 0.4667381698675007,
+      "drawActual": 132,
+      "drawCorrect": 0
+    },
+    "paired": {
+      "direct": {
+        "n": 303,
+        "brier": 0.20105865552640262,
+        "logLoss": 1.0090975321058617,
+        "correct": 157,
+        "accuracy": 0.5181518151815182,
+        "lower95": 0.4620160088661686,
+        "drawActual": 72,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 303,
+        "brier": 0.2006830893373822,
+        "logLoss": 1.0079995016896186,
+        "correct": 154,
+        "accuracy": 0.5082508250825083,
+        "lower95": 0.4522100782615741,
+        "drawActual": 72,
+        "drawCorrect": 0
+      }
+    },
+    "extra": {
+      "n": 258,
+      "brier": 0.1947030020573766,
+      "logLoss": 0.9826160134784012,
+      "correct": 131,
+      "accuracy": 0.5077519379844961,
+      "lower95": 0.44708356608007177,
+      "drawActual": 60,
+      "drawCorrect": 0
+    },
+    "fallback": {
+      "n": 561,
+      "brier": 0.19813573467968482,
+      "logLoss": 0.9969188657852112,
+      "correct": 288,
+      "accuracy": 0.5133689839572193,
+      "lower95": 0.472058766093874,
+      "drawActual": 132,
+      "drawCorrect": 0
+    },
+    "coverage": {
+      "direct": 0.4297872340425532,
+      "hybrid": 0.7957446808510639,
+      "fallback": 0.7957446808510639
+    },
+    "neither": 144
+  },
+  "byLeague": {
+    "it.1": {
+      "label": "Италия. Серия А",
+      "available": 150,
+      "direct": {
+        "n": 70,
+        "brier": 0.19372185811825574,
+        "logLoss": 0.9787147880685652,
+        "correct": 40,
+        "accuracy": 0.5714285714285714,
+        "lower95": 0.454778365598502,
+        "drawActual": 15,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 120,
+        "brier": 0.1824682549191377,
+        "logLoss": 0.9345249750634683,
+        "correct": 68,
+        "accuracy": 0.5666666666666667,
+        "lower95": 0.47729920885539046,
+        "drawActual": 25,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 70,
+          "brier": 0.19372185811825574,
+          "logLoss": 0.9787147880685652,
+          "correct": 40,
+          "accuracy": 0.5714285714285714,
+          "lower95": 0.454778365598502,
+          "drawActual": 15,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 70,
+          "brier": 0.190474487369027,
+          "logLoss": 0.9679357577894369,
+          "correct": 37,
+          "accuracy": 0.5285714285714286,
+          "lower95": 0.4132188746832562,
+          "drawActual": 15,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 50,
+        "brier": 0.17125952948929274,
+        "logLoss": 0.8877498792471128,
+        "correct": 31,
+        "accuracy": 0.62,
+        "lower95": 0.4815044693099298,
+        "drawActual": 10,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 120,
+        "brier": 0.18436255452285452,
+        "logLoss": 0.9408127427262933,
+        "correct": 71,
+        "accuracy": 0.5916666666666667,
+        "lower95": 0.5022078316314156,
+        "drawActual": 25,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.4666666666666667,
+        "hybrid": 0.8,
+        "fallback": 0.8
+      },
+      "neither": 30
+    },
+    "en.1": {
+      "label": "Англия. Премьер-Лига",
+      "available": 150,
+      "direct": {
+        "n": 70,
+        "brier": 0.2033219213921542,
+        "logLoss": 1.019835130878737,
+        "correct": 37,
+        "accuracy": 0.5285714285714286,
+        "lower95": 0.4132188746832562,
+        "drawActual": 22,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 120,
+        "brier": 0.21325390227219757,
+        "logLoss": 1.0622037259908397,
+        "correct": 53,
+        "accuracy": 0.44166666666666665,
+        "lower95": 0.35599746699537865,
+        "drawActual": 39,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 70,
+          "brier": 0.2033219213921542,
+          "logLoss": 1.019835130878737,
+          "correct": 37,
+          "accuracy": 0.5285714285714286,
+          "lower95": 0.4132188746832562,
+          "drawActual": 22,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 70,
+          "brier": 0.20740131643396276,
+          "logLoss": 1.0360184336476617,
+          "correct": 34,
+          "accuracy": 0.4857142857142857,
+          "lower95": 0.37245878383038566,
+          "drawActual": 22,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 50,
+        "brier": 0.2214475224457261,
+        "logLoss": 1.0988631352712899,
+        "correct": 19,
+        "accuracy": 0.38,
+        "lower95": 0.25862789310193596,
+        "drawActual": 17,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 120,
+        "brier": 0.21087425516447572,
+        "logLoss": 1.0527634660423013,
+        "correct": 56,
+        "accuracy": 0.4666666666666667,
+        "lower95": 0.37982917045799003,
+        "drawActual": 39,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.4666666666666667,
+        "hybrid": 0.8,
+        "fallback": 0.8
+      },
+      "neither": 30
+    },
+    "de.1": {
+      "label": "Германия. Бундеслига",
+      "available": 117,
+      "direct": {
+        "n": 36,
+        "brier": 0.21809679739792964,
+        "logLoss": 1.081576009224826,
+        "correct": 17,
+        "accuracy": 0.4722222222222222,
+        "lower95": 0.3198604151517906,
+        "drawActual": 8,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 88,
+        "brier": 0.20297606404224836,
+        "logLoss": 1.0144136571876614,
+        "correct": 45,
+        "accuracy": 0.5113636363636364,
+        "lower95": 0.40865530398151334,
+        "drawActual": 18,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 36,
+          "brier": 0.21809679739792964,
+          "logLoss": 1.081576009224826,
+          "correct": 17,
+          "accuracy": 0.4722222222222222,
+          "lower95": 0.3198604151517906,
+          "drawActual": 8,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 36,
+          "brier": 0.21894904052515668,
+          "logLoss": 1.0863402550230379,
+          "correct": 17,
+          "accuracy": 0.4722222222222222,
+          "lower95": 0.3198604151517906,
+          "drawActual": 8,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 52,
+        "brier": 0.1919178495540811,
+        "logLoss": 0.9646183202247085,
+        "correct": 28,
+        "accuracy": 0.5384615384615384,
+        "lower95": 0.4050361132695787,
+        "drawActual": 10,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 88,
+        "brier": 0.20262741912656457,
+        "logLoss": 1.0124646475429382,
+        "correct": 45,
+        "accuracy": 0.5113636363636364,
+        "lower95": 0.40865530398151334,
+        "drawActual": 18,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.3076923076923077,
+        "hybrid": 0.7521367521367521,
+        "fallback": 0.7521367521367521
+      },
+      "neither": 29
+    },
+    "fr.1": {
+      "label": "Франция. Лига 1",
+      "available": 126,
+      "direct": {
+        "n": 46,
+        "brier": 0.20838858026707968,
+        "logLoss": 1.036901207725259,
+        "correct": 24,
+        "accuracy": 0.5217391304347826,
+        "lower95": 0.3813741307280402,
+        "drawActual": 7,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 103,
+        "brier": 0.1989483087504456,
+        "logLoss": 0.9976042691939703,
+        "correct": 56,
+        "accuracy": 0.5436893203883495,
+        "lower95": 0.4476593463255317,
+        "drawActual": 18,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 46,
+          "brier": 0.20838858026707968,
+          "logLoss": 1.036901207725259,
+          "correct": 24,
+          "accuracy": 0.5217391304347826,
+          "lower95": 0.3813741307280402,
+          "drawActual": 7,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 46,
+          "brier": 0.2051691430757247,
+          "logLoss": 1.0211866201559352,
+          "correct": 23,
+          "accuracy": 0.5,
+          "lower95": 0.3611893708270325,
+          "drawActual": 7,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 57,
+        "brier": 0.19392798631250083,
+        "logLoss": 0.9785728982422089,
+        "correct": 33,
+        "accuracy": 0.5789473684210527,
+        "lower95": 0.44980141395599427,
+        "drawActual": 11,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 103,
+        "brier": 0.20038611565143896,
+        "logLoss": 1.0046224345161927,
+        "correct": 57,
+        "accuracy": 0.5533980582524272,
+        "lower95": 0.4571921114296619,
+        "drawActual": 18,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.36507936507936506,
+        "hybrid": 0.8174603174603174,
+        "fallback": 0.8174603174603174
+      },
+      "neither": 23
+    },
+    "es.1": {
+      "label": "Испания. Примера дивизион",
+      "available": 162,
+      "direct": {
+        "n": 81,
+        "brier": 0.1937080081501254,
+        "logLoss": 0.9780724199297429,
+        "correct": 39,
+        "accuracy": 0.48148148148148145,
+        "lower95": 0.37599641612884654,
+        "drawActual": 20,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 130,
+        "brier": 0.1938470946158149,
+        "logLoss": 0.979305344641323,
+        "correct": 63,
+        "accuracy": 0.4846153846153846,
+        "lower95": 0.40038822791808587,
+        "drawActual": 32,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 81,
+          "brier": 0.1937080081501254,
+          "logLoss": 0.9780724199297429,
+          "correct": 39,
+          "accuracy": 0.48148148148148145,
+          "lower95": 0.37599641612884654,
+          "drawActual": 20,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 81,
+          "brier": 0.1930336266991177,
+          "logLoss": 0.9761015049796941,
+          "correct": 43,
+          "accuracy": 0.5308641975308642,
+          "lower95": 0.423267185078341,
+          "drawActual": 20,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 49,
+        "brier": 0.19519180688627347,
+        "logLoss": 0.9846014877554446,
+        "correct": 20,
+        "accuracy": 0.40816326530612246,
+        "lower95": 0.2821523852038687,
+        "drawActual": 12,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 130,
+        "brier": 0.19426728613528904,
+        "logLoss": 0.9805333762640457,
+        "correct": 59,
+        "accuracy": 0.45384615384615384,
+        "lower95": 0.37081442081225985,
+        "drawActual": 32,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.5,
+        "hybrid": 0.8024691358024691,
+        "fallback": 0.8024691358024691
+      },
+      "neither": 32
+    }
+  },
+  "blocks": [
+    {
+      "available": 100,
+      "direct": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "accuracy": null,
+        "lower95": null,
+        "drawActual": 0,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 100,
+        "brier": 0.2078354522689862,
+        "logLoss": 1.0411066591639895,
+        "correct": 43,
+        "accuracy": 0.43,
+        "lower95": 0.33733298524110106,
+        "drawActual": 29,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "accuracy": null,
+          "lower95": null,
+          "drawActual": 0,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "accuracy": null,
+          "lower95": null,
+          "drawActual": 0,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 100,
+        "brier": 0.2078354522689862,
+        "logLoss": 1.0411066591639895,
+        "correct": 43,
+        "accuracy": 0.43,
+        "lower95": 0.33733298524110106,
+        "drawActual": 29,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 100,
+        "brier": 0.2078354522689862,
+        "logLoss": 1.0411066591639895,
+        "correct": 43,
+        "accuracy": 0.43,
+        "lower95": 0.33733298524110106,
+        "drawActual": 29,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    },
+    {
+      "available": 100,
+      "direct": {
+        "n": 4,
+        "brier": 0.18174602267833986,
+        "logLoss": 0.9258029892817419,
+        "correct": 3,
+        "accuracy": 0.75,
+        "lower95": 0.3006418425824019,
+        "drawActual": 1,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 100,
+        "brier": 0.19434549709646742,
+        "logLoss": 0.9798952826170231,
+        "correct": 54,
+        "accuracy": 0.54,
+        "lower95": 0.44264860323368227,
+        "drawActual": 24,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 4,
+          "brier": 0.18174602267833986,
+          "logLoss": 0.9258029892817419,
+          "correct": 3,
+          "accuracy": 0.75,
+          "lower95": 0.3006418425824019,
+          "drawActual": 1,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 4,
+          "brier": 0.1878925397596286,
+          "logLoss": 0.9476182264940158,
+          "correct": 3,
+          "accuracy": 0.75,
+          "lower95": 0.3006418425824019,
+          "drawActual": 1,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 96,
+        "brier": 0.1946143703188357,
+        "logLoss": 0.9812401599554817,
+        "correct": 51,
+        "accuracy": 0.53125,
+        "lower95": 0.4321560201442166,
+        "drawActual": 23,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 100,
+        "brier": 0.19409963641321584,
+        "logLoss": 0.9790226731285321,
+        "correct": 54,
+        "accuracy": 0.54,
+        "lower95": 0.44264860323368227,
+        "drawActual": 24,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.04,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    },
+    {
+      "available": 100,
+      "direct": {
+        "n": 48,
+        "brier": 0.17411749167184343,
+        "logLoss": 0.896072620785125,
+        "correct": 30,
+        "accuracy": 0.625,
+        "lower95": 0.4836276351921526,
+        "drawActual": 7,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 100,
+        "brier": 0.17763048156880437,
+        "logLoss": 0.9067731677079108,
+        "correct": 61,
+        "accuracy": 0.61,
+        "lower95": 0.5120301704584074,
+        "drawActual": 14,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 48,
+          "brier": 0.17411749167184343,
+          "logLoss": 0.896072620785125,
+          "correct": 30,
+          "accuracy": 0.625,
+          "lower95": 0.4836276351921526,
+          "drawActual": 7,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 48,
+          "brier": 0.16881269079138952,
+          "logLoss": 0.8716423186903671,
+          "correct": 33,
+          "accuracy": 0.6875,
+          "lower95": 0.5466692858410841,
+          "drawActual": 7,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 52,
+        "brier": 0.18576998074795653,
+        "logLoss": 0.9392016437241045,
+        "correct": 28,
+        "accuracy": 0.5384615384615384,
+        "lower95": 0.4050361132695787,
+        "drawActual": 7,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 100,
+        "brier": 0.18017678599142226,
+        "logLoss": 0.9184997127133944,
+        "correct": 58,
+        "accuracy": 0.58,
+        "lower95": 0.4820648670304296,
+        "drawActual": 14,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.48,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    },
+    {
+      "available": 100,
+      "direct": {
+        "n": 90,
+        "brier": 0.1960287049510258,
+        "logLoss": 0.9872859381669122,
+        "correct": 48,
+        "accuracy": 0.5333333333333333,
+        "lower95": 0.4310218745393534,
+        "drawActual": 20,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 100,
+        "brier": 0.1906560073732895,
+        "logLoss": 0.9659644426130631,
+        "correct": 54,
+        "accuracy": 0.54,
+        "lower95": 0.44264860323368227,
+        "drawActual": 21,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 90,
+          "brier": 0.1960287049510258,
+          "logLoss": 0.9872859381669122,
+          "correct": 48,
+          "accuracy": 0.5333333333333333,
+          "lower95": 0.4310218745393534,
+          "drawActual": 20,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 90,
+          "brier": 0.1995421109214047,
+          "logLoss": 1.0025524392184146,
+          "correct": 45,
+          "accuracy": 0.5,
+          "lower95": 0.3988372282354734,
+          "drawActual": 20,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 10,
+        "brier": 0.11068107544025188,
+        "logLoss": 0.6366724731649007,
+        "correct": 9,
+        "accuracy": 0.9,
+        "lower95": 0.5958499732047616,
+        "drawActual": 1,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 100,
+        "brier": 0.1874939419999484,
+        "logLoss": 0.9522245916667111,
+        "correct": 57,
+        "accuracy": 0.57,
+        "lower95": 0.4721538954921231,
+        "drawActual": 21,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 0.9,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    },
+    {
+      "available": 100,
+      "direct": {
+        "n": 100,
+        "brier": 0.2142506969807069,
+        "logLoss": 1.0683731423051515,
+        "correct": 50,
+        "accuracy": 0.5,
+        "lower95": 0.4038315303659957,
+        "drawActual": 28,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 100,
+        "brier": 0.21344222389905085,
+        "logLoss": 1.0667097114094253,
+        "correct": 48,
+        "accuracy": 0.48,
+        "lower95": 0.38464551758051896,
+        "drawActual": 28,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 100,
+          "brier": 0.2142506969807069,
+          "logLoss": 1.0683731423051515,
+          "correct": 50,
+          "accuracy": 0.5,
+          "lower95": 0.4038315303659957,
+          "drawActual": 28,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 100,
+          "brier": 0.21344222389905085,
+          "logLoss": 1.0667097114094253,
+          "correct": 48,
+          "accuracy": 0.48,
+          "lower95": 0.38464551758051896,
+          "drawActual": 28,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "accuracy": null,
+        "lower95": null,
+        "drawActual": 0,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 100,
+        "brier": 0.2142506969807069,
+        "logLoss": 1.0683731423051515,
+        "correct": 50,
+        "accuracy": 0.5,
+        "lower95": 0.4038315303659957,
+        "drawActual": 28,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 1,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    },
+    {
+      "available": 61,
+      "direct": {
+        "n": 61,
+        "brier": 0.20931960311270717,
+        "logLoss": 1.0385050132414064,
+        "correct": 26,
+        "accuracy": 0.4262295081967213,
+        "lower95": 0.3101522193852528,
+        "drawActual": 16,
+        "drawCorrect": 0
+      },
+      "hybrid": {
+        "n": 61,
+        "brier": 0.20736695703885386,
+        "logLoss": 1.0310467891514907,
+        "correct": 25,
+        "accuracy": 0.4098360655737705,
+        "lower95": 0.2953533743182536,
+        "drawActual": 16,
+        "drawCorrect": 0
+      },
+      "paired": {
+        "direct": {
+          "n": 61,
+          "brier": 0.20931960311270717,
+          "logLoss": 1.0385050132414064,
+          "correct": 26,
+          "accuracy": 0.4262295081967213,
+          "lower95": 0.3101522193852528,
+          "drawActual": 16,
+          "drawCorrect": 0
+        },
+        "hybrid": {
+          "n": 61,
+          "brier": 0.20736695703885386,
+          "logLoss": 1.0310467891514907,
+          "correct": 25,
+          "accuracy": 0.4098360655737705,
+          "lower95": 0.2953533743182536,
+          "drawActual": 16,
+          "drawCorrect": 0
+        }
+      },
+      "extra": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "accuracy": null,
+        "lower95": null,
+        "drawActual": 0,
+        "drawCorrect": 0
+      },
+      "fallback": {
+        "n": 61,
+        "brier": 0.20931960311270717,
+        "logLoss": 1.0385050132414064,
+        "correct": 26,
+        "accuracy": 0.4262295081967213,
+        "lower95": 0.3101522193852528,
+        "drawActual": 16,
+        "drawCorrect": 0
+      },
+      "coverage": {
+        "direct": 1,
+        "hybrid": 1,
+        "fallback": 1
+      },
+      "neither": 0
+    }
+  ],
+  "newProspectiveN": 0,
+  "productionModelChanged": false,
+  "prospectiveJournal": "fonbet-ssis-hybrid (browser, separate research only)",
+  "note": "Repeated SSIS fixture cohort; exact English aliases fixed after name audit. Previous season data and strict current-day audit only. No historical match counts toward the prospective goal. Source snapshots and archive SHA256 in seal."
+}
