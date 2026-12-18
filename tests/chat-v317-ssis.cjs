@@ -1,0 +1,48 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),cut=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i);assert(i>=0&&j>i,a);return h.slice(i,j);};
+const lib=new Function(cut('function chatCyber(','function chatArchiveMatches(')+cut('function chatOpenLeague(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('const nmOf =','function ssisLeagueAvg(')+'return {ssisReviewMatches,ssisVerifiedLeague,ssisForm,stv,chatForecastDist,chatJointThree};')();
+const now=Date.UTC(2026,11,18,12),D=86400,start=(now/1000)+2*D,day=t=>new Date(t*1000).toISOString().slice(0,10);
+const p=(id,order,score)=>({id:String(id),order,name:{rus:'Команда '+id},...(score==null?{}:{stats:[{kind:'30',value:String(score)}]})});
+const m={id:1000,t1id:'1',t2id:'2',team1:'Команда 1',team2:'Команда 2',sport:'Футбол',sportKey:'football',league:'Италия. Серия А',start,status:'upcoming'};
+const target={id:'1000',iid:'4000',startTime:start,state:'1',participants:[p(2,2),p(1,1)]};
+const R={eventId:1000,eventIid:'4000',sport:1,startTime:start,eventGroup:{iid:'5'},participants:target.participants};
+const past=Array.from({length:120},(_,i)=>{const a=i%8+1,b=(i+1+Math.floor(i/8)%7)%8+1;return {iid:String(5000+i),startTime:Math.floor(now/1000)-(120-i)*D,state:'10',participants:[p(a,1,i%4),p(b,2,(i+2)%3)]};});
+const SI={sport:'1',eventGroupsStats:[{eventGroup:{iid:'5'},events:[target,...past]},{eventGroup:{iid:'6'},events:past.slice(0,10)}]};
+assert(lib.ssisReviewMatches(m,R));assert(!lib.ssisReviewMatches({...m,t1id:'9'},R));
+assert(!lib.ssisReviewMatches({...m,start:start+61},R));
+let good=lib.ssisVerifiedLeague(m,R,SI,now);assert.equal(good.rows.length,120);assert.ok(good.fit?.variants);assert.equal(good.fit.src,'fonbet-ssis');
+const pred=q=>lib.chatJointThree(lib.chatForecastDist(q.fit,m,{rem:1}).dist);
+assert.ok(Math.abs(pred(good).reduce((a,b)=>a+b,0)-1)<1e-8);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const poisoned=clone(SI);poisoned.eventGroupsStats[0].events[0]={...target,state:'10',participants:[p(1,1,20),p(2,2,0)]};
+poisoned.eventGroupsStats[0].events.push({...past[0],iid:'8000',startTime:now/1000-1,participants:[p(1,1,20),p(2,2,0)]});
+poisoned.eventGroupsStats[0].events.push({...past[1],iid:'8001',startTime:start+3600});
+assert.deepEqual(pred(lib.ssisVerifiedLeague(m,R,poisoned,now)),pred(good));
+const conflict=clone(SI);conflict.eventGroupsStats[0].events.push({...past[0],participants:[p(1,1,20),p(2,2,20)]});
+const c=lib.ssisVerifiedLeague(m,R,conflict,now);assert.equal(c.conflicts,1);assert.equal(c.rows.length,119);
+const wrong=clone(SI);wrong.eventGroupsStats[0].events[0].participants=[p(3,1),p(2,2)];assert.equal(lib.ssisVerifiedLeague(m,R,wrong,now),null);
+const nullScore=clone(SI);nullScore.eventGroupsStats[0].events[1].participants[0].stats=[{kind:'30',value:null}];assert.equal(lib.ssisVerifiedLeague(m,R,nullScore,now).rows.length,119);
+assert.equal(lib.stv([{kind:30,value:''}],'30'),null);assert.equal(lib.stv([{kind:30,value:'0'},{kind:'30',value:'1'}],'30'),null);assert.equal(lib.stv([{kind:30,value:'0'}],'30'),0);
+const team={id:'1',lastEvents:[],lastEventsParticipantStats:Array.from({length:40},(_,i)=>({eventIid:String(i),eventStartTime:now/1000-(i+1)*D,participantOrder:1,stats:[{kind:'30',value:'1'}],rivalStats:[{kind:'30',value:'0'}]}))};
+assert.equal(lib.ssisForm(team,start).n,10);assert.equal(lib.ssisForm(team,start,30).n,30);
+const liveDir=process.argv[2];if(liveDir){
+ const R=JSON.parse(fs.readFileSync(path.join(liveDir,'eventReview.json'))).response,SI=JSON.parse(fs.readFileSync(path.join(liveDir,'seasonInfo.json'))).response,LU=JSON.parse(fs.readFileSync(path.join(liveDir,'eventLineups.json'))).response;
+ const parties=R.participants.slice().sort((a,b)=>a.order-b.order),m={id:R.eventId,t1id:parties[0].id,t2id:parties[1].id,team1:parties[0].name.rus,team2:parties[1].name.rus,sport:'Футбол',sportKey:'football',league:'Италия. Серия А. Сезон 26/27',start:R.startTime,status:'upcoming'};
+ const result=lib.ssisVerifiedLeague(m,R,SI,now);
+ assert(lib.ssisReviewMatches(m,LU));assert.ok(result?.fit?.variants);
+ console.log(JSON.stringify({fixture:m.team1+' — '+m.team2,source:'Fonbet SSIS',leagueRows:result.rows.length,form:parties.map(p=>lib.ssisForm(p,now/1000,30).n),lineupCurrent:LU.participants.map(p=>String(p.lineupEventIid)===String(LU.eventIid)),matchCounts:[result.fit.A.n,result.fit.B.n],probabilityNormalized:Math.abs(pred(result).reduce((a,b)=>a+b,0)-1)<1e-8,conflicts:result.conflicts}));
+}
+console.log('PASS V3.17 verified same league, strict fixture match, full league model, future/same day mask, conflicting duplicates, zero/missing scores and expanded form');
+const baseCode=cut('function chatCyber(','function chatArchiveMatches(')+cut('function chatOpenLeague(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('const nmOf =','function ssisText(');
+const mockDate=class extends Date{static now(){return now;}};
+(async()=>{
+ const extStats={},ssisState={},modelCache={[m.id]:{}},calls=[],R2={...R,hasSeasonInfo:false,hasLineups:false,participants:[{...p(1,1),lastEventsParticipantStats:team.lastEventsParticipantStats,lastEvents:[]},{...p(2,2),lastEventsParticipantStats:team.lastEventsParticipantStats,lastEvents:[]}]},LU={...R2};
+ const get=async(k,id)=>{calls.push(k);assert.equal(id,m.id);if(k==='eventReview')return R2;if(k==='seasonInfo')return SI;if(k==='eventLineups')return LU;throw Error(k);};
+ const make=fn=>new Function('Date','ssisGet','extStats','ssisState','modelCache','chatEventIdentity','chatFreshExternal',baseCode+'return {ssisBundle,chatSsisLeagueStats};')(mockDate,fn,extStats,ssisState,modelCache,x=>JSON.stringify([x.id,x.start,x.t1id,x.t2id]),(m,r,at)=>r?.identity===JSON.stringify([m.id,m.start,m.t1id,m.t2id])&&at-r.at<1800000&&at>=r.at);
+ const x=make(get),f=await x.ssisBundle(m);
+ assert.equal(f.league.rows.length,120);assert.ok(f.LU);assert.deepEqual(new Set(calls),new Set(['eventReview','seasonInfo','eventLineups']));assert.ok(x.chatSsisLeagueStats(m,now)?.variants);assert.equal(x.chatSsisLeagueStats({...m,start:m.start+1},now),null);assert.equal(modelCache[m.id],undefined);
+ const failure=make(async k=>{if(k==='eventReview')return R2;throw Error('offline');});const fallback=await failure.ssisBundle(m);assert.equal(fallback.league,null);assert.equal(fallback.A.n,10);assert.equal(fallback.errs.length,2);
+ const wrong=make(async()=>({...R2,eventId:9000}));await assert.rejects(wrong.ssisBundle(m),/другое событие/);
+ console.log('PASS direct bundle requests all endpoints without keys, stores verified model, preserves safe fallback when optional endpoints fail');
+})().catch(e=>{console.error(e);process.exitCode=1;});

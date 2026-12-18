@@ -51,13 +51,13 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
- assert.match(await page.locator('.logo').textContent(),/V3\.16/);
+ assert.match(await page.locator('.logo').textContent(),/V3\.17/);
  await page.evaluate(()=>document.getElementById('chatDiagButton').click());
  await page.waitForFunction(()=>document.getElementById('chatDiagStatus').textContent.includes('ключ не задан'),{timeout:10000});
  assert.match(await page.locator('#chatDiagStatus').textContent(),/нет подтверждённого доступа/);
  const values=await page.evaluate(()=>({xg:typeof chatApiXg==='function',prospective:typeof chatProspectiveSample==='function',age:typeof chatDataAge==='function',adaptive:typeof chatAdaptiveAdvance==='function',meta:typeof chatMetaPredict==='function'}));
  assert.deepEqual(values,{xg:true,prospective:true,age:true,adaptive:true,meta:true});
- console.log('PASS mobile dashboard loads V3.16 and analytics functions');
+ console.log('PASS mobile dashboard loads V3.17 and analytics functions');
  await page.locator('#aiProvMain').selectOption('chat');
  await page.locator('#chatPartnerMain').waitFor({state:'visible'});
  assert.equal(await page.locator('#chatPartnerMain').inputValue(),'off');
