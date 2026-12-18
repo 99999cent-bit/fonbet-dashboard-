@@ -26,6 +26,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/chat-v311-learning.cjs
+      - run: node tests/chat-v313-lab.cjs
       - run: node scripts/chat-learning.cjs
       - name: Save public forecasts and learning report
         run: |

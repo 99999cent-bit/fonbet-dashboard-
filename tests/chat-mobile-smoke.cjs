@@ -51,13 +51,13 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
- assert.match(await page.locator('.logo').textContent(),/V3\.12/);
+ assert.match(await page.locator('.logo').textContent(),/V3\.13/);
  await page.evaluate(()=>document.getElementById('chatDiagButton').click());
  await page.waitForFunction(()=>document.getElementById('chatDiagStatus').textContent.includes('ключ не задан'),{timeout:10000});
  assert.match(await page.locator('#chatDiagStatus').textContent(),/нет подтверждённого доступа/);
  const values=await page.evaluate(()=>({xg:typeof chatApiXg==='function',prospective:typeof chatProspectiveSample==='function',age:typeof chatDataAge==='function'}));
  assert.deepEqual(values,{xg:true,prospective:true,age:true});
- console.log('PASS mobile dashboard loads V3.12 and analytics functions');
+ console.log('PASS mobile dashboard loads V3.13 and analytics functions');
  await page.locator('#aiProvMain').selectOption('chat');
  await page.locator('#chatPartnerMain').waitFor({state:'visible'});
  assert.equal(await page.locator('#chatPartnerMain').inputValue(),'off');
@@ -81,6 +81,12 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  await page.locator('#chatPartnerMain').selectOption('openai');
  await page.waitForFunction(()=>document.getElementById('keyStatus').textContent.includes('доступно моделей: 2'));
  assert.equal(await page.locator('#modelSelect').inputValue(),'gpt-6.2-sol');
+ await page.locator('#chatDepthMain').selectOption('deep');
+ assert.equal(await page.evaluate(()=>aiCfg.chatDepth),'deep');
+ assert.equal(await page.locator('#chatDepth').inputValue(),'deep');
+ await page.locator('#chatStrongModel').click();
+ assert.equal(await page.locator('#modelSelect').inputValue(),'gpt-6.2-sol');
+ await page.locator('#chatDepthMain').selectOption('standard');
  await page.locator('#chatPartnerMain').selectOption('off');
  assert.equal(await page.locator('#modelSelect').isDisabled(),true);
  console.log('PASS mobile hybrid choice, autonomous fallback, relay model selection and retention');
