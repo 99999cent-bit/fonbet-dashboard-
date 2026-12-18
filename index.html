@@ -386,7 +386,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.10</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.11</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -513,7 +513,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
       <div id="chatWeightsBox" style="display:none;border:1px solid var(--border);border-radius:10px;padding:10px;margin-top:10px">
         <b>🤖 Chat — веса спортивных факторов</b>
         <div class="hint" style="text-align:left">Веса задают относительную важность факторов. Они автоматически нормализуются при расчёте. Коэффициенты не входят в оценку спортивной силы.</div>
-        <label><input type="checkbox" id="chatDeepSeek"> DeepSeek (необязательно)</label><br><label><input type="checkbox" id="chatAuto"> Стандартные веса факторов</label><div id="chatLearnInfo"></div><div id="chatWeights"></div>
+        <label><input type="checkbox" id="chatDeepSeek"> DeepSeek (необязательно)</label><br><label><input type="checkbox" id="chatAuto"> Стандартные веса факторов</label><br><label><input type="checkbox" id="chatLearnApply"> Применять проверенную автокалибровку Chat</label><div id="chatLearnInfo"></div><div id="chatWeights"></div>
         <button type="button" class="btn-small" id="chatWeightsReset" style="margin-top:8px">↺ Сбросить веса</button>
       </div>
       <div class="bd"><b>Диагностика спортивных источников</b><div class="hint" style="text-align:left">Проверка с этого устройства. Использует текущий активный ключ каждого источника, если настроен; ключи не отображаются.</div><button type="button" class="btn-small" id="chatDiagButton">Проверить источники Chat</button><div id="chatDiagStatus" class="hint" role="status" style="white-space:pre-wrap;text-align:left">Проверка ещё не запускалась.</div></div>
@@ -675,6 +675,7 @@ window.addEventListener('load', () => {
   initMatchModal();
   initStats();
   restoreBackupPreferences();
+  chatStudyLoad();chatLearnRefresh();setInterval(chatLearnRefresh,15*60e3);window.addEventListener('online',()=>chatLearnRefresh(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatLearnRefresh();});
 
   loadModels();
   loadOdds();
@@ -1057,7 +1058,7 @@ function processData(data){
 
   parsedMatches = fresh.concat([...finishedStore.values()]);
   matchById = {}; parsedMatches.forEach(m => matchById[m.id] = m);
-  syncResults(false).then(() => { if (!resOk) maybeResolve(); }); syncTracker(false, fresh); lineupRecheck();
+  syncResults(false).then(() => { if (!resOk) maybeResolve(); }); syncTracker(false, fresh); lineupRecheck();chatStudyTick(fresh);
   updateDiag(data, fresh);
   renderAll();
 }
@@ -1527,7 +1528,7 @@ const kOpen = new Set(), kShow = new Set();
 
 function loadAi(){
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e){ return d; } };
-  aiCfg = Object.assign({ prov:'gemini', analyst:'provider', chatDeepSeek:false, chatAuto:true, chatWeights:CHAT_WEIGHT_DEFAULTS, fallback:false, base:{}, model:{}, useAfb:true, scoutOther:false, scoutN:null, diverse:true }, get('fb_ai', {}));
+  aiCfg = Object.assign({ prov:'gemini', analyst:'provider', chatDeepSeek:false, chatAuto:true, chatLearnApply:true, chatWeights:CHAT_WEIGHT_DEFAULTS, fallback:false, base:{}, model:{}, useAfb:true, scoutOther:false, scoutN:null, diverse:true }, get('fb_ai', {}));
   aiCfg.chatWeights = Object.assign({}, CHAT_WEIGHT_DEFAULTS, aiCfg.chatWeights || {});
   aiCfg.base = aiCfg.base || {}; aiCfg.model = aiCfg.model || {};
   aiKeys = get('fb_ai_keys', null); aiIdx = get('fb_ai_idx', {}) || {};
@@ -2028,7 +2029,7 @@ function setProv(p){
 function renderChatWeights(){
   const box = $('chatWeightsBox'), host = $('chatWeights'); if (!box || !host) return;
   box.style.display = aiCfg.analyst === 'chat' ? 'block' : 'none';
-  $('chatDeepSeek').checked=aiCfg.chatDeepSeek; $('chatAuto').checked=aiCfg.chatAuto; $('chatLearnInfo').textContent=chatHistory().text;
+  $('chatDeepSeek').checked=aiCfg.chatDeepSeek; $('chatAuto').checked=aiCfg.chatAuto; $('chatLearnApply').checked=aiCfg.chatLearnApply!==false; $('chatLearnInfo').textContent=chatHistory().text;
   host.innerHTML = Object.keys(CHAT_WEIGHT_DEFAULTS).map(k => `<label style="display:block;margin-top:8px;font-size:12px"><span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(CHAT_WEIGHT_LABELS[k])}</span><b id="chatWeightVal-${k}">${Number(aiCfg.chatWeights[k]) || 0}%</b></span><input type="range" min="0" max="50" step="5" value="${Math.max(0,Math.min(50,Number(aiCfg.chatWeights[k]) || 0))}" data-chat-weight="${k}" style="width:100%"></label>`).join('');
   host.querySelectorAll('[data-chat-weight]').forEach(el => el.addEventListener('input', () => { aiCfg.chatAuto=false; $('chatAuto').checked=false; const k = el.dataset.chatWeight; aiCfg.chatWeights[k] = Number(el.value); const v = $('chatWeightVal-' + k); if (v) v.textContent = el.value + '%'; saveAi(); }));
 }
@@ -2051,6 +2052,7 @@ function initAiSettings(){
   $('aiFallback').addEventListener('change', () => { aiCfg.fallback = $('aiFallback').checked; saveAi(); });
   renderChatWeights();
   $('chatDeepSeek').onchange=()=>setChatDeepSeek($('chatDeepSeek').checked);
+  $('chatLearnApply').onchange=()=>{aiCfg.chatLearnApply=$('chatLearnApply').checked;saveAi();renderStats();};
   $('chatAuto').onchange=()=>{aiCfg.chatAuto=$('chatAuto').checked;saveAi();renderChatWeights();};
   $('chatWeightsReset').addEventListener('click', () => { aiCfg.chatWeights = Object.assign({}, CHAT_WEIGHT_DEFAULTS); saveAi(); renderChatWeights(); });
   renderKeyBlocks();
@@ -3794,6 +3796,8 @@ function chatIndependentStats(m){
   const freshApi=provHasKeys('apifb')&&aiCfg.useAfb!==false&&chatFreshExternal(m,P)&&!chatDataAge(m,P.fit)?.stale;
   if(chatArchiveMatches(m,O)&&!chatDataAge(m,O)?.stale)return freshApi?chatMergeSourceEvidence(O,P.fit):O;
   if(freshApi)return P.fit;
+  if(chatArchiveMatches(m,O)&&O.sourceConflict)return O;
+  const fb=chatFonbetLeagueFit(m);if(fb&&!chatFormatIssue(m,fb))return fb;
   if(chatArchiveMatches(m,O))return O;
   const S=chatFallbackStats(m);
   if(S&&Number.isFinite(S.lh)&&Number.isFinite(S.la)&&S.lh>0&&S.la>0&&S.n>=5)return S;
@@ -3801,7 +3805,7 @@ function chatIndependentStats(m){
 }
 function chatSourceText(S){
   if(!S)return 'Нет подтверждённой истории команд';
-  const name=S.src==='openfootball'?'OpenFootball':S.src==='openligadb'?'OpenLigaDB (ODbL, данные сообщества)':S.src==='footdata'?'Football-Data.org':S.src==='apifb'?'API-Football (архив результатов)':S.src==='fonbet'?'Матч-центр Фонбета':'Архив Фонбета';
+  const name=S.src==='openfootball'?'OpenFootball':S.src==='openligadb'?'OpenLigaDB (ODbL, данные сообщества)':S.src==='footdata'?'Football-Data.org':S.src==='apifb'?'API-Football (архив результатов)':S.src==='fonbet'?'Матч-центр Фонбета':S.src==='fonbet-archive'?'Проверенный архив Фонбета (лига)':'Архив Фонбета';
   return name+'; минимум '+S.n+' матчей на команду'+(S.model?' · '+S.matches+' матчей лиги · поправка на соперников и поле':' · возможна смесь турниров')+(S.checkedSources?.length>1?' · доступные архивы: '+S.checkedSources.join(' и ')+' · совпадающих записей в попарных сверках: '+(S.sourceAudits||[]).reduce((n,x)=>n+x.overlap,0):'')+(S.sourceConflict?' · источники расходятся':'')+(S.staleSources?.length?' · устаревшие архивы: '+S.staleSources.join(', '):'')+(S.fdWanted&&!S.checkedSources?.includes('Football-Data.org')?' · Football-Data.org: нет подтверждённого совпадения / доступа':'');
 }
 function chatDataAge(m,S){
@@ -3998,7 +4002,7 @@ function chatMatchQuality(rows){
 function chatHistory(sk){
   const rows=reportSample(activePreds()).filter(x=>x.p.aiProv==='chat'&&(!sk||x.p.sk===sk)&&x.p.via==='fonbet');
   const n=rows.length,wins=rows.reduce((v,x)=>v+x.y,0),bias=n?rows.reduce((v,x)=>v+x.prob-x.y,0)/n:0,brier=n?rows.reduce((v,x)=>v+(x.prob-x.y)**2,0)/n:0,q=chatMatchQuality(rows);
-  return {n,bias,matchCount:q.n,matchBrier:q.brier,text:'История Chat (подтверждённые результаты Фонбета): '+n+' проверенных прогнозов, '+wins+' успешных; Brier '+(n?brier.toFixed(3):'—')+'. Уникальных матчей: '+q.n+'; Brier с равным весом матча '+(q.brier===null?'—':q.brier.toFixed(3))+'. '+(q.n<30?'Мало независимых матчей для выводов. ':'')+'История используется для контроля качества, без неподтверждённой автоматической коррекции вероятностей.'};
+  return {n,bias,matchCount:q.n,matchBrier:q.brier,text:'История Chat (подтверждённые результаты Фонбета): '+n+' проверенных прогнозов, '+wins+' успешных; Brier '+(n?brier.toFixed(3):'—')+'. Уникальных матчей: '+q.n+'; Brier с равным весом матча '+(q.brier===null?'—':q.brier.toFixed(3))+'. '+(q.n<30?'Мало независимых матчей для выводов. ':'')+'История используется для контроля качества. Подтверждённая серверная калибровка может применяться к 1X2.'};
 }
 function chatAutoWeights(m){
   if(!aiCfg.chatAuto)return;
@@ -4082,12 +4086,179 @@ function chatShadowCandidates(F,features){
   }
   return out;
 }
+/* A public learning report is not a betting journal. Apply only a validated,
+   fresh correction to the same pre-match OpenFootball 1X2 cohort. */
+const CHAT_LEARN_MODEL='chat-ensemble-180-360-v1',CHAT_LEARN_URL='https://raw.githubusercontent.com/99999cent-bit/fonbet-dashboard-/main/data/chat-learning-summary.json';
+let chatLearnReport=null,chatLearnError='',chatLearnLast=0,chatLearnBusy=false;
+/* Local prospective lab: separate from personal bets/trash, source-specific evidence. */
+const chatLocalEngine=(()=>{
+const MODEL=CHAT_LEARN_MODEL,LEAGUES=['en.1','de.1','fr.1','it.1','es.1'];
+const DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10),season=d=>{const y=+d.slice(0,4)-(Number(d.slice(5,7))<7);return y+'-'+String(y+1).slice(-2);},prev=s=> (+s.slice(0,4)-1)+'-'+s.slice(2,4);
+const dateOK=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(Date.parse(d))===d;
+const probOK=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&x>0&&x<1)&&Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-6;
+const temps=[.85,.9,.95,1,1.05,1.1,1.15],temp=(p,t)=>{const w=p.map(x=>Math.pow(x,1/t)),s=w.reduce((a,b)=>a+b,0);return w.map(x=>x/s);};
+const fresh=()=>({version:1,model:MODEL,rows:[],candidate:null,active:null,lastAttemptCount:0,events:[],retro:{},updatedAt:0,sources:{}});
+function validRow(r,now){return r&&LEAGUES.includes(r.league)&&typeof r.key==='string'&&dateOK(r.date)&&Number.isFinite(r.at)&&r.at>0&&iso(r.at)<r.date&&r.at<=now&&probOK(r.raw)&&probOK(r.p)&&r.model===MODEL;}
+function scored(st,now){const ids=new Set(),bad=new Set(),out=[];for(const r of st.rows){if(ids.has(r.key))bad.add(r.key);ids.add(r.key);
+ if(!validRow(r,now)||r.conflict||!Array.isArray(r.score)||r.score.length!==2||!r.score.every(x=>Number.isInteger(x)&&x>=0&&x<=20)||!Number.isFinite(r.verifiedAt)||r.verifiedAt>now||iso(r.verifiedAt)<=r.date||r.verifiedAt<=r.at)continue;
+ out.push({...r,y:r.score[0]>r.score[1]?0:r.score[0]===r.score[1]?1:2});}
+ return out.filter(r=>!bad.has(r.key)).sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));}
+function metrics(rows,t=null){let b=0,l=0,correct=0,over=0,btts=0;for(const r of rows){const p=t===null?r.p:temp(r.raw,t);b+=p.reduce((s,x,i)=>s+(x-Number(i===r.y))**2,0)/3;l-=Math.log(Math.max(1e-12,p[r.y]));correct+=Number(p.indexOf(Math.max(...p))===r.y);over+=Number((r.over>=.5)===(r.score[0]+r.score[1]>2));btts+=Number((r.btts>=.5)===(r.score[0]>0&&r.score[1]>0));}
+ const n=rows.length;return {n,brier:n?b/n:null,logLoss:n?l/n:null,correct,over,btts};}
+function compare(rows,t){return {base:metrics(rows,1),candidate:metrics(rows,t)};}
+function passed(x){return x.base.n>=50&&x.candidate.brier<x.base.brier-.001&&x.candidate.logLoss<x.base.logLoss-.002;}
+const proof=rows=>rows.map(r=>[r.key,r.score.join(':')]);
+const blocks=(rows,t)=>[compare(rows.slice(0,50),t),compare(rows.slice(50,100),t)];
+function event(st,now,type,detail){st.events.push({at:now,type,detail});st.events=st.events.slice(-40);}
+function evidenceOK(ev,rows){const by=new Map(rows.map(x=>[x.key,x.score.join(':')]));return Array.isArray(ev)&&ev.length&&ev.every(([k,s])=>by.get(k)===s);}
+function advance(st,now){
+ const rows=scored(st,now);
+ for(const key of ['candidate','active'])if(st[key]&&!evidenceOK(st[key].evidence,rows)){event(st,now,'invalidate',key+' — изменились или исчезли проверенные данные');st[key]=null;st.lastAttemptCount=rows.length;}
+ if(st.active){
+  const a=st.active;
+  // Continued monitoring on each completed, non-overlapping 100-match block.
+  const all=rows.filter(r=>r.at>a.activatedAt&&r.calibrationId===a.id),k=Math.floor(all.length/100);
+  for(let i=(a.monitorBlock||0)+1;i<=k;i++){const c=compare(all.slice((i-1)*100,i*100),a.t);a.monitorBlock=i;a.monitor=c;if(c.candidate.brier>c.base.brier+.001||c.candidate.logLoss>c.base.logLoss+.002){event(st,now,'rollback',{id:a.id,metrics:c});st.active=null;st.lastAttemptCount=rows.length;break;}event(st,now,'monitor',{block:i,metrics:c});}
+  return;
+ }
+ if(st.candidate){
+  const c=st.candidate,held=rows.filter(r=>r.at>c.proposedAt).slice(0,100);
+  c.progress=held.length;
+  if(held.length<100)return;
+  const checks=blocks(held,c.t);
+  if(checks.every(passed)){st.active={id:c.id,t:c.t,activatedAt:now,proofCount:100,evidence:[...c.evidence,...proof(held)],checks,monitorBlock:0};event(st,now,'activate',{id:c.id,t:c.t,checks});}
+  else event(st,now,'reject',{id:c.id,t:c.t,checks});
+  st.candidate=null;st.lastAttemptCount=rows.length;return;
+ }
+ if(rows.length<300||rows.length<st.lastAttemptCount+100&&st.lastAttemptCount>0)return;
+ // Train only on results that were already known before the retrospective validation block.
+ const held=rows.slice(-100),boundary=held[0].at,train=rows.slice(0,-100).filter(x=>x.verifiedAt<boundary);
+ if(train.length<200)return;
+ const t=temps.map(t=>({t,loss:metrics(train,t).logLoss})).sort((a,b)=>a.loss-b.loss||Math.abs(a.t-1)-Math.abs(b.t-1))[0].t;
+ const checks=blocks(held,t);st.lastAttemptCount=rows.length;
+ if(t===1||!checks.every(passed)){event(st,now,'no-change',{t,checks,train:train.length});return;}
+ st.candidate={id:'cal-'+now,t,proposedAt:now,progress:0,evidence:proof([...train,...held]),checks,train:train.length};
+ event(st,now,'propose',{id:st.candidate.id,t,train:train.length,checks});
+}
+
+return {fresh,advance,scored,metrics,temp,probOK,iso,LEAGUES,MODEL};
+})();
+const CHAT_STUDY_SOURCES=['openfootball','openligadb','footdata','apifb','fonbet-archive'];
+let chatStudy={},chatStudyBusy=false,chatStudyLast=0,chatStudyNote='',chatStudyRetries=new Map();
+function chatStudyLoad(){
+  try{const x=JSON.parse(localStorage.getItem('fb_chat_study_v1')||'{}');chatStudy=Object.fromEntries(CHAT_STUDY_SOURCES.flatMap(k=>{const s=x[k];return s?.version===1&&s.model===CHAT_LEARN_MODEL&&Array.isArray(s.rows)?[[k,s]]:[];}));}catch(e){chatStudy={};}
+}
+function chatStudySave(){try{localStorage.setItem('fb_chat_study_v1',JSON.stringify(chatStudy));return true;}catch(e){chatStudyNote='Хранилище переполнено: новые прогнозы не сохранены.';return false;}}
+function chatStudyState(src){return chatStudy[src]||(chatStudy[src]=chatLocalEngine.fresh());}
+function chatStudyRows(){return Object.values(chatStudy).flatMap(s=>s.rows);}
+function chatStudyNeeds(r,now){return !r.conflict&&r.ms*1000<now-20*60e3&&(!r.score||now-r.ms*1000<14*864e5&&now-(r.checkedAt||r.verifiedAt||0)>12*3600e3);}
+function chatStudySettle(found,now){
+  let changed=false;
+  for(const r of chatStudyRows()){
+    const x=found[String(r.mid)];if(!x?.finished||!resultMatchesSaved(r,x,now)||!validResultScore(x.a,x.b)||Number(x.a)>20||Number(x.b)>20||now<=r.ms*1000||new Date(now).toISOString().slice(0,10)<=r.date)continue;
+    const sc=[Number(x.a),Number(x.b)];r.checkedAt=now;changed=true;
+    if(r.score&&r.score.join(':')!==sc.join(':')){r.conflict=true;continue;}
+    if(!r.score&&!r.conflict){r.score=sc;r.verifiedAt=now;}
+  }
+  if(changed){for(const s of Object.values(chatStudy))chatLocalEngine.advance(s,now);chatStudySave();}
+}
+function chatStudyActive(src,now){
+  const s=chatStudy[src],a=s?.active;if(!a||!Number.isFinite(a.activatedAt)||a.activatedAt>now||!['openfootball','openligadb','footdata','apifb','fonbet-archive'].includes(src))return null;
+  if(![.85,.9,.95,1.05,1.1,1.15].includes(a.t)||!Array.isArray(a.checks)||a.checks.length!==2||!a.checks.every(x=>x.base?.n===50&&x.candidate?.n===50&&x.candidate.brier<x.base.brier-.001&&x.candidate.logLoss<x.base.logLoss-.002))return null;
+  const rows=chatLocalEngine.scored(s,now),by=new Map(rows.map(r=>[r.key,r.score.join(':')]));
+  if(!Array.isArray(a.evidence)||!a.evidence.length||!a.evidence.every(([k,v])=>by.get(k)===v)||a.proofCount!==100)return null;
+  return a;
+}
+function chatFonbetLeagueFit(m,now=Date.now()){
+  const league=chatOpenLeague(m),day=chatMatchDay(m),ids=[m.t1id,m.t2id].map(String);
+  if(!CHAT_V32_LEAGUES.has(league)||!day||ids.some(x=>!/^\d+$/.test(x)||x==='0')||ids[0]===ids[1])return null;
+  const cutoff=Math.min(Date.parse(day),Date.parse(new Date(now).toISOString().slice(0,10))),by=new Map(),bad=new Set();
+  for(const D of Object.values(ARC.days)){
+    if(D.validated!==1)continue;
+    for(const r of D.rows||[]){
+      if(r.s!=='football'||r.t*1000>=cutoff||!archiveValidRow(r,now)||Number(r.x)>20||Number(r.y)>20||chatOpenLeague({sportKey:'football',league:D.comps?.[r.c]||'',sport:'football'})!==league)continue;
+      const v={date:new Date(r.t*1000).toISOString().slice(0,10),team1:String(r.h),team2:String(r.a),score:{ft:[Number(r.x),Number(r.y)]}};
+      const k=String(r.i),sig=JSON.stringify(v);if(by.has(k)&&by.get(k).sig!==sig)bad.add(k);by.set(k,{v,sig});
+    }
+  }
+  const fit=chatModelBundle([...by].filter(([k])=>!bad.has(k)).map(([,x])=>x.v),ids,day,league);
+  return fit?.variants?{...fit,src:'fonbet-archive',league,day,teams:[m.team1,m.team2],checkedSources:['Фонбет · подтверждённый архив'],fetchedAt:now}:null;
+}
+async function chatStudyTick(fresh,now=Date.now()){
+  if(chatStudyBusy||now-chatStudyLast<5*60e3||importLock)return;
+  chatStudyLast=now;chatStudyBusy=true;
+  try{
+    const today=chatLocalEngine.iso(now),existing=new Set(chatStudyRows().map(r=>String(r.mid))),candidates=(fresh||[]).filter(m=>m.status==='upcoming'&&!m.synthetic&&!m.blocked&&m.feedAt>=now-90000&&m.feedAt<=now+5000&&Number(m.start)*1000>now&&Number(m.start)*1000-now<72*3600e3&&chatMatchDay(m)>today&&CHAT_V32_LEAGUES.has(chatOpenLeague(m))&&!existing.has(String(m.id))&&now-(chatStudyRetries.get(String(m.id))||0)>30*60e3).sort((a,b)=>a.start-b.start).slice(0,5);
+    for(const m of candidates){
+      chatStudyRetries.set(String(m.id),now);
+      try{await chatLoadOpen(m);}catch(e){}
+      const current=matchById[m.id],at=Date.now();
+      if(!current||current.status!=='upcoming'||current.blocked||chatEventIdentity(m)!==chatEventIdentity(current)||Number(m.start)*1000<=at||chatMatchDay(m)<=chatLocalEngine.iso(at)||chatStudyRows().some(r=>String(r.mid)===String(m.id)))continue;
+      const S=chatIndependentStats(current),F=S?.model&&S.variants&&!chatFormatIssue(current,S)?chatForecastDist(S,current,{rem:1,a:0,b:0}):null;
+      if(!F||!CHAT_STUDY_SOURCES.includes(S.src)||!CHAT_V32_LEAGUES.has(S.league)||!Number.isFinite(S.lastLeague)||S.lastLeague>=Date.parse(chatLocalEngine.iso(at)))continue;
+      const raw=chatJointThree(F.dist);if(!chatLocalEngine.probOK(raw))continue;
+      const st=chatStudyState(S.src),c=chatLearnCorrection(current,S,F,at),r={key:'fonbet|'+String(m.id),mid:String(m.id),league:S.league,date:chatMatchDay(m),ms:Number(m.start),t1:m.team1,t2:m.team2,t1id:m.t1id,t2id:m.t2id,at,model:CHAT_LEARN_MODEL,raw,p:c?.p||raw,calibrationId:c?.id||null,over:F.dist.reduce((n,[x,y,p])=>n+(x+y>2?p:0),0),btts:F.dist.reduce((n,[x,y,p])=>n+(x>0&&y>0?p:0),0),score:null};
+      st.rows.push(r);if(!chatStudySave()){st.rows.pop();return;}
+    }
+    chatStudyNote='Проверка '+fmtDT(Date.now())+'.';
+  }catch(e){chatStudyNote='Автопроверка: '+String(e.message||e); }
+  finally{chatStudyBusy=false;while(chatStudyRetries.size>2000)chatStudyRetries.delete(chatStudyRetries.keys().next().value);if($('statsBar')?.open)renderStats();}
+}
+function chatStudyHtml(){
+ const now=Date.now(),rows=chatStudyRows(),names={'openfootball':'OpenFootball','openligadb':'OpenLigaDB','footdata':'Football-Data.org','apifb':'API-Football','fonbet-archive':'Архив Фонбета'};
+ const detail=Object.entries(chatStudy).map(([src,s])=>{const q=chatLocalEngine.metrics(chatLocalEngine.scored(s,now)),c=s.candidate,a=chatStudyActive(src,now);return '<div class="bd-row"><span>'+esc(names[src]||src)+' · '+q.n+'/'+s.rows.length+'</span><span>'+esc(a?'Калибровка T='+a.t.toFixed(2):c?'Контроль '+c.progress+'/100':'Накопление данных')+'</span></div>';}).join('');
+ return '<div class="bd"><b>Автопроверка на вашем устройстве</b><div class="why">Без ставок и без нажатия «Анализ»: до 5 новых матчей за проход, каждые 5 минут при активной ленте; итоги сверяются через Фонбет. Проверенные прогнозы хранятся отдельно. '+rows.length+' записей. '+esc(chatStudyNote||'Ожидается свежая лента.')+'</div>'+detail+'<div class="hint">Источники не смешиваются. При закрытом браузере работает только публичный серверный тест; локальные пропущенные матчи не восстанавливаются задним числом.</div></div>';
+}
+
+function chatLearnReportValid(x,now=Date.now()){
+  return x?.version===1&&x.model===CHAT_LEARN_MODEL&&Number.isFinite(x.updatedAt)&&x.updatedAt>0&&x.updatedAt<=now+60000&&now-x.updatedAt<36*3600e3&&[x.total,x.settled,x.pending,x.conflicts].every(n=>Number.isSafeInteger(n)&&n>=0)&&x.settled+x.pending+x.conflicts<=x.total&&x.metrics?.n===x.settled&&(!x.settled||[x.metrics.brier,x.metrics.logLoss].every(n=>Number.isFinite(n)&&n>=0));
+}
+function chatLearnApproved(x,now=Date.now()){
+  if(!chatLearnReportValid(x,now)||!x.active)return null;
+  const a=x.active;
+  const score=s=>s&&s.base?.n===50&&s.candidate?.n===50&&[s.base.brier,s.base.logLoss,s.candidate.brier,s.candidate.logLoss].every(n=>Number.isFinite(n)&&n>=0)&&s.candidate.brier<s.base.brier-.001&&s.candidate.logLoss<s.base.logLoss-.002;
+  const covered=['en.1','de.1','fr.1','it.1','es.1'].every(l=>x.sources?.[l]?.status==='ok'&&Number.isFinite(x.sources[l].at)&&x.sources[l].at<=now+60000&&now-x.sources[l].at<36*3600e3);
+  return covered&&typeof a.id==='string'&&/^cal-\d+$/.test(a.id)&&[.85,.9,.95,1.05,1.1,1.15].includes(a.t)&&a.proofCount===100&&Number.isFinite(a.activatedAt)&&a.activatedAt<=x.updatedAt&&a.activatedAt>0&&Array.isArray(a.checks)&&a.checks.length===2&&a.checks.every(score)?a:null;
+}
+async function chatLearnRefresh(force=false){
+  if(chatLearnBusy||!force&&Date.now()-chatLearnLast<15*60e3)return;
+  chatLearnBusy=true;chatLearnLast=Date.now();
+  try{
+    const r=await fetch(CHAT_LEARN_URL,{cache:'no-store',signal:backgroundTimeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);
+    const data=await r.json();if(!chatLearnReportValid(data))throw Error('отчёт ещё не готов или устарел');
+    if(chatLearnReport&&data.updatedAt<chatLearnReport.updatedAt)throw Error('получена более старая версия отчёта');
+    chatLearnReport=data;chatLearnError='';
+  }catch(e){chatLearnError=String(e?.message||'источник недоступен');chatLearnReport=null;}
+  finally{chatLearnBusy=false;if($('statsBar')?.open)renderStats();}
+}
+function chatLearnCorrection(m,S,F,now=Date.now()){
+  if(aiCfg.chatLearnApply===false||m.sportKey!=='football'||m.status!=='upcoming'||!CHAT_STUDY_SOURCES.includes(S?.src)||S.sourceConflict||!CHAT_V32_LEAGUES.has(S.league)||!S.variants||F?.name!=='Ансамбль 180/360 дней + поправка низких счетов')return null;
+  const a=chatStudyActive(S.src,now)||(S.src==='openfootball'?chatLearnApproved(chatLearnReport,now):null),start=Number(m.start)*1000,today=new Date(now).toISOString().slice(0,10),last=S.lastLeague<1e12?S.lastLeague*1000:S.lastLeague;
+  if(!a||!Number.isFinite(start)||start<=now||start-now>72*3600e3||chatMatchDay(m)<=today||!Number.isFinite(last)||last>=Date.parse(today))return null;
+  const p=chatJointThree(F.dist),q=chatTemperature(p,a.t);
+  if(!q.every(v=>Number.isFinite(v)&&v>0&&v<1))return null;
+  return {id:a.id,t:a.t,p:q};
+}
+function chatLearnMarket(k,c){
+  if(!c)return null;const p=c.p;
+  return ({'П1':p[0],X:p[1],'П2':p[2],'1X':p[0]+p[1],X2:p[1]+p[2],'12':p[0]+p[2]})[k]??null;
+}
+function chatLearnHtml(){
+  const x=chatLearnReport,ok=chatLearnReportValid(x),a=chatLearnApproved(x),fmt=n=>Number.isFinite(n)?n.toFixed(3):'—',pct=(n,d)=>d?Math.round(1000*n/d)/10+'%':'—';
+  let h='<div class="bd"><b>Автоматическое обучение Chat · 5 футбольных лиг</b><div class="why">Серверный тест каждые 6 часов: фиксирует прогнозы до даты матча, автоматически сверяет итоги OpenFootball и проверяет ошибки. Это отдельный журнал, не реальные ставки.</div>';
+  if(!ok)return h+'<div class="why">'+esc(chatLearnBusy?'Получаю отчёт…':chatLearnError?'Отчёт недоступен: '+chatLearnError:'Ожидается первый автоматический прогон.')+' Базовая модель работает без коррекции.</div></div>';
+  const n=x.settled,q=x.metrics,s=x.candidate,sourceRows=Object.entries(x.sources||{}).map(([k,v])=>'<div class="bd-row"><span>'+esc(CHAT_BLIND_LEAGUES[k]||k)+'</span><span>'+esc(v.status==='ok'?'Данные доступны':v.status==='stale'?'Архив устарел':'Ошибка источника')+' · '+esc(v.last||'—')+'</span></div>').join('');
+  h+='<div class="report-sub">Последняя проверка: '+esc(fmtDT(x.updatedAt))+'</div><div class="bd-row"><span>Зафиксировано / проверено</span><b>'+x.total+' / '+n+'</b></div><div class="bd-row"><span>Ожидают / исключены</span><b>'+x.pending+' / '+x.conflicts+'</b></div><div class="bd-row"><span>1X2 · тотал 2,5 · ОЗ</span><b>'+pct(q.correct,n)+' · '+pct(q.over,n)+' · '+pct(q.btts,n)+'</b></div><div class="why">Brier '+fmt(q.brier)+' · log loss '+fmt(q.logLoss)+'; базовый Brier '+fmt(x.baseline?.brier)+'.</div><div class="why">'+esc(a?(aiCfg.chatLearnApply===false?'Калибровка проверена; применение отключено.':'Активна подтверждённая калибровка 1X2, T='+a.t.toFixed(2)+'.'):s?'Кандидат в независимом тесте: '+s.progress+' из 100 новых матчей.':'Сбор результатов: сначала минимум 300 уникальных прогнозов, затем контроль на 100 следующих событиях.')+' Пересчёт не изменяет ранее сохранённые результаты. При ухудшении — автоматический откат.</div>'+sourceRows;
+  const retros=Object.entries(x.retro||{}).map(([k,v])=>'<div class="bd-row"><span>'+esc(CHAT_BLIND_LEAGUES[k]||k)+' · '+Number(v.metrics?.n||0)+'</span><span>1X2 '+pct(v.metrics?.correct,v.metrics?.n)+'</span></div>').join('');
+  return h+(retros?'<details class="man"><summary>Автоматическая ретроспектива (отдельно от обучения)</summary>'+retros+'</details>':'')+'<div class="hint">Самообучение ограничено проверенной калибровкой 1X2 и двойного шанса; тоталы и ОЗ проверяются, но пока не меняются. Обновление зависит от расписания GitHub и актуальности источника.</div></div>';
+}
+
 function chatLocal(m,notes){
   const S=chatIndependentStats(m),h=chatHistory(m.sportKey),bets=[],rows=[],info=chatLiveInfo(m),live=info.state;
   const supported=['football','hockey'].includes(m.sportKey)&&!chatCyber(m);
   const issue=chatFormatIssue(m,S),valid=!!(supported&&live&&S&&S.n>=5&&!issue),preview=!!S?.cupPreview;
   let summary=!supported?'Автономная модель пока не поддерживает этот вид спорта.':!live?info.reason:!valid?(issue||'Недостаточно исторических матчей каждой команды.'):'';
-  const F=valid?chatForecastDist(S,m,live):null;
+  const F=valid?chatForecastDist(S,m,live):null,learn=valid&&F?chatLearnCorrection(m,S,F):null;
   if(valid&&F){
     for(const k of Object.keys(m.odds||{})){
       if(m.sportKey==='hockey'&&!/^(П1|X|П2|1X|X2|12)$/.test(k)&&m.status==='live')continue;
@@ -4095,10 +4266,10 @@ function chatLocal(m,notes){
       if(line&&Math.abs(Number(line[1].replace(',','.'))*2-Math.round(Number(line[1].replace(',','.'))*2))>1e-8)continue;
       const r=chatJointMarket(k,F.dist,live.a,live.b),odd=Number(m.odds[k]);
       if(!r||r.push>0.0001||!Number.isFinite(odd)||odd<=1||r.win<=1e-9||r.win>=1-1e-9)continue;
-      const prob=r.win,ev=prob*odd-1,pm=chatMarketBaseline(m,k),range=chatScenarioRange(k,F,live);
+      const corrected=chatLearnMarket(k,learn),prob=corrected??r.win,ev=prob*odd-1,pm=chatMarketBaseline(m,k),baseRange=chatScenarioRange(k,F,live),range=corrected!==null&&baseRange?{lo:Math.min(baseRange.lo,prob),hi:Math.max(baseRange.hi,prob)}:baseRange;
       const warning=(preview?'Предварительный расчёт турнира; точность для данного формата не подтверждена.':'')||chatAuditProbability(prob,pm,S)||(range&&range.hi-range.lo>.12?'Модели существенно расходятся (более 12 п.п.).':'');
       rows.push({market:k,prob:prob*100,odd,ev,pm,warning,range});
-      if(!warning&&ev>=.05)bets.push({market:k,odds:odd,prob:prob*100,chatLocal:true,pm,range,reason:chatSourceText(S)+'; '+F.name+(range?'; диапазон сценариев '+(100*range.lo).toFixed(1)+'–'+(100*range.hi).toFixed(1)+'% (не доверительный интервал)':'')+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления, xG и тактика численно не учтены.',risk:riskFrom(prob)});
+      if(!warning&&ev>=.05)bets.push({market:k,odds:odd,prob:prob*100,chatLocal:true,pm,range,reason:chatSourceText(S)+'; '+F.name+(corrected!==null?' · проверенная калибровка 1X2':'')+(range?'; диапазон сценариев '+(100*range.lo).toFixed(1)+'–'+(100*range.hi).toFixed(1)+'% (не доверительный интервал)':'')+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления, xG и тактика численно не учтены.',risk:riskFrom(prob)});
     }
     const warnings=rows.filter(x=>x.warning).length;
     summary='Автономный Chat v3.9: '+chatSourceText(S)+'. '+(preview?'Предварительная оценка турнира по доступной истории (не рекомендация). ':'')+F.name+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(F.lh*live.rem).toFixed(2)+' : '+(F.la*live.rem).toFixed(2)+'. '+(warnings?'Отмечено '+warnings+' рынков без надёжной контрольной проверки. ':'')+(bets.length?'Есть оценённые исходы, прошедшие проверку.':rows.length?'Нет исходов, прошедших проверку.':'Нет поддерживаемых рынков для оценки.');
@@ -4106,13 +4277,14 @@ function chatLocal(m,notes){
   bets.sort((a,b)=>b.prob*b.odds-a.prob*a.odds);
   const age=chatDataAge(m,S);
   const facts=[chatSourceText(S),h.text,'Рыночная оценка служит только контрольной проверкой, а не источником независимой вероятности.',F?.scenarios.length?'Диапазон сценариев показывает расхождение моделей, не статистический доверительный интервал.':'Дополнительная модель не подтверждена для этого турнира или LIVE.','Не учтены численно: xG, составы, травмы, удаления и тактика.'];
+  if(learn)facts.unshift('Применена независимо проверенная калибровка 1X2 и двойного шанса (T='+learn.t.toFixed(2)+'); другие рынки не менялись.');
   const observed=S?.A||S?.B?S:chatFallbackStats(m);facts.splice(1,0,...chatObservedForm(m,observed));
   if(S?.sourceAudits?.length)facts.splice(1,0,'Сверка архивов: '+S.sourceAudits.map(x=>x.sources.join(' / ')+': '+x.overlap+' совпавших по дате и командам матчей, '+x.mismatches+' расхождений счёта'+(x.lambdaConflict?', расходятся параметры голов':'')).join('; ')+'. Нулевое пересечение не подтверждает совпадение результатов.');
   if(age)facts.unshift('Давность результатов (дни): команды '+age.ages.map(x=>x===null?'—':Math.round(x)).join(' / ')+', лига '+(age.leagueAge===null?'—':Math.round(age.leagueAge))+'.');
   if(live&&m.status==='live')facts.unshift('Текущий счёт '+live.a+':'+live.b+'; игровое время '+live.min.toFixed(1)+' из '+live.full+' мин.');
   const calculation=valid&&F?{source:chatSourceText(S)+' · '+F.name,team1:{name:m.team1,n:S.A?.n??S.n,gf:S.A?.gf,ga:S.A?.ga},team2:{name:m.team2,n:S.B?.n??S.n,gf:S.B?.gf,ga:S.B?.ga},leagueAverage:S.avg||null,lambdaHome:F.lh,lambdaAway:F.la,remaining:live.rem,score:[live.a,live.b],historyCount:h.n,confidenceCorrection:0,method:F.name,effectiveN:S.effectiveN??null,variants:F.scenarios.length?S.variants.map(x=>({halfLife:x.halfLife,lh:x.lh,la:x.la,rho:x.rho})):[]}:null;
   const modules={teams:{summary},players:{summary:'Нет численной оценки состава, травм и тактики.'},math:{summary},critic:{summary:h.text}};
-  const evaluation=valid&&F&&m.sportKey==='football'&&m.status==='upcoming'&&S.model&&!preview&&Date.now()<Number(m.start)*1000?{v:1,identity:chatEventIdentity(m),start:Number(m.start)*1000,prob:chatJointThree(F.dist),source:S.src,method:F.name}:null;
+  const evaluation=valid&&F&&m.sportKey==='football'&&m.status==='upcoming'&&S.model&&!preview&&Date.now()<Number(m.start)*1000?{v:1,identity:chatEventIdentity(m),start:Number(m.start)*1000,prob:learn?.p||chatJointThree(F.dist),rawProb:chatJointThree(F.dist),calibrationId:learn?.id||null,source:S.src,method:F.name}:null;
   const E=chatApiFeatureStats.get(String(m.id));
   if(evaluation&&aiCfg.useAfb!==false&&provHasKeys('apifb')&&chatFreshExternal(m,E)&&E.at<evaluation.start){
     const shadow=chatShadowCandidates(F,E.features);
@@ -6339,11 +6511,12 @@ async function syncResults(force){
   const now = Date.now();
   const open = activePreds().filter(p => officialResultNeeded(p) && 
     (!matchById[p.mid] || matchById[p.mid].status === 'finished') && (!p.ms || (p.ms < 1e12 ? p.ms * 1000 : p.ms) < now - 20 * 60e3));
+  const study=chatStudyRows().filter(r=>chatStudyNeeds(r,now));
   const unscored=activeAnalyses().filter(a=>officialAnalysisNeeded(a)&&(!matchById[a.mid]||matchById[a.mid].status==='finished')&&now-(a.ms?(a.ms<1e12?a.ms*1000:a.ms):a.at)>20*60e3);
-  if (!open.length&&!unscored.length){if(force){resInfo='Нет завершившихся матчей, ожидающих итога Фонбета.';renderAll();}return;}
+  if (!open.length&&!unscored.length&&!study.length){if(force){resInfo='Нет завершившихся матчей, ожидающих итога Фонбета.';renderAll();}return;}
   resBusy = true; resLastAt = now;
   try {
-    const days=new Set(),pending=[...open,...unscored],ids=[...new Set(pending.map(p=>String(p.mid)))];
+    const days=new Set(),pending=[...open,...unscored,...study],ids=[...new Set(pending.map(p=>String(p.mid)))];
     pending.forEach(p=>{const ms=p.ms?(p.ms<1e12?p.ms*1000:p.ms):p.at;if(!Number.isFinite(ms)||ms<=0)return;days.add(mskDate(ms));days.add(mskDate(ms+864e5));});
     const all=[...days].filter(d=>d<=mskDate(now)).sort();
     const older=all.slice(0,-2),list=all.length<=4?all:[...new Set([...all.slice(-2),...Array.from({length:Math.min(2,older.length)},(_,i)=>older[(resDayCursor+i)%older.length])])];
@@ -6356,7 +6529,7 @@ async function syncResults(force){
     let cancelled=false;
     Object.entries(found).forEach(([mid,r])=>{if(r.cancelled)open.filter(p=>p.mid===mid&&resultMatchesSaved(p,r,now)).forEach(p=>{p.note='Фонбет: матч отменён или не состоялся. Требуется проверка фактического расчёта.';cancelled=true;});});
     if(cancelled)saveStore();
-    applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)),'fonbet');
+    applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)),'fonbet');chatStudySettle(found,Date.now());
     resOk = ok > 0;
     resInfo = ok ? `итоги с Фонбета проверены ${clock()}: найдено ${Object.keys(found).length} из ${ids.length}${badResults.size?' · противоречивых '+badResults.size:''}` : `итоги с Фонбета недоступны: ${err}`;
   } catch (e){ resInfo = 'итоги с Фонбета: ' + e.message; }
@@ -6645,7 +6818,7 @@ function chatShadowHtml(items){
 }
 function chatProspectiveHtml(){
   const items=activeAnalyses(),rows=chatProspectiveSample(items),q=chatProspectiveMetrics(rows),c=chatCalibrationAudit(rows),awaiting=new Set(items.filter(a=>a.prov==='chat'&&a.snapshot?.evaluation&&a.resultVerified!==true).map(a=>String(a.mid))).size;
-  return '<div class="bd"><b>Независимый журнал 1X2 до начала матча (Chat V3.6+)</b><div class="why">'+q.n+' уникальных матчей с подтверждённым совпадением события, включая отчёты без ставки; '+awaiting+' ожидают проверки или имеют прежний неподтверждённый итог. Brier '+(q.brier===null?'—':q.brier.toFixed(3))+'; log loss '+(q.logLoss===null?'—':q.logLoss.toFixed(3))+'. '+(q.n<100?'Недостаточно данных для изменения модели.':'Доступна проверка на новой выборке.')+'</div><div class="why">Автопроверка калибровки: '+esc(!c.ready?c.reason:'Обучение '+c.train+', контроль '+c.test+'; T='+c.temperature.toFixed(2)+'. '+(c.passed?'Кандидат прошёл обе контрольные части, требует подтверждения на следующем периоде.':'Стабильного улучшения не обнаружено.'))+' Вероятности пока не изменяются автоматически.</div></div>';
+  return '<div class="bd"><b>Независимый журнал 1X2 до начала матча (Chat V3.6+)</b><div class="why">'+q.n+' уникальных матчей с подтверждённым совпадением события, включая отчёты без ставки; '+awaiting+' ожидают проверки или имеют прежний неподтверждённый итог. Brier '+(q.brier===null?'—':q.brier.toFixed(3))+'; log loss '+(q.logLoss===null?'—':q.logLoss.toFixed(3))+'. '+(q.n<100?'Недостаточно данных для изменения модели.':'Доступна проверка на новой выборке.')+'</div><div class="why">Автопроверка калибровки: '+esc(!c.ready?c.reason:'Обучение '+c.train+', контроль '+c.test+'; T='+c.temperature.toFixed(2)+'. '+(c.passed?'Кандидат прошёл обе контрольные части, требует подтверждения на следующем периоде.':'Стабильного улучшения не обнаружено.'))+' Локальный журнал служит диагностикой; независимая автокалибровка публикуется отдельным серверным тестом.</div></div>';
 }
 const CHAT_BLIND_LEAGUES={'en.1':'Англия — Премьер-лига','de.1':'Германия — Бундеслига','fr.1':'Франция — Лига 1','it.1':'Италия — Серия А','es.1':'Испания — Ла Лига'};
 const chatBlindState={league:'en.1',season:'',phase:'idle',token:0,progress:'',run:null,shown:15};
@@ -6708,7 +6881,7 @@ function reportLearningHtml(ps){
   const modelBrier=reportMetrics(paired).brier,marketBrier=reportMetrics(paired.map(x=>({...x,prob:Number(x.p.pm)}))).brier;
   const chatSports=[...new Set(activePreds().filter(p=>p.aiProv==='chat').map(p=>p.sk).filter(Boolean))];
   const actual=chatSports.map(sk=>{const h=chatHistory(sk);return '<div class="bd-row"><span>'+esc(SK_NAME(sk))+' · '+h.n+' прогнозов / '+h.matchCount+' матчей</span><span>Brier по матчам '+(h.matchBrier===null?'—':h.matchBrier.toFixed(3))+(h.matchCount<30?' · мало данных':'')+'</span></div>';}).join('');
-  return '<h3>🧠 Выводы и действия программы</h3><div class="bd" id="chatBlindHost">'+chatBlindHtml()+'</div>'+chatProspectiveHtml()+chatShadowHtml(activeAnalyses())+'<div class="report-sub">Проверенные прогнозы с известной вероятностью за выбранный период, без ручных итогов, раннего расчёта и повторов одного рынка одного аналитика.</div>'+
+  return '<h3>🧠 Выводы и действия программы</h3>'+chatLearnHtml()+chatStudyHtml()+'<div class="bd" id="chatBlindHost">'+chatBlindHtml()+'</div>'+chatProspectiveHtml()+chatShadowHtml(activeAnalyses())+'<div class="report-sub">Проверенные прогнозы с известной вероятностью за выбранный период, без ручных итогов, раннего расчёта и повторов одного рынка одного аналитика.</div>'+
     '<div class="bd-row"><span>Проверено</span><b>'+q.n+'</b></div><div class="bd-row"><span>Частота побед / средний прогноз</span><b>'+fmt(q.hit)+' / '+fmt(q.avg)+'</b></div><div class="bd-row"><span>Ошибка Brier (меньше — лучше)</span><b>'+(q.brier===null?'—':q.brier.toFixed(3))+'</b></div>'+
     '<div class="bd-row"><span>Log loss (меньше — лучше)</span><b>'+(q.logLoss===null?'—':q.logLoss.toFixed(3))+'</b></div>'+actions.map(t=>'<div class="why">• '+esc(t)+'</div>').join('')+
     (groups.length?'<div class="bd"><b>По видам спорта и рынкам</b>'+groups.slice(0,12).map(g=>'<div class="bd-row"><span>'+esc(g.label)+' · '+g.n+'</span><span>факт '+fmt(g.hit)+' / прогноз '+fmt(g.avg)+(g.n<30?' · мало данных':'')+'</span></div>').join('')+'</div>':'')+
@@ -7107,3 +7280,4 @@ async function analyzeTopLine(scope){
 </script>
 </body>
   </html>
+

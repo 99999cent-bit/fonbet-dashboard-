@@ -1,0 +1,37 @@
+name: Chat automatic learning
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/chat-learning.cjs'
+      - '.github/workflows/chat-learning.yml'
+permissions:
+  contents: write
+concurrency:
+  group: chat-learning-main
+  cancel-in-progress: false
+jobs:
+  learn:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/chat-v311-learning.cjs
+      - run: node scripts/chat-learning.cjs
+      - name: Save public forecasts and learning report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/chat-learning-state.json data/chat-learning-summary.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update Chat independent learning report"
+          git push origin HEAD:main

@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "model": "chat-ensemble-180-360-v1",
+  "updatedAt": 1797561062263,
+  "total": 0,
+  "settled": 0,
+  "pending": 0,
+  "conflicts": 0,
+  "metrics": {
+    "n": 0,
+    "brier": null,
+    "logLoss": null,
+    "correct": 0,
+    "over": 0,
+    "btts": 0
+  },
+  "baseline": {
+    "n": 0,
+    "brier": null,
+    "logLoss": null,
+    "correct": 0,
+    "over": 0,
+    "btts": 0
+  },
+  "byLeague": {
+    "en.1": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0,
+      "over": 0,
+      "btts": 0
+    },
+    "de.1": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0,
+      "over": 0,
+      "btts": 0
+    },
+    "fr.1": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0,
+      "over": 0,
+      "btts": 0
+    },
+    "it.1": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0,
+      "over": 0,
+      "btts": 0
+    },
+    "es.1": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0,
+      "over": 0,
+      "btts": 0
+    }
+  },
+  "sources": {
+    "en.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "status": "stale",
+      "scheduled": 10
+    },
+    "de.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "status": "stale",
+      "scheduled": 9
+    },
+    "fr.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "status": "stale",
+      "scheduled": 0
+    },
+    "it.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "status": "stale",
+      "scheduled": 10
+    },
+    "es.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "status": "stale",
+      "scheduled": 10
+    }
+  },
+  "retro": {
+    "en.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "metrics": {
+        "n": 25,
+        "correct": 11,
+        "hit": 0.44,
+        "brier": 0.21651930772616382,
+        "logLoss": 1.0847173508314083,
+        "baselineBrier": 0.2376059312563938,
+        "baselineHit": 0.28,
+        "over": {
+          "correct": 15,
+          "brier": 0.24519323113985753
+        },
+        "btts": {
+          "correct": 18,
+          "brier": 0.23031953507556127
+        },
+        "exact": 4
+      },
+      "requested": 40
+    },
+    "de.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "metrics": {
+        "n": 18,
+        "correct": 11,
+        "hit": 0.6111111111111112,
+        "brier": 0.18351022987780566,
+        "logLoss": 0.9302520877828289,
+        "baselineBrier": 0.19871895378509785,
+        "baselineHit": 0.5555555555555556,
+        "over": {
+          "correct": 15,
+          "brier": 0.16282014365928027
+        },
+        "btts": {
+          "correct": 12,
+          "brier": 0.21652772950254037
+        },
+        "exact": 2
+      },
+      "requested": 36
+    },
+    "fr.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "metrics": {
+        "n": 25,
+        "correct": 13,
+        "hit": 0.52,
+        "brier": 0.21879902908251328,
+        "logLoss": 1.0815932916813396,
+        "baselineBrier": 0.21470093547298066,
+        "baselineHit": 0.44,
+        "over": {
+          "correct": 12,
+          "brier": 0.2509209988819641
+        },
+        "btts": {
+          "correct": 16,
+          "brier": 0.23745054771781582
+        },
+        "exact": 1
+      },
+      "requested": 40
+    },
+    "it.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "metrics": {
+        "n": 29,
+        "correct": 17,
+        "hit": 0.5862068965517241,
+        "brier": 0.17454712151930019,
+        "logLoss": 0.902942884756881,
+        "baselineBrier": 0.21408983680535176,
+        "baselineHit": 0.4827586206896552,
+        "over": {
+          "correct": 15,
+          "brier": 0.2569088978874208
+        },
+        "btts": {
+          "correct": 17,
+          "brier": 0.23819045783588338
+        },
+        "exact": 5
+      },
+      "requested": 40
+    },
+    "es.1": {
+      "at": 1797561062263,
+      "last": "2026-09-20",
+      "metrics": {
+        "n": 26,
+        "correct": 12,
+        "hit": 0.46153846153846156,
+        "brier": 0.18583578237993384,
+        "logLoss": 0.9398814116533285,
+        "baselineBrier": 0.21704175558754507,
+        "baselineHit": 0.4230769230769231,
+        "over": {
+          "correct": 18,
+          "brier": 0.19446274356307455
+        },
+        "btts": {
+          "correct": 16,
+          "brier": 0.22878670307062715
+        },
+        "exact": 5
+      },
+      "requested": 40
+    }
+  },
+  "candidate": null,
+  "active": null,
+  "events": []
+}
