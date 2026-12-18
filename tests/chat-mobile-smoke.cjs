@@ -14,6 +14,11 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
   const u=new URL(route.request().url());
   if(u.hostname==='fon.bet'&&route.request().isNavigationRequest())return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:fixture});
   if(u.hostname==='99999cent-bit.github.io'&&route.request().isNavigationRequest())return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:index});
+  if(u.hostname==='relay.example'&&u.pathname==='/api/openai/models'){
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'https://99999cent-bit.github.io','Access-Control-Allow-Headers':'Authorization','Access-Control-Allow-Methods':'GET, OPTIONS'}});
+    assert.equal(route.request().headers().authorization,'Bearer '+'r'.repeat(40));
+    return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'https://99999cent-bit.github.io','Access-Control-Allow-Headers':'Authorization','Access-Control-Allow-Methods':'GET, OPTIONS'},body:JSON.stringify({data:[{id:'gpt-6.1-terra'},{id:'gpt-6.2-sol'}]})});
+  }
   return route.fulfill({status:200,contentType:'application/json',body:'{}'});
  });
  const payload={v:1,mid:'123',eid:'123',at:Date.now(),t1:'Alpha',t2:'Beta',market:'ТБ(2.5)',period:'',description:'Больше 2.5',condition:'',odd:1.9,factor:'456',line:'2.5'};
@@ -46,13 +51,40 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
- assert.match(await page.locator('.logo').textContent(),/V3\.11/);
+ assert.match(await page.locator('.logo').textContent(),/V3\.12/);
  await page.evaluate(()=>document.getElementById('chatDiagButton').click());
  await page.waitForFunction(()=>document.getElementById('chatDiagStatus').textContent.includes('ключ не задан'),{timeout:10000});
  assert.match(await page.locator('#chatDiagStatus').textContent(),/нет подтверждённого доступа/);
  const values=await page.evaluate(()=>({xg:typeof chatApiXg==='function',prospective:typeof chatProspectiveSample==='function',age:typeof chatDataAge==='function'}));
  assert.deepEqual(values,{xg:true,prospective:true,age:true});
- console.log('PASS mobile dashboard loads V3.11 and analytics functions');
+ console.log('PASS mobile dashboard loads V3.12 and analytics functions');
+ await page.locator('#aiProvMain').selectOption('chat');
+ await page.locator('#chatPartnerMain').waitFor({state:'visible'});
+ assert.equal(await page.locator('#chatPartnerMain').inputValue(),'off');
+ assert.equal(await page.locator('#modelSelect').isDisabled(),true);
+ for(const p of ['deepseek','gemini','qwen','claude','openai']){
+   await page.locator('#chatPartnerMain').selectOption(p);
+   await page.waitForFunction(p=>document.getElementById('chatPartner').value===p,p);
+   assert.match(await page.locator('#keyStatus').textContent(),/автономный Chat/);
+ }
+ await page.locator('#btnGear').click();
+ await page.locator('details[data-prov="openai"]').evaluate(e=>e.open=true);
+ await page.locator('#openaiRelayUrl').fill('https://relay.example');
+ await page.locator('#openaiRelayToken').fill('r'.repeat(40));
+ await page.locator('[data-kact="relaycheck"]').click();
+ await page.waitForFunction(()=>document.getElementById('keyStatus').textContent.includes('доступно моделей: 2'));
+ await page.locator('#btnCloseSettings').click();
+ await page.locator('#modelSelect').selectOption('gpt-6.2-sol');
+ assert.equal(await page.evaluate(()=>aiCfg.model.openai),'gpt-6.2-sol');
+ assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('r'.repeat(40))),false);
+ await page.locator('#chatPartnerMain').selectOption('claude');
+ await page.locator('#chatPartnerMain').selectOption('openai');
+ await page.waitForFunction(()=>document.getElementById('keyStatus').textContent.includes('доступно моделей: 2'));
+ assert.equal(await page.locator('#modelSelect').inputValue(),'gpt-6.2-sol');
+ await page.locator('#chatPartnerMain').selectOption('off');
+ assert.equal(await page.locator('#modelSelect').isDisabled(),true);
+ console.log('PASS mobile hybrid choice, autonomous fallback, relay model selection and retention');
+
  await page.evaluate(()=>{document.getElementById('statsBar').open=true;renderStats();});
  const blind=page.locator('#chatBlindHost');
  await blind.waitFor({state:'visible',timeout:6000});
