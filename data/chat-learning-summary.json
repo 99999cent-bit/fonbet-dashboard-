@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797605763363,
+  "updatedAt": 1797611121668,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -283,31 +283,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797605763363,
+      "at": 1797611113801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797605763363,
+      "at": 1797611113801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797605763363,
+      "at": 1797611113801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797605763363,
+      "at": 1797611113801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797605763363,
+      "at": 1797611113801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -437,7 +437,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797605763363,
+      "updatedAt": 1797611113801,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -687,7 +687,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797605763363,
+          "at": 1797611113801,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8
@@ -745,6 +745,369 @@
         },
         "checks": 0,
         "passed": false
+      }
+    },
+    "footballDataCsv": {
+      "version": 1,
+      "model": "chat-ensemble-180-360-v1",
+      "updatedAt": 1797611121668,
+      "adaptive": {
+        "v": "bias-temperature-v1",
+        "active": null,
+        "candidate": null,
+        "events": []
+      },
+      "meta": {
+        "v": "goal-margin-meta-v1",
+        "n": 0,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "checks": 0,
+        "passed": false
+      },
+      "goal80": {
+        "v": "goal80-v1",
+        "target": 0.8,
+        "min": 300,
+        "n": 0,
+        "correct": 0,
+        "accuracy": null,
+        "lower95": null,
+        "blocks": [],
+        "completedBlocks": 0,
+        "observedReached": false,
+        "confirmed": false
+      },
+      "rank": {
+        "v": "davidson-240-v1",
+        "w": 0.1,
+        "n": 0,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "checks": 0,
+        "passed": false
+      },
+      "venue": {
+        "v": "venue-draw-v1",
+        "n": 0,
+        "total": 0,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "blocks": [],
+        "completedBlocks": 0,
+        "passed": false,
+        "active": false
+      },
+      "race": {
+        "v": "race-meta-davidson-v1",
+        "n": 0,
+        "active": null,
+        "candidate": null,
+        "events": []
+      },
+      "confidence": [
+        {
+          "t": 0,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        },
+        {
+          "t": 0.5,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        },
+        {
+          "t": 0.55,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        },
+        {
+          "t": 0.6,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        },
+        {
+          "t": 0.65,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        },
+        {
+          "t": 0.7,
+          "n": 0,
+          "correct": 0,
+          "coverage": null,
+          "accuracy": null,
+          "expected": null
+        }
+      ],
+      "mathLab": {
+        "version": "cal-2024-v1",
+        "n": 0,
+        "outcome": {
+          "base": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "candidate": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "checks": [],
+          "passed": false,
+          "active": false
+        },
+        "over": {
+          "base": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "candidate": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "reference": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "checks": [],
+          "passed": false,
+          "active": false
+        },
+        "btts": {
+          "base": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "candidate": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "reference": {
+            "n": 0,
+            "brier": null,
+            "logLoss": null,
+            "correct": 0,
+            "draw": 0,
+            "drawCorrect": 0
+          },
+          "checks": [],
+          "passed": false,
+          "active": false
+        }
+      },
+      "total": 34,
+      "settled": 0,
+      "pending": 34,
+      "conflicts": 0,
+      "metrics": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "over": 0,
+        "btts": 0
+      },
+      "baseline": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "over": 0,
+        "btts": 0
+      },
+      "byLeague": {
+        "en.1": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "de.1": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "fr.1": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "it.1": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "es.1": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        }
+      },
+      "sources": {
+        "en.1": {
+          "at": 1797611117954,
+          "last": "2026-12-14",
+          "status": "ok",
+          "scheduled": 9,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "prior": 380
+        },
+        "de.1": {
+          "at": 1797611118904,
+          "last": "2026-12-13",
+          "status": "ok",
+          "scheduled": 8,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "prior": 306
+        },
+        "fr.1": {
+          "at": 1797611119807,
+          "last": "2026-12-13",
+          "status": "ok",
+          "scheduled": 0,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "prior": 306
+        },
+        "es.1": {
+          "at": 1797611120661,
+          "last": "2026-12-14",
+          "status": "ok",
+          "scheduled": 9,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "prior": 380
+        },
+        "it.1": {
+          "at": 1797611121588,
+          "last": "2026-12-14",
+          "status": "ok",
+          "scheduled": 8,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "prior": 380
+        }
+      },
+      "retro": {},
+      "candidate": null,
+      "active": null,
+      "events": [],
+      "source": "football-data-csv",
+      "observed": 34,
+      "coverage": 1,
+      "halves": {
+        "available": 0,
+        "metrics": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "goal80": {
+          "v": "goal80-v1",
+          "target": 0.8,
+          "min": 300,
+          "n": 0,
+          "correct": 0,
+          "accuracy": null,
+          "lower95": null,
+          "blocks": [],
+          "completedBlocks": 0,
+          "observedReached": false,
+          "confirmed": false
+        },
+        "active": false
       }
     }
   }
