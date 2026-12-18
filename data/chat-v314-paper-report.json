@@ -1,0 +1,6902 @@
+{
+  "version": "paper-1x2-v1",
+  "period": [
+    "2026-08-15",
+    "2026-09-20"
+  ],
+  "priceSource": "TipsAudit / Pinnacle logged prematch, CC BY 4.0, https://tipsaudit.com",
+  "priceCommit": "323914f1d10a93ac5852e1547b3ffac2e8d77d4e",
+  "resultsSource": "OpenFootball",
+  "simulated": true,
+  "stake": 100,
+  "hashes": {
+    "math-sealed": "c45fdfab4c1e0911d4c59e7d2876efef74d115ef8cdee4c6b66e419f4a9343d7",
+    "truth-sealed": "932a1084283e1cc7c3035c402ca8f4454ee32e60c99e590d670a5649b08d5121",
+    "cards": "750c4bb873e8240011e72712d303328de6d71a9ea925c842ae520040295a66b6",
+    "gpt-sealed": "e8954f01bc0454df26a04c8a1534ce2665c4199102def23afa97abf8723bfbe0",
+    "decisions": "9d9d8538237892d978b9fb507095cf55075bbaffa593a4d21b932c32b37a40ad"
+  },
+  "skips": {
+    "stale": 23,
+    "insufficient": 42,
+    "no price": 22
+  },
+  "conflicts": [],
+  "n": 68,
+  "accuracy": {
+    "mathAll": {
+      "n": 68,
+      "correct": 35,
+      "brier": 0.18881705862269596,
+      "logLoss": 0.9563827590032221
+    },
+    "mathPaired": {
+      "n": 58,
+      "correct": 29,
+      "brier": 0.19281552280174563,
+      "logLoss": 0.9734403636627156
+    },
+    "gptPaired": {
+      "n": 58,
+      "correct": 29,
+      "brier": 0.19585057471264367,
+      "logLoss": 0.9916903734788999
+    }
+  },
+  "summaries": {
+    "math": {
+      "eligible": 68,
+      "n": 58,
+      "wins": 17,
+      "losses": 41,
+      "stake": 5800,
+      "gross": 7035,
+      "profit": 1235,
+      "roi": 0.21293103448275863,
+      "avgOdd": 4.892241379310343,
+      "drawdown": 1078,
+      "series": [
+        {
+          "id": "043",
+          "start": 1787857200000,
+          "pick": 0,
+          "odd": 1.41,
+          "won": true,
+          "net": 41,
+          "cumulative": 41
+        },
+        {
+          "id": "001",
+          "start": 1788461100000,
+          "pick": 0,
+          "odd": 3.55,
+          "won": false,
+          "net": -100,
+          "cumulative": -59
+        },
+        {
+          "id": "002",
+          "start": 1788541200000,
+          "pick": 2,
+          "odd": 6.1,
+          "won": false,
+          "net": -100,
+          "cumulative": -159
+        },
+        {
+          "id": "020",
+          "start": 1788547500000,
+          "pick": 2,
+          "odd": 1.83,
+          "won": true,
+          "net": 83,
+          "cumulative": -76
+        },
+        {
+          "id": "044",
+          "start": 1788548400000,
+          "pick": 0,
+          "odd": 7.49,
+          "won": true,
+          "net": 649,
+          "cumulative": 573
+        },
+        {
+          "id": "003",
+          "start": 1788548700000,
+          "pick": 2,
+          "odd": 6.77,
+          "won": true,
+          "net": 577,
+          "cumulative": 1150
+        },
+        {
+          "id": "021",
+          "start": 1788613200000,
+          "pick": 2,
+          "odd": 4.86,
+          "won": true,
+          "net": 386.00000000000006,
+          "cumulative": 1536
+        },
+        {
+          "id": "005",
+          "start": 1788621300000,
+          "pick": 2,
+          "odd": 6.63,
+          "won": true,
+          "net": 563,
+          "cumulative": 2099
+        },
+        {
+          "id": "022",
+          "start": 1788624000000,
+          "pick": 2,
+          "odd": 5.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1999
+        },
+        {
+          "id": "004",
+          "start": 1788633900000,
+          "pick": 0,
+          "odd": 2.68,
+          "won": false,
+          "net": -100,
+          "cumulative": 1899
+        },
+        {
+          "id": "023",
+          "start": 1788633900000,
+          "pick": 2,
+          "odd": 4.96,
+          "won": false,
+          "net": -100,
+          "cumulative": 1799
+        },
+        {
+          "id": "048",
+          "start": 1788704100000,
+          "pick": 0,
+          "odd": 8.13,
+          "won": false,
+          "net": -100,
+          "cumulative": 1699
+        },
+        {
+          "id": "006",
+          "start": 1788707700000,
+          "pick": 0,
+          "odd": 3.89,
+          "won": false,
+          "net": -100,
+          "cumulative": 1599
+        },
+        {
+          "id": "024",
+          "start": 1788710400000,
+          "pick": 2,
+          "odd": 4.04,
+          "won": false,
+          "net": -100,
+          "cumulative": 1499
+        },
+        {
+          "id": "046",
+          "start": 1788712200000,
+          "pick": 0,
+          "odd": 2.34,
+          "won": true,
+          "net": 134,
+          "cumulative": 1633
+        },
+        {
+          "id": "007",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 4.34,
+          "won": true,
+          "net": 334,
+          "cumulative": 1967
+        },
+        {
+          "id": "025",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 3.85,
+          "won": false,
+          "net": -100,
+          "cumulative": 1867
+        },
+        {
+          "id": "047",
+          "start": 1788721200000,
+          "pick": 0,
+          "odd": 2.31,
+          "won": false,
+          "net": -100,
+          "cumulative": 1767
+        },
+        {
+          "id": "026",
+          "start": 1788798600000,
+          "pick": 2,
+          "odd": 4.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1667
+        },
+        {
+          "id": "050",
+          "start": 1788800400000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": false,
+          "net": -100,
+          "cumulative": 1567
+        },
+        {
+          "id": "027",
+          "start": 1788806700000,
+          "pick": 0,
+          "odd": 2.94,
+          "won": false,
+          "net": -100,
+          "cumulative": 1467
+        },
+        {
+          "id": "049",
+          "start": 1788809400000,
+          "pick": 0,
+          "odd": 2.97,
+          "won": false,
+          "net": -100,
+          "cumulative": 1367
+        },
+        {
+          "id": "051",
+          "start": 1789153200000,
+          "pick": 0,
+          "odd": 2.35,
+          "won": true,
+          "net": 135,
+          "cumulative": 1502
+        },
+        {
+          "id": "011",
+          "start": 1789226100000,
+          "pick": 0,
+          "odd": 3.17,
+          "won": false,
+          "net": -100,
+          "cumulative": 1402
+        },
+        {
+          "id": "029",
+          "start": 1789228800000,
+          "pick": 0,
+          "odd": 3.38,
+          "won": false,
+          "net": -100,
+          "cumulative": 1302
+        },
+        {
+          "id": "052",
+          "start": 1789230600000,
+          "pick": 2,
+          "odd": 5.62,
+          "won": false,
+          "net": -100,
+          "cumulative": 1202
+        },
+        {
+          "id": "009",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.51,
+          "won": true,
+          "net": 150.99999999999997,
+          "cumulative": 1353
+        },
+        {
+          "id": "010",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.66,
+          "won": false,
+          "net": -100,
+          "cumulative": 1253
+        },
+        {
+          "id": "028",
+          "start": 1789238700000,
+          "pick": 2,
+          "odd": 6.18,
+          "won": true,
+          "net": 518,
+          "cumulative": 1771
+        },
+        {
+          "id": "054",
+          "start": 1789239600000,
+          "pick": 2,
+          "odd": 17.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1671
+        },
+        {
+          "id": "055",
+          "start": 1789308900000,
+          "pick": 0,
+          "odd": 7.95,
+          "won": false,
+          "net": -100,
+          "cumulative": 1571
+        },
+        {
+          "id": "030",
+          "start": 1789315200000,
+          "pick": 2,
+          "odd": 5.08,
+          "won": false,
+          "net": -100,
+          "cumulative": 1471
+        },
+        {
+          "id": "012",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 7.69,
+          "won": false,
+          "net": -100,
+          "cumulative": 1371
+        },
+        {
+          "id": "031",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 5.5,
+          "won": true,
+          "net": 450,
+          "cumulative": 1821
+        },
+        {
+          "id": "056",
+          "start": 1789326000000,
+          "pick": 0,
+          "odd": 3.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1721
+        },
+        {
+          "id": "032",
+          "start": 1789403400000,
+          "pick": 2,
+          "odd": 12.74,
+          "won": false,
+          "net": -100,
+          "cumulative": 1621
+        },
+        {
+          "id": "033",
+          "start": 1789411500000,
+          "pick": 2,
+          "odd": 10.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1521
+        },
+        {
+          "id": "060",
+          "start": 1789491600000,
+          "pick": 2,
+          "odd": 3.79,
+          "won": false,
+          "net": -100,
+          "cumulative": 1421
+        },
+        {
+          "id": "058",
+          "start": 1789495200000,
+          "pick": 0,
+          "odd": 2.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1321
+        },
+        {
+          "id": "059",
+          "start": 1789500600000,
+          "pick": 0,
+          "odd": 10.19,
+          "won": false,
+          "net": -100,
+          "cumulative": 1221
+        },
+        {
+          "id": "061",
+          "start": 1789578000000,
+          "pick": 2,
+          "odd": 6.7,
+          "won": false,
+          "net": -100,
+          "cumulative": 1121
+        },
+        {
+          "id": "013",
+          "start": 1789757100000,
+          "pick": 2,
+          "odd": 2.93,
+          "won": false,
+          "net": -100,
+          "cumulative": 1021
+        },
+        {
+          "id": "063",
+          "start": 1789758000000,
+          "pick": 2,
+          "odd": 4.76,
+          "won": true,
+          "net": 376,
+          "cumulative": 1397
+        },
+        {
+          "id": "064",
+          "start": 1789819200000,
+          "pick": 2,
+          "odd": 3.42,
+          "won": false,
+          "net": -100,
+          "cumulative": 1297
+        },
+        {
+          "id": "035",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 4.16,
+          "won": false,
+          "net": -100,
+          "cumulative": 1197
+        },
+        {
+          "id": "037",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 3.75,
+          "won": true,
+          "net": 275,
+          "cumulative": 1472
+        },
+        {
+          "id": "015",
+          "start": 1789830900000,
+          "pick": 2,
+          "odd": 3.48,
+          "won": false,
+          "net": -100,
+          "cumulative": 1372
+        },
+        {
+          "id": "016",
+          "start": 1789843500000,
+          "pick": 2,
+          "odd": 4.36,
+          "won": false,
+          "net": -100,
+          "cumulative": 1272
+        },
+        {
+          "id": "065",
+          "start": 1789844400000,
+          "pick": 0,
+          "odd": 9.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1172
+        },
+        {
+          "id": "038",
+          "start": 1789900200000,
+          "pick": 2,
+          "odd": 2.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1072
+        },
+        {
+          "id": "017",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": true,
+          "net": 172,
+          "cumulative": 1244
+        },
+        {
+          "id": "041",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 3.13,
+          "won": true,
+          "net": 213,
+          "cumulative": 1457
+        },
+        {
+          "id": "066",
+          "start": 1789913700000,
+          "pick": 0,
+          "odd": 3.78,
+          "won": true,
+          "net": 278,
+          "cumulative": 1735
+        },
+        {
+          "id": "018",
+          "start": 1789917300000,
+          "pick": 2,
+          "odd": 2.01,
+          "won": false,
+          "net": -100,
+          "cumulative": 1635
+        },
+        {
+          "id": "039",
+          "start": 1789920000000,
+          "pick": 2,
+          "odd": 5.2,
+          "won": false,
+          "net": -100,
+          "cumulative": 1535
+        },
+        {
+          "id": "019",
+          "start": 1789929900000,
+          "pick": 0,
+          "odd": 5.61,
+          "won": false,
+          "net": -100,
+          "cumulative": 1435
+        },
+        {
+          "id": "040",
+          "start": 1789929900000,
+          "pick": 2,
+          "odd": 8.9,
+          "won": false,
+          "net": -100,
+          "cumulative": 1335
+        },
+        {
+          "id": "067",
+          "start": 1789930800000,
+          "pick": 0,
+          "odd": 2.81,
+          "won": false,
+          "net": -100,
+          "cumulative": 1235
+        }
+      ]
+    },
+    "hybrid": {
+      "eligible": 58,
+      "n": 49,
+      "wins": 15,
+      "losses": 34,
+      "stake": 4900,
+      "gross": 6189,
+      "profit": 1289,
+      "roi": 0.2630612244897959,
+      "avgOdd": 5.039591836734695,
+      "drawdown": 600,
+      "series": [
+        {
+          "id": "043",
+          "start": 1787857200000,
+          "pick": 0,
+          "odd": 1.41,
+          "won": true,
+          "net": 41,
+          "cumulative": 41
+        },
+        {
+          "id": "001",
+          "start": 1788461100000,
+          "pick": 0,
+          "odd": 3.55,
+          "won": false,
+          "net": -100,
+          "cumulative": -59
+        },
+        {
+          "id": "044",
+          "start": 1788548400000,
+          "pick": 0,
+          "odd": 7.49,
+          "won": true,
+          "net": 649,
+          "cumulative": 590
+        },
+        {
+          "id": "003",
+          "start": 1788548700000,
+          "pick": 2,
+          "odd": 6.77,
+          "won": true,
+          "net": 577,
+          "cumulative": 1167
+        },
+        {
+          "id": "021",
+          "start": 1788613200000,
+          "pick": 2,
+          "odd": 4.86,
+          "won": true,
+          "net": 386.00000000000006,
+          "cumulative": 1553
+        },
+        {
+          "id": "022",
+          "start": 1788624000000,
+          "pick": 2,
+          "odd": 5.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1453
+        },
+        {
+          "id": "004",
+          "start": 1788633900000,
+          "pick": 0,
+          "odd": 2.68,
+          "won": false,
+          "net": -100,
+          "cumulative": 1353
+        },
+        {
+          "id": "048",
+          "start": 1788704100000,
+          "pick": 0,
+          "odd": 8.13,
+          "won": false,
+          "net": -100,
+          "cumulative": 1253
+        },
+        {
+          "id": "006",
+          "start": 1788707700000,
+          "pick": 0,
+          "odd": 3.89,
+          "won": false,
+          "net": -100,
+          "cumulative": 1153
+        },
+        {
+          "id": "024",
+          "start": 1788710400000,
+          "pick": 2,
+          "odd": 4.04,
+          "won": false,
+          "net": -100,
+          "cumulative": 1053
+        },
+        {
+          "id": "046",
+          "start": 1788712200000,
+          "pick": 0,
+          "odd": 2.34,
+          "won": true,
+          "net": 134,
+          "cumulative": 1187
+        },
+        {
+          "id": "007",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 4.34,
+          "won": true,
+          "net": 334,
+          "cumulative": 1521
+        },
+        {
+          "id": "025",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 3.85,
+          "won": false,
+          "net": -100,
+          "cumulative": 1421
+        },
+        {
+          "id": "047",
+          "start": 1788721200000,
+          "pick": 0,
+          "odd": 2.31,
+          "won": false,
+          "net": -100,
+          "cumulative": 1321
+        },
+        {
+          "id": "050",
+          "start": 1788800400000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": false,
+          "net": -100,
+          "cumulative": 1221
+        },
+        {
+          "id": "049",
+          "start": 1788809400000,
+          "pick": 0,
+          "odd": 2.97,
+          "won": false,
+          "net": -100,
+          "cumulative": 1121
+        },
+        {
+          "id": "051",
+          "start": 1789153200000,
+          "pick": 0,
+          "odd": 2.35,
+          "won": true,
+          "net": 135,
+          "cumulative": 1256
+        },
+        {
+          "id": "011",
+          "start": 1789226100000,
+          "pick": 0,
+          "odd": 3.17,
+          "won": false,
+          "net": -100,
+          "cumulative": 1156
+        },
+        {
+          "id": "029",
+          "start": 1789228800000,
+          "pick": 0,
+          "odd": 3.38,
+          "won": false,
+          "net": -100,
+          "cumulative": 1056
+        },
+        {
+          "id": "052",
+          "start": 1789230600000,
+          "pick": 2,
+          "odd": 5.62,
+          "won": false,
+          "net": -100,
+          "cumulative": 956
+        },
+        {
+          "id": "009",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.51,
+          "won": true,
+          "net": 150.99999999999997,
+          "cumulative": 1107
+        },
+        {
+          "id": "010",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.66,
+          "won": false,
+          "net": -100,
+          "cumulative": 1007
+        },
+        {
+          "id": "028",
+          "start": 1789238700000,
+          "pick": 2,
+          "odd": 6.18,
+          "won": true,
+          "net": 518,
+          "cumulative": 1525
+        },
+        {
+          "id": "054",
+          "start": 1789239600000,
+          "pick": 2,
+          "odd": 17.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1425
+        },
+        {
+          "id": "055",
+          "start": 1789308900000,
+          "pick": 0,
+          "odd": 7.95,
+          "won": false,
+          "net": -100,
+          "cumulative": 1325
+        },
+        {
+          "id": "030",
+          "start": 1789315200000,
+          "pick": 2,
+          "odd": 5.08,
+          "won": false,
+          "net": -100,
+          "cumulative": 1225
+        },
+        {
+          "id": "012",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 7.69,
+          "won": false,
+          "net": -100,
+          "cumulative": 1125
+        },
+        {
+          "id": "031",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 5.5,
+          "won": true,
+          "net": 450,
+          "cumulative": 1575
+        },
+        {
+          "id": "056",
+          "start": 1789326000000,
+          "pick": 0,
+          "odd": 3.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1475
+        },
+        {
+          "id": "032",
+          "start": 1789403400000,
+          "pick": 2,
+          "odd": 12.74,
+          "won": false,
+          "net": -100,
+          "cumulative": 1375
+        },
+        {
+          "id": "033",
+          "start": 1789411500000,
+          "pick": 2,
+          "odd": 10.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1275
+        },
+        {
+          "id": "058",
+          "start": 1789495200000,
+          "pick": 0,
+          "odd": 2.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1175
+        },
+        {
+          "id": "059",
+          "start": 1789500600000,
+          "pick": 0,
+          "odd": 10.19,
+          "won": false,
+          "net": -100,
+          "cumulative": 1075
+        },
+        {
+          "id": "061",
+          "start": 1789578000000,
+          "pick": 2,
+          "odd": 6.7,
+          "won": false,
+          "net": -100,
+          "cumulative": 975
+        },
+        {
+          "id": "063",
+          "start": 1789758000000,
+          "pick": 2,
+          "odd": 4.76,
+          "won": true,
+          "net": 376,
+          "cumulative": 1351
+        },
+        {
+          "id": "035",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 4.16,
+          "won": false,
+          "net": -100,
+          "cumulative": 1251
+        },
+        {
+          "id": "037",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 3.75,
+          "won": true,
+          "net": 275,
+          "cumulative": 1526
+        },
+        {
+          "id": "015",
+          "start": 1789830900000,
+          "pick": 2,
+          "odd": 3.48,
+          "won": false,
+          "net": -100,
+          "cumulative": 1426
+        },
+        {
+          "id": "016",
+          "start": 1789843500000,
+          "pick": 2,
+          "odd": 4.36,
+          "won": false,
+          "net": -100,
+          "cumulative": 1326
+        },
+        {
+          "id": "065",
+          "start": 1789844400000,
+          "pick": 0,
+          "odd": 9.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1226
+        },
+        {
+          "id": "038",
+          "start": 1789900200000,
+          "pick": 2,
+          "odd": 2.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1126
+        },
+        {
+          "id": "017",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": true,
+          "net": 172,
+          "cumulative": 1298
+        },
+        {
+          "id": "041",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 3.13,
+          "won": true,
+          "net": 213,
+          "cumulative": 1511
+        },
+        {
+          "id": "066",
+          "start": 1789913700000,
+          "pick": 0,
+          "odd": 3.78,
+          "won": true,
+          "net": 278,
+          "cumulative": 1789
+        },
+        {
+          "id": "018",
+          "start": 1789917300000,
+          "pick": 2,
+          "odd": 2.01,
+          "won": false,
+          "net": -100,
+          "cumulative": 1689
+        },
+        {
+          "id": "039",
+          "start": 1789920000000,
+          "pick": 2,
+          "odd": 5.2,
+          "won": false,
+          "net": -100,
+          "cumulative": 1589
+        },
+        {
+          "id": "019",
+          "start": 1789929900000,
+          "pick": 0,
+          "odd": 5.61,
+          "won": false,
+          "net": -100,
+          "cumulative": 1489
+        },
+        {
+          "id": "040",
+          "start": 1789929900000,
+          "pick": 2,
+          "odd": 8.9,
+          "won": false,
+          "net": -100,
+          "cumulative": 1389
+        },
+        {
+          "id": "067",
+          "start": 1789930800000,
+          "pick": 0,
+          "odd": 2.81,
+          "won": false,
+          "net": -100,
+          "cumulative": 1289
+        }
+      ]
+    },
+    "robust": {
+      "eligible": 68,
+      "n": 58,
+      "wins": 17,
+      "losses": 41,
+      "stake": 5800,
+      "gross": 7035,
+      "profit": 1235,
+      "roi": 0.21293103448275863,
+      "avgOdd": 4.892241379310343,
+      "drawdown": 1078,
+      "series": [
+        {
+          "id": "043",
+          "start": 1787857200000,
+          "pick": 0,
+          "odd": 1.41,
+          "won": true,
+          "net": 41,
+          "cumulative": 41
+        },
+        {
+          "id": "001",
+          "start": 1788461100000,
+          "pick": 0,
+          "odd": 3.55,
+          "won": false,
+          "net": -100,
+          "cumulative": -59
+        },
+        {
+          "id": "002",
+          "start": 1788541200000,
+          "pick": 2,
+          "odd": 6.1,
+          "won": false,
+          "net": -100,
+          "cumulative": -159
+        },
+        {
+          "id": "020",
+          "start": 1788547500000,
+          "pick": 2,
+          "odd": 1.83,
+          "won": true,
+          "net": 83,
+          "cumulative": -76
+        },
+        {
+          "id": "044",
+          "start": 1788548400000,
+          "pick": 0,
+          "odd": 7.49,
+          "won": true,
+          "net": 649,
+          "cumulative": 573
+        },
+        {
+          "id": "003",
+          "start": 1788548700000,
+          "pick": 2,
+          "odd": 6.77,
+          "won": true,
+          "net": 577,
+          "cumulative": 1150
+        },
+        {
+          "id": "021",
+          "start": 1788613200000,
+          "pick": 2,
+          "odd": 4.86,
+          "won": true,
+          "net": 386.00000000000006,
+          "cumulative": 1536
+        },
+        {
+          "id": "005",
+          "start": 1788621300000,
+          "pick": 2,
+          "odd": 6.63,
+          "won": true,
+          "net": 563,
+          "cumulative": 2099
+        },
+        {
+          "id": "022",
+          "start": 1788624000000,
+          "pick": 2,
+          "odd": 5.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1999
+        },
+        {
+          "id": "004",
+          "start": 1788633900000,
+          "pick": 0,
+          "odd": 2.68,
+          "won": false,
+          "net": -100,
+          "cumulative": 1899
+        },
+        {
+          "id": "023",
+          "start": 1788633900000,
+          "pick": 2,
+          "odd": 4.96,
+          "won": false,
+          "net": -100,
+          "cumulative": 1799
+        },
+        {
+          "id": "048",
+          "start": 1788704100000,
+          "pick": 0,
+          "odd": 8.13,
+          "won": false,
+          "net": -100,
+          "cumulative": 1699
+        },
+        {
+          "id": "006",
+          "start": 1788707700000,
+          "pick": 0,
+          "odd": 3.89,
+          "won": false,
+          "net": -100,
+          "cumulative": 1599
+        },
+        {
+          "id": "024",
+          "start": 1788710400000,
+          "pick": 2,
+          "odd": 4.04,
+          "won": false,
+          "net": -100,
+          "cumulative": 1499
+        },
+        {
+          "id": "046",
+          "start": 1788712200000,
+          "pick": 0,
+          "odd": 2.34,
+          "won": true,
+          "net": 134,
+          "cumulative": 1633
+        },
+        {
+          "id": "007",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 4.34,
+          "won": true,
+          "net": 334,
+          "cumulative": 1967
+        },
+        {
+          "id": "025",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 3.85,
+          "won": false,
+          "net": -100,
+          "cumulative": 1867
+        },
+        {
+          "id": "047",
+          "start": 1788721200000,
+          "pick": 0,
+          "odd": 2.31,
+          "won": false,
+          "net": -100,
+          "cumulative": 1767
+        },
+        {
+          "id": "026",
+          "start": 1788798600000,
+          "pick": 2,
+          "odd": 4.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1667
+        },
+        {
+          "id": "050",
+          "start": 1788800400000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": false,
+          "net": -100,
+          "cumulative": 1567
+        },
+        {
+          "id": "027",
+          "start": 1788806700000,
+          "pick": 0,
+          "odd": 2.94,
+          "won": false,
+          "net": -100,
+          "cumulative": 1467
+        },
+        {
+          "id": "049",
+          "start": 1788809400000,
+          "pick": 0,
+          "odd": 2.97,
+          "won": false,
+          "net": -100,
+          "cumulative": 1367
+        },
+        {
+          "id": "051",
+          "start": 1789153200000,
+          "pick": 0,
+          "odd": 2.35,
+          "won": true,
+          "net": 135,
+          "cumulative": 1502
+        },
+        {
+          "id": "011",
+          "start": 1789226100000,
+          "pick": 0,
+          "odd": 3.17,
+          "won": false,
+          "net": -100,
+          "cumulative": 1402
+        },
+        {
+          "id": "029",
+          "start": 1789228800000,
+          "pick": 0,
+          "odd": 3.38,
+          "won": false,
+          "net": -100,
+          "cumulative": 1302
+        },
+        {
+          "id": "052",
+          "start": 1789230600000,
+          "pick": 2,
+          "odd": 5.62,
+          "won": false,
+          "net": -100,
+          "cumulative": 1202
+        },
+        {
+          "id": "009",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.51,
+          "won": true,
+          "net": 150.99999999999997,
+          "cumulative": 1353
+        },
+        {
+          "id": "010",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.66,
+          "won": false,
+          "net": -100,
+          "cumulative": 1253
+        },
+        {
+          "id": "028",
+          "start": 1789238700000,
+          "pick": 2,
+          "odd": 6.18,
+          "won": true,
+          "net": 518,
+          "cumulative": 1771
+        },
+        {
+          "id": "054",
+          "start": 1789239600000,
+          "pick": 2,
+          "odd": 17.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1671
+        },
+        {
+          "id": "055",
+          "start": 1789308900000,
+          "pick": 0,
+          "odd": 7.95,
+          "won": false,
+          "net": -100,
+          "cumulative": 1571
+        },
+        {
+          "id": "030",
+          "start": 1789315200000,
+          "pick": 2,
+          "odd": 5.08,
+          "won": false,
+          "net": -100,
+          "cumulative": 1471
+        },
+        {
+          "id": "012",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 7.69,
+          "won": false,
+          "net": -100,
+          "cumulative": 1371
+        },
+        {
+          "id": "031",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 5.5,
+          "won": true,
+          "net": 450,
+          "cumulative": 1821
+        },
+        {
+          "id": "056",
+          "start": 1789326000000,
+          "pick": 0,
+          "odd": 3.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1721
+        },
+        {
+          "id": "032",
+          "start": 1789403400000,
+          "pick": 2,
+          "odd": 12.74,
+          "won": false,
+          "net": -100,
+          "cumulative": 1621
+        },
+        {
+          "id": "033",
+          "start": 1789411500000,
+          "pick": 2,
+          "odd": 10.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1521
+        },
+        {
+          "id": "060",
+          "start": 1789491600000,
+          "pick": 2,
+          "odd": 3.79,
+          "won": false,
+          "net": -100,
+          "cumulative": 1421
+        },
+        {
+          "id": "058",
+          "start": 1789495200000,
+          "pick": 0,
+          "odd": 2.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1321
+        },
+        {
+          "id": "059",
+          "start": 1789500600000,
+          "pick": 0,
+          "odd": 10.19,
+          "won": false,
+          "net": -100,
+          "cumulative": 1221
+        },
+        {
+          "id": "061",
+          "start": 1789578000000,
+          "pick": 2,
+          "odd": 6.7,
+          "won": false,
+          "net": -100,
+          "cumulative": 1121
+        },
+        {
+          "id": "013",
+          "start": 1789757100000,
+          "pick": 2,
+          "odd": 2.93,
+          "won": false,
+          "net": -100,
+          "cumulative": 1021
+        },
+        {
+          "id": "063",
+          "start": 1789758000000,
+          "pick": 2,
+          "odd": 4.76,
+          "won": true,
+          "net": 376,
+          "cumulative": 1397
+        },
+        {
+          "id": "064",
+          "start": 1789819200000,
+          "pick": 2,
+          "odd": 3.42,
+          "won": false,
+          "net": -100,
+          "cumulative": 1297
+        },
+        {
+          "id": "035",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 4.16,
+          "won": false,
+          "net": -100,
+          "cumulative": 1197
+        },
+        {
+          "id": "037",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 3.75,
+          "won": true,
+          "net": 275,
+          "cumulative": 1472
+        },
+        {
+          "id": "015",
+          "start": 1789830900000,
+          "pick": 2,
+          "odd": 3.48,
+          "won": false,
+          "net": -100,
+          "cumulative": 1372
+        },
+        {
+          "id": "016",
+          "start": 1789843500000,
+          "pick": 2,
+          "odd": 4.36,
+          "won": false,
+          "net": -100,
+          "cumulative": 1272
+        },
+        {
+          "id": "065",
+          "start": 1789844400000,
+          "pick": 0,
+          "odd": 9.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1172
+        },
+        {
+          "id": "038",
+          "start": 1789900200000,
+          "pick": 2,
+          "odd": 2.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1072
+        },
+        {
+          "id": "017",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": true,
+          "net": 172,
+          "cumulative": 1244
+        },
+        {
+          "id": "041",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 3.13,
+          "won": true,
+          "net": 213,
+          "cumulative": 1457
+        },
+        {
+          "id": "066",
+          "start": 1789913700000,
+          "pick": 0,
+          "odd": 3.78,
+          "won": true,
+          "net": 278,
+          "cumulative": 1735
+        },
+        {
+          "id": "018",
+          "start": 1789917300000,
+          "pick": 2,
+          "odd": 2.01,
+          "won": false,
+          "net": -100,
+          "cumulative": 1635
+        },
+        {
+          "id": "039",
+          "start": 1789920000000,
+          "pick": 2,
+          "odd": 5.2,
+          "won": false,
+          "net": -100,
+          "cumulative": 1535
+        },
+        {
+          "id": "019",
+          "start": 1789929900000,
+          "pick": 0,
+          "odd": 5.61,
+          "won": false,
+          "net": -100,
+          "cumulative": 1435
+        },
+        {
+          "id": "040",
+          "start": 1789929900000,
+          "pick": 2,
+          "odd": 8.9,
+          "won": false,
+          "net": -100,
+          "cumulative": 1335
+        },
+        {
+          "id": "067",
+          "start": 1789930800000,
+          "pick": 0,
+          "odd": 2.81,
+          "won": false,
+          "net": -100,
+          "cumulative": 1235
+        }
+      ]
+    },
+    "robustHybrid": {
+      "eligible": 58,
+      "n": 49,
+      "wins": 15,
+      "losses": 34,
+      "stake": 4900,
+      "gross": 6189,
+      "profit": 1289,
+      "roi": 0.2630612244897959,
+      "avgOdd": 5.039591836734695,
+      "drawdown": 600,
+      "series": [
+        {
+          "id": "043",
+          "start": 1787857200000,
+          "pick": 0,
+          "odd": 1.41,
+          "won": true,
+          "net": 41,
+          "cumulative": 41
+        },
+        {
+          "id": "001",
+          "start": 1788461100000,
+          "pick": 0,
+          "odd": 3.55,
+          "won": false,
+          "net": -100,
+          "cumulative": -59
+        },
+        {
+          "id": "044",
+          "start": 1788548400000,
+          "pick": 0,
+          "odd": 7.49,
+          "won": true,
+          "net": 649,
+          "cumulative": 590
+        },
+        {
+          "id": "003",
+          "start": 1788548700000,
+          "pick": 2,
+          "odd": 6.77,
+          "won": true,
+          "net": 577,
+          "cumulative": 1167
+        },
+        {
+          "id": "021",
+          "start": 1788613200000,
+          "pick": 2,
+          "odd": 4.86,
+          "won": true,
+          "net": 386.00000000000006,
+          "cumulative": 1553
+        },
+        {
+          "id": "022",
+          "start": 1788624000000,
+          "pick": 2,
+          "odd": 5.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1453
+        },
+        {
+          "id": "004",
+          "start": 1788633900000,
+          "pick": 0,
+          "odd": 2.68,
+          "won": false,
+          "net": -100,
+          "cumulative": 1353
+        },
+        {
+          "id": "048",
+          "start": 1788704100000,
+          "pick": 0,
+          "odd": 8.13,
+          "won": false,
+          "net": -100,
+          "cumulative": 1253
+        },
+        {
+          "id": "006",
+          "start": 1788707700000,
+          "pick": 0,
+          "odd": 3.89,
+          "won": false,
+          "net": -100,
+          "cumulative": 1153
+        },
+        {
+          "id": "024",
+          "start": 1788710400000,
+          "pick": 2,
+          "odd": 4.04,
+          "won": false,
+          "net": -100,
+          "cumulative": 1053
+        },
+        {
+          "id": "046",
+          "start": 1788712200000,
+          "pick": 0,
+          "odd": 2.34,
+          "won": true,
+          "net": 134,
+          "cumulative": 1187
+        },
+        {
+          "id": "007",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 4.34,
+          "won": true,
+          "net": 334,
+          "cumulative": 1521
+        },
+        {
+          "id": "025",
+          "start": 1788720300000,
+          "pick": 2,
+          "odd": 3.85,
+          "won": false,
+          "net": -100,
+          "cumulative": 1421
+        },
+        {
+          "id": "047",
+          "start": 1788721200000,
+          "pick": 0,
+          "odd": 2.31,
+          "won": false,
+          "net": -100,
+          "cumulative": 1321
+        },
+        {
+          "id": "050",
+          "start": 1788800400000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": false,
+          "net": -100,
+          "cumulative": 1221
+        },
+        {
+          "id": "049",
+          "start": 1788809400000,
+          "pick": 0,
+          "odd": 2.97,
+          "won": false,
+          "net": -100,
+          "cumulative": 1121
+        },
+        {
+          "id": "051",
+          "start": 1789153200000,
+          "pick": 0,
+          "odd": 2.35,
+          "won": true,
+          "net": 135,
+          "cumulative": 1256
+        },
+        {
+          "id": "011",
+          "start": 1789226100000,
+          "pick": 0,
+          "odd": 3.17,
+          "won": false,
+          "net": -100,
+          "cumulative": 1156
+        },
+        {
+          "id": "029",
+          "start": 1789228800000,
+          "pick": 0,
+          "odd": 3.38,
+          "won": false,
+          "net": -100,
+          "cumulative": 1056
+        },
+        {
+          "id": "052",
+          "start": 1789230600000,
+          "pick": 2,
+          "odd": 5.62,
+          "won": false,
+          "net": -100,
+          "cumulative": 956
+        },
+        {
+          "id": "009",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.51,
+          "won": true,
+          "net": 150.99999999999997,
+          "cumulative": 1107
+        },
+        {
+          "id": "010",
+          "start": 1789238700000,
+          "pick": 0,
+          "odd": 2.66,
+          "won": false,
+          "net": -100,
+          "cumulative": 1007
+        },
+        {
+          "id": "028",
+          "start": 1789238700000,
+          "pick": 2,
+          "odd": 6.18,
+          "won": true,
+          "net": 518,
+          "cumulative": 1525
+        },
+        {
+          "id": "054",
+          "start": 1789239600000,
+          "pick": 2,
+          "odd": 17.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1425
+        },
+        {
+          "id": "055",
+          "start": 1789308900000,
+          "pick": 0,
+          "odd": 7.95,
+          "won": false,
+          "net": -100,
+          "cumulative": 1325
+        },
+        {
+          "id": "030",
+          "start": 1789315200000,
+          "pick": 2,
+          "odd": 5.08,
+          "won": false,
+          "net": -100,
+          "cumulative": 1225
+        },
+        {
+          "id": "012",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 7.69,
+          "won": false,
+          "net": -100,
+          "cumulative": 1125
+        },
+        {
+          "id": "031",
+          "start": 1789325100000,
+          "pick": 0,
+          "odd": 5.5,
+          "won": true,
+          "net": 450,
+          "cumulative": 1575
+        },
+        {
+          "id": "056",
+          "start": 1789326000000,
+          "pick": 0,
+          "odd": 3.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1475
+        },
+        {
+          "id": "032",
+          "start": 1789403400000,
+          "pick": 2,
+          "odd": 12.74,
+          "won": false,
+          "net": -100,
+          "cumulative": 1375
+        },
+        {
+          "id": "033",
+          "start": 1789411500000,
+          "pick": 2,
+          "odd": 10.05,
+          "won": false,
+          "net": -100,
+          "cumulative": 1275
+        },
+        {
+          "id": "058",
+          "start": 1789495200000,
+          "pick": 0,
+          "odd": 2.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1175
+        },
+        {
+          "id": "059",
+          "start": 1789500600000,
+          "pick": 0,
+          "odd": 10.19,
+          "won": false,
+          "net": -100,
+          "cumulative": 1075
+        },
+        {
+          "id": "061",
+          "start": 1789578000000,
+          "pick": 2,
+          "odd": 6.7,
+          "won": false,
+          "net": -100,
+          "cumulative": 975
+        },
+        {
+          "id": "063",
+          "start": 1789758000000,
+          "pick": 2,
+          "odd": 4.76,
+          "won": true,
+          "net": 376,
+          "cumulative": 1351
+        },
+        {
+          "id": "035",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 4.16,
+          "won": false,
+          "net": -100,
+          "cumulative": 1251
+        },
+        {
+          "id": "037",
+          "start": 1789822800000,
+          "pick": 2,
+          "odd": 3.75,
+          "won": true,
+          "net": 275,
+          "cumulative": 1526
+        },
+        {
+          "id": "015",
+          "start": 1789830900000,
+          "pick": 2,
+          "odd": 3.48,
+          "won": false,
+          "net": -100,
+          "cumulative": 1426
+        },
+        {
+          "id": "016",
+          "start": 1789843500000,
+          "pick": 2,
+          "odd": 4.36,
+          "won": false,
+          "net": -100,
+          "cumulative": 1326
+        },
+        {
+          "id": "065",
+          "start": 1789844400000,
+          "pick": 0,
+          "odd": 9.28,
+          "won": false,
+          "net": -100,
+          "cumulative": 1226
+        },
+        {
+          "id": "038",
+          "start": 1789900200000,
+          "pick": 2,
+          "odd": 2.21,
+          "won": false,
+          "net": -100,
+          "cumulative": 1126
+        },
+        {
+          "id": "017",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 2.72,
+          "won": true,
+          "net": 172,
+          "cumulative": 1298
+        },
+        {
+          "id": "041",
+          "start": 1789909200000,
+          "pick": 0,
+          "odd": 3.13,
+          "won": true,
+          "net": 213,
+          "cumulative": 1511
+        },
+        {
+          "id": "066",
+          "start": 1789913700000,
+          "pick": 0,
+          "odd": 3.78,
+          "won": true,
+          "net": 278,
+          "cumulative": 1789
+        },
+        {
+          "id": "018",
+          "start": 1789917300000,
+          "pick": 2,
+          "odd": 2.01,
+          "won": false,
+          "net": -100,
+          "cumulative": 1689
+        },
+        {
+          "id": "039",
+          "start": 1789920000000,
+          "pick": 2,
+          "odd": 5.2,
+          "won": false,
+          "net": -100,
+          "cumulative": 1589
+        },
+        {
+          "id": "019",
+          "start": 1789929900000,
+          "pick": 0,
+          "odd": 5.61,
+          "won": false,
+          "net": -100,
+          "cumulative": 1489
+        },
+        {
+          "id": "040",
+          "start": 1789929900000,
+          "pick": 2,
+          "odd": 8.9,
+          "won": false,
+          "net": -100,
+          "cumulative": 1389
+        },
+        {
+          "id": "067",
+          "start": 1789930800000,
+          "pick": 0,
+          "odd": 2.81,
+          "won": false,
+          "net": -100,
+          "cumulative": 1289
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "001",
+      "league": "fr.1",
+      "date": "2026-09-03",
+      "start": 1788461100000,
+      "at": 1788461099000,
+      "home": "Toulouse FC",
+      "away": "Lille OSC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.343018122924614,
+          0.23700261917113288,
+          0.4199792579042538
+        ],
+        "ranges": [
+          {
+            "lo": 0.32784172645834014,
+            "hi": 0.3479707612773507
+          },
+          {
+            "lo": 0.2319115953277528,
+            "hi": 0.2560062058566223
+          },
+          {
+            "lo": 0.41460552841739845,
+            "hi": 0.4402466782139077
+          }
+        ],
+        "odds": [
+          3.55,
+          3.43,
+          2.17
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.343018122924614,
+          "odd": 3.55,
+          "ev": 0.21771433638237947,
+          "lowEv": 0.16383812892710736,
+          "spread": 0.02012903481901057,
+          "market": 0.2724105244280481
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.343018122924614,
+          "odd": 3.55,
+          "ev": 0.21771433638237947,
+          "lowEv": 0.16383812892710736,
+          "spread": 0.02012903481901057,
+          "market": 0.2724105244280481
+        }
+      },
+      "priceId": "4963",
+      "external": {
+        "p": [
+          0.3,
+          0.27,
+          0.43
+        ],
+        "at": 1788461098000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "002",
+      "league": "fr.1",
+      "date": "2026-09-04",
+      "start": 1788541200000,
+      "at": 1788541199000,
+      "home": "Olympique Lyonnais",
+      "away": "AJ Auxerre",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5943140996504772,
+          0.19482173525521748,
+          0.21086416509430533
+        ],
+        "ranges": [
+          {
+            "lo": 0.5636568750295928,
+            "hi": 0.6027048044999157
+          },
+          {
+            "lo": 0.1944434513199583,
+            "hi": 0.2100022179122361
+          },
+          {
+            "lo": 0.20245219026405775,
+            "hi": 0.24189967365044904
+          }
+        ],
+        "odds": [
+          1.53,
+          4.51,
+          6.1
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.21086416509430533,
+          "odd": 6.1,
+          "ev": 0.28627140707526255,
+          "lowEv": 0.23495836061075215,
+          "spread": 0.039447483386391285,
+          "market": 0.15774169434646343
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.21086416509430533,
+          "odd": 6.1,
+          "ev": 0.28627140707526255,
+          "lowEv": 0.23495836061075215,
+          "spread": 0.039447483386391285,
+          "market": 0.15774169434646343
+        }
+      },
+      "priceId": "5000",
+      "external": {
+        "p": [
+          0.63,
+          0.23,
+          0.14
+        ],
+        "at": 1788541198000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": "003",
+      "league": "fr.1",
+      "date": "2026-09-04",
+      "start": 1788548700000,
+      "at": 1788548699000,
+      "home": "Paris Saint-Germain FC",
+      "away": "AS Monaco FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.6203251011654988,
+          0.18375796663611255,
+          0.19591693219838818
+        ],
+        "ranges": [
+          {
+            "lo": 0.5241069012005007,
+            "hi": 0.6402768424881319
+          },
+          {
+            "lo": 0.17815426664020267,
+            "hi": 0.20643511712833448
+          },
+          {
+            "lo": 0.18156889087166533,
+            "hi": 0.26945798167116514
+          }
+        ],
+        "odds": [
+          1.43,
+          5.24,
+          6.77
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.19591693219838818,
+          "odd": 6.77,
+          "ev": 0.326357630983088,
+          "lowEv": 0.22922139120117424,
+          "spread": 0.0878890907994998,
+          "market": 0.14232342053330443
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.19591693219838818,
+          "odd": 6.77,
+          "ev": 0.326357630983088,
+          "lowEv": 0.22922139120117424,
+          "spread": 0.0878890907994998,
+          "market": 0.14232342053330443
+        }
+      },
+      "priceId": "5024",
+      "external": {
+        "p": [
+          0.54,
+          0.24,
+          0.22
+        ],
+        "at": 1788548698000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "004",
+      "league": "fr.1",
+      "date": "2026-09-05",
+      "start": 1788633900000,
+      "at": 1788633899000,
+      "home": "Le Havre AC",
+      "away": "Stade Brestois 29",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.43765598341972567,
+          0.24137796797532307,
+          0.3209660486049518
+        ],
+        "ranges": [
+          {
+            "lo": 0.4292943321131141,
+            "hi": 0.4463230644072654
+          },
+          {
+            "lo": 0.2359985860077943,
+            "hi": 0.2607065186832834
+          },
+          {
+            "lo": 0.30999914920360216,
+            "hi": 0.3220131165973395
+          }
+        ],
+        "odds": [
+          2.68,
+          3.33,
+          2.78
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.43765598341972567,
+          "odd": 2.68,
+          "ev": 0.17291803556486496,
+          "lowEv": 0.15050881006314576,
+          "spread": 0.017028732294151305,
+          "market": 0.3611629122744048
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.43765598341972567,
+          "odd": 2.68,
+          "ev": 0.17291803556486496,
+          "lowEv": 0.15050881006314576,
+          "spread": 0.017028732294151305,
+          "market": 0.3611629122744048
+        }
+      },
+      "priceId": "5251",
+      "external": {
+        "p": [
+          0.49,
+          0.28,
+          0.23
+        ],
+        "at": 1788633898000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "005",
+      "league": "fr.1",
+      "date": "2026-09-05",
+      "start": 1788621300000,
+      "at": 1788621299000,
+      "home": "Racing Club de Lens",
+      "away": "FC Lorient",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.6136954090491653,
+          0.18843149916289348,
+          0.19787309178794002
+        ],
+        "ranges": [
+          {
+            "lo": 0.5538703652301157,
+            "hi": 0.6282470651680765
+          },
+          {
+            "lo": 0.18513844709538774,
+            "hi": 0.2067188006290215
+          },
+          {
+            "lo": 0.18661448773653508,
+            "hi": 0.2470221645415534
+          }
+        ],
+        "odds": [
+          1.47,
+          4.8,
+          6.63
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.19787309178794002,
+          "odd": 6.63,
+          "ev": 0.31189859855404234,
+          "lowEv": 0.2372540536932275,
+          "spread": 0.06040767680501832,
+          "market": 0.14510725721371856
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.19787309178794002,
+          "odd": 6.63,
+          "ev": 0.31189859855404234,
+          "lowEv": 0.2372540536932275,
+          "spread": 0.06040767680501832,
+          "market": 0.14510725721371856
+        }
+      },
+      "priceId": "5196",
+      "external": {
+        "p": [
+          0.64,
+          0.22,
+          0.14
+        ],
+        "at": 1788621298000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "006",
+      "league": "fr.1",
+      "date": "2026-09-06",
+      "start": 1788707700000,
+      "at": 1788707699000,
+      "home": "Angers SCO",
+      "away": "Stade Rennais FC 1901",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.29367785404191277,
+          0.22009078819944733,
+          0.48623135775863985
+        ],
+        "ranges": [
+          {
+            "lo": 0.2869088842159293,
+            "hi": 0.31657805777017245
+          },
+          {
+            "lo": 0.21419830312997865,
+            "hi": 0.23532888918683162
+          },
+          {
+            "lo": 0.469223639099849,
+            "hi": 0.4864403799665928
+          }
+        ],
+        "odds": [
+          3.89,
+          3.97,
+          1.9
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.29367785404191277,
+          "odd": 3.89,
+          "ev": 0.14240685222304061,
+          "lowEv": 0.11607555959996496,
+          "spread": 0.029669173554243145,
+          "market": 0.2483104160014221
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.29367785404191277,
+          "odd": 3.89,
+          "ev": 0.14240685222304061,
+          "lowEv": 0.11607555959996496,
+          "spread": 0.029669173554243145,
+          "market": 0.2483104160014221
+        }
+      },
+      "priceId": "5442",
+      "external": {
+        "p": [
+          0.29,
+          0.26,
+          0.45
+        ],
+        "at": 1788707698000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "007",
+      "league": "fr.1",
+      "date": "2026-09-06",
+      "start": 1788720300000,
+      "at": 1788720299000,
+      "home": "Olympique de Marseille",
+      "away": "Paris FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.504325537608217,
+          0.21083568197277297,
+          0.28483878041901056
+        ],
+        "ranges": [
+          {
+            "lo": 0.41380823112899984,
+            "hi": 0.5288655588314325
+          },
+          {
+            "lo": 0.20617124592574484,
+            "hi": 0.23238328946724035
+          },
+          {
+            "lo": 0.26496319524282286,
+            "hi": 0.3625301156385045
+          }
+        ],
+        "odds": [
+          1.79,
+          4.05,
+          4.34
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.28483878041901056,
+          "odd": 4.34,
+          "ev": 0.2362003070185057,
+          "lowEv": 0.14994026735385124,
+          "spread": 0.09756692039568166,
+          "market": 0.22241073044721446
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.28483878041901056,
+          "odd": 4.34,
+          "ev": 0.2362003070185057,
+          "lowEv": 0.14994026735385124,
+          "spread": 0.09756692039568166,
+          "market": 0.22241073044721446
+        }
+      },
+      "priceId": "5486",
+      "external": {
+        "p": [
+          0.51,
+          0.24,
+          0.25
+        ],
+        "at": 1788720298000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "008",
+      "league": "fr.1",
+      "date": "2026-09-11",
+      "start": 1789152300000,
+      "at": 1789152299000,
+      "home": "Stade Rennais FC 1901",
+      "away": "Olympique de Marseille",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4557776630875845,
+          0.20531741386569236,
+          0.33890492304672315
+        ],
+        "ranges": [
+          {
+            "lo": 0.4490077008719167,
+            "hi": 0.458703366914636
+          },
+          {
+            "lo": 0.20516344773756584,
+            "hi": 0.21973057411522223
+          },
+          {
+            "lo": 0.32884962215896935,
+            "hi": 0.34491310535435643
+          }
+        ],
+        "odds": [
+          2.29,
+          4.01,
+          2.74
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "5750",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "009",
+      "league": "fr.1",
+      "date": "2026-09-12",
+      "start": 1789238700000,
+      "at": 1789238699000,
+      "home": "AJ Auxerre",
+      "away": "OGC Nice",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5037496658237828,
+          0.21491178265215408,
+          0.281338551524064
+        ],
+        "ranges": [
+          {
+            "lo": 0.462889111896999,
+            "hi": 0.5074035185283433
+          },
+          {
+            "lo": 0.21342995674956233,
+            "hi": 0.23060319686882572
+          },
+          {
+            "lo": 0.2765331234397871,
+            "hi": 0.32368093135343906
+          }
+        ],
+        "odds": [
+          2.51,
+          3.25,
+          2.91
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.5037496658237828,
+          "odd": 2.51,
+          "ev": 0.26441166121769477,
+          "lowEv": 0.16185167086146746,
+          "spread": 0.044514406631344317,
+          "market": 0.3795281531034428
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.5037496658237828,
+          "odd": 2.51,
+          "ev": 0.26441166121769477,
+          "lowEv": 0.16185167086146746,
+          "spread": 0.044514406631344317,
+          "market": 0.3795281531034428
+        }
+      },
+      "priceId": "5964",
+      "external": {
+        "p": [
+          0.49,
+          0.28,
+          0.23
+        ],
+        "at": 1789238698000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "010",
+      "league": "fr.1",
+      "date": "2026-09-12",
+      "start": 1789238700000,
+      "at": 1789238699000,
+      "home": "FC Lorient",
+      "away": "Toulouse FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.45316494514332323,
+          0.23193874929619152,
+          0.31489630556048503
+        ],
+        "ranges": [
+          {
+            "lo": 0.4473570918133316,
+            "hi": 0.4584235250921099
+          },
+          {
+            "lo": 0.23161353486542458,
+            "hi": 0.25130105238230815
+          },
+          {
+            "lo": 0.30134185580435974,
+            "hi": 0.318932210988935
+          }
+        ],
+        "odds": [
+          2.66,
+          3.27,
+          2.72
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.45316494514332323,
+          "odd": 2.66,
+          "ev": 0.20541875408123977,
+          "lowEv": 0.18996986422346218,
+          "spread": 0.011066433278778265,
+          "market": 0.358243581791379
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.45316494514332323,
+          "odd": 2.66,
+          "ev": 0.20541875408123977,
+          "lowEv": 0.18996986422346218,
+          "spread": 0.011066433278778265,
+          "market": 0.358243581791379
+        }
+      },
+      "priceId": "5966",
+      "external": {
+        "p": [
+          0.44,
+          0.28,
+          0.28
+        ],
+        "at": 1789238698000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 1,
+      "score": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "011",
+      "league": "fr.1",
+      "date": "2026-09-12",
+      "start": 1789226100000,
+      "at": 1789226099000,
+      "home": "RC Strasbourg Alsace",
+      "away": "AS Monaco FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.44965009775371206,
+          0.19819238341426693,
+          0.3521575188320208
+        ],
+        "ranges": [
+          {
+            "lo": 0.3896559793607767,
+            "hi": 0.46434788654001036
+          },
+          {
+            "lo": 0.19720405786175485,
+            "hi": 0.2120518211956818
+          },
+          {
+            "lo": 0.33844805559823404,
+            "hi": 0.40877663885558785
+          }
+        ],
+        "odds": [
+          3.17,
+          3.67,
+          2.16
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.44965009775371206,
+          "odd": 3.17,
+          "ev": 0.42539080987926714,
+          "lowEv": 0.23520945457366227,
+          "spread": 0.07469190717923363,
+          "market": 0.30017835301780116
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.44965009775371206,
+          "odd": 3.17,
+          "ev": 0.42539080987926714,
+          "lowEv": 0.23520945457366227,
+          "spread": 0.07469190717923363,
+          "market": 0.30017835301780116
+        }
+      },
+      "priceId": "5905",
+      "external": {
+        "p": [
+          0.42,
+          0.23,
+          0.35
+        ],
+        "at": 1789226098000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "012",
+      "league": "fr.1",
+      "date": "2026-09-13",
+      "start": 1789325100000,
+      "at": 1789325099000,
+      "home": "Stade Brestois 29",
+      "away": "Paris Saint-Germain FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.23207804310911792,
+          0.2029410956925849,
+          0.5649808611982969
+        ],
+        "ranges": [
+          {
+            "lo": 0.22283132577749484,
+            "hi": 0.284428083234248
+          },
+          {
+            "lo": 0.20159324449427238,
+            "hi": 0.2204375740710598
+          },
+          {
+            "lo": 0.5072913480001533,
+            "hi": 0.5755754297282325
+          }
+        ],
+        "odds": [
+          7.69,
+          5.6,
+          1.34
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.23207804310911792,
+          "odd": 7.69,
+          "ev": 0.7846801515091169,
+          "lowEv": 0.7135728952289355,
+          "spread": 0.061596757456753165,
+          "market": 0.12327385391785466
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.23207804310911792,
+          "odd": 7.69,
+          "ev": 0.7846801515091169,
+          "lowEv": 0.7135728952289355,
+          "spread": 0.061596757456753165,
+          "market": 0.12327385391785466
+        }
+      },
+      "priceId": "6194",
+      "external": {
+        "p": [
+          0.37,
+          0.26,
+          0.37
+        ],
+        "at": 1789325098000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "013",
+      "league": "fr.1",
+      "date": "2026-09-18",
+      "start": 1789757100000,
+      "at": 1789757099000,
+      "home": "AS Monaco FC",
+      "away": "Racing Club de Lens",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4005611376140738,
+          0.2148667732373366,
+          0.38457208914859037
+        ],
+        "ranges": [
+          {
+            "lo": 0.3915782993173121,
+            "hi": 0.4357859730669454
+          },
+          {
+            "lo": 0.21445681021861182,
+            "hi": 0.23157604542773713
+          },
+          {
+            "lo": 0.3464731970186555,
+            "hi": 0.3939648904640769
+          }
+        ],
+        "odds": [
+          2.3,
+          3.65,
+          2.93
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.38457208914859037,
+          "odd": 2.93,
+          "ev": 0.12679622120536993,
+          "lowEv": 0.015166467264660533,
+          "spread": 0.04749169344542142,
+          "market": 0.32502855372940737
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.38457208914859037,
+          "odd": 2.93,
+          "ev": 0.12679622120536993,
+          "lowEv": 0.015166467264660533,
+          "spread": 0.04749169344542142,
+          "market": 0.32502855372940737
+        }
+      },
+      "priceId": "6451",
+      "external": {
+        "p": [
+          0.4,
+          0.26,
+          0.34
+        ],
+        "at": 1789757098000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "014",
+      "league": "fr.1",
+      "date": "2026-09-19",
+      "start": 1789843500000,
+      "at": 1789843499000,
+      "home": "Olympique Lyonnais",
+      "away": "Stade Rennais FC 1901",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4707657680364467,
+          0.2080590599977744,
+          0.3211751719657792
+        ],
+        "ranges": [
+          {
+            "lo": 0.4328694997650539,
+            "hi": 0.47996526549342
+          },
+          {
+            "lo": 0.2072282782679086,
+            "hi": 0.2243017523962739
+          },
+          {
+            "lo": 0.3128064562386717,
+            "hi": 0.3541455771173817
+          }
+        ],
+        "odds": [
+          2.11,
+          3.81,
+          3.19
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6694",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "015",
+      "league": "fr.1",
+      "date": "2026-09-19",
+      "start": 1789830900000,
+      "at": 1789830899000,
+      "home": "Paris FC",
+      "away": "RC Strasbourg Alsace",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4504593354354262,
+          0.20091115416884894,
+          0.3486295103957247
+        ],
+        "ranges": [
+          {
+            "lo": 0.4397440239957492,
+            "hi": 0.48480712505230844
+          },
+          {
+            "lo": 0.19554818951396483,
+            "hi": 0.2126861070366725
+          },
+          {
+            "lo": 0.3196446854337276,
+            "hi": 0.35787743779043113
+          }
+        ],
+        "odds": [
+          2.07,
+          3.57,
+          3.48
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3486295103957247,
+          "odd": 3.48,
+          "ev": 0.21323069617712198,
+          "lowEv": 0.11236350530937211,
+          "spread": 0.03823275235670354,
+          "market": 0.2735267663812918
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3486295103957247,
+          "odd": 3.48,
+          "ev": 0.21323069617712198,
+          "lowEv": 0.11236350530937211,
+          "spread": 0.03823275235670354,
+          "market": 0.2735267663812918
+        }
+      },
+      "priceId": "6629",
+      "external": {
+        "p": [
+          0.45,
+          0.25,
+          0.3
+        ],
+        "at": 1789830898000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "016",
+      "league": "fr.1",
+      "date": "2026-09-19",
+      "start": 1789843500000,
+      "at": 1789843499000,
+      "home": "Toulouse FC",
+      "away": "Le Havre AC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.48831727056190954,
+          0.23574652761836437,
+          0.27593620181972617
+        ],
+        "ranges": [
+          {
+            "lo": 0.4345610878436625,
+            "hi": 0.5005784925626311
+          },
+          {
+            "lo": 0.234610525746807,
+            "hi": 0.2563948320720668
+          },
+          {
+            "lo": 0.26481098169056266,
+            "hi": 0.32803505114726106
+          }
+        ],
+        "odds": [
+          1.82,
+          3.65,
+          4.36
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.27593620181972617,
+          "odd": 4.36,
+          "ev": 0.2030818399340062,
+          "lowEv": 0.15457588017085322,
+          "spread": 0.0632240694566984,
+          "market": 0.2178589934475046
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.27593620181972617,
+          "odd": 4.36,
+          "ev": 0.2030818399340062,
+          "lowEv": 0.15457588017085322,
+          "spread": 0.0632240694566984,
+          "market": 0.2178589934475046
+        }
+      },
+      "priceId": "6695",
+      "external": {
+        "p": [
+          0.44,
+          0.32,
+          0.24
+        ],
+        "at": 1789843498000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "017",
+      "league": "fr.1",
+      "date": "2026-09-20",
+      "start": 1789909200000,
+      "at": 1789909199000,
+      "home": "AJ Auxerre",
+      "away": "Stade Brestois 29",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.43420756103850155,
+          0.22479954992249748,
+          0.34099288903900127
+        ],
+        "ranges": [
+          {
+            "lo": 0.4255526595900402,
+            "hi": 0.43443222352210337
+          },
+          {
+            "lo": 0.21865087466987762,
+            "hi": 0.24073741504234042
+          },
+          {
+            "lo": 0.3336946461730133,
+            "hi": 0.355796465740083
+          }
+        ],
+        "odds": [
+          2.72,
+          3.51,
+          2.52
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.43420756103850155,
+          "odd": 2.72,
+          "ev": 0.1810445660247244,
+          "lowEv": 0.1575032340849094,
+          "spread": 0.008879563932063184,
+          "market": 0.3503493512049052
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.43420756103850155,
+          "odd": 2.72,
+          "ev": 0.1810445660247244,
+          "lowEv": 0.1575032340849094,
+          "spread": 0.008879563932063184,
+          "market": 0.3503493512049052
+        }
+      },
+      "priceId": "6852",
+      "external": {
+        "p": [
+          0.41,
+          0.28,
+          0.31
+        ],
+        "at": 1789909198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "018",
+      "league": "fr.1",
+      "date": "2026-09-20",
+      "start": 1789917300000,
+      "at": 1789917299000,
+      "home": "OGC Nice",
+      "away": "Lille OSC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.2245926103929524,
+          0.227589657954131,
+          0.5478177316529158
+        ],
+        "ranges": [
+          {
+            "lo": 0.21459161324787404,
+            "hi": 0.2317871462474534
+          },
+          {
+            "lo": 0.2248065754040866,
+            "hi": 0.2492483808013535
+          },
+          {
+            "lo": 0.5281474123289281,
+            "hi": 0.5500376372064711
+          }
+        ],
+        "odds": [
+          3.74,
+          3.48,
+          2.01
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.5478177316529158,
+          "odd": 2.01,
+          "ev": 0.10111364062236072,
+          "lowEv": 0.061576298781145455,
+          "spread": 0.021890224877542996,
+          "market": 0.4728089103947341
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.5478177316529158,
+          "odd": 2.01,
+          "ev": 0.10111364062236072,
+          "lowEv": 0.061576298781145455,
+          "spread": 0.021890224877542996,
+          "market": 0.4728089103947341
+        }
+      },
+      "priceId": "6899",
+      "external": {
+        "p": [
+          0.19,
+          0.24,
+          0.57
+        ],
+        "at": 1789917298000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "019",
+      "league": "fr.1",
+      "date": "2026-09-20",
+      "start": 1789929900000,
+      "at": 1789929899000,
+      "home": "Olympique de Marseille",
+      "away": "Paris Saint-Germain FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.32157691034718033,
+          0.22670639036114193,
+          0.4517166992916782
+        ],
+        "ranges": [
+          {
+            "lo": 0.31382037720249484,
+            "hi": 0.34364257867841247
+          },
+          {
+            "lo": 0.22657780274650904,
+            "hi": 0.24490070243425113
+          },
+          {
+            "lo": 0.4290232138485877,
+            "hi": 0.452993028376231
+          }
+        ],
+        "odds": [
+          5.61,
+          4.86,
+          1.49
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.32157691034718033,
+          "odd": 5.61,
+          "ev": 0.8040464670476817,
+          "lowEv": 0.760532316105996,
+          "spread": 0.02982220147591763,
+          "market": 0.16893542268849338
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.32157691034718033,
+          "odd": 5.61,
+          "ev": 0.8040464670476817,
+          "lowEv": 0.760532316105996,
+          "spread": 0.02982220147591763,
+          "market": 0.16893542268849338
+        }
+      },
+      "priceId": "6944",
+      "external": {
+        "p": [
+          0.39,
+          0.25,
+          0.36
+        ],
+        "at": 1789929898000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "020",
+      "league": "it.1",
+      "date": "2026-09-04",
+      "start": 1788547500000,
+      "at": 1788547499000,
+      "home": "Genoa CFC",
+      "away": "Como 1907",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.19178003992345546,
+          0.19899404003004273,
+          0.6092259200465018
+        ],
+        "ranges": [
+          {
+            "lo": 0.18661243868883592,
+            "hi": 0.2071401769964212
+          },
+          {
+            "lo": 0.19668592854495803,
+            "hi": 0.21779025994556175
+          },
+          {
+            "lo": 0.5801604944044535,
+            "hi": 0.6146104845121846
+          }
+        ],
+        "odds": [
+          5.6,
+          3.21,
+          1.83
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.6092259200465018,
+          "odd": 1.83,
+          "ev": 0.11488343368509835,
+          "lowEv": 0.061693704760150014,
+          "spread": 0.03444999010773109,
+          "market": 0.527181707005921
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.6092259200465018,
+          "odd": 1.83,
+          "ev": 0.11488343368509835,
+          "lowEv": 0.061693704760150014,
+          "spread": 0.03444999010773109,
+          "market": 0.527181707005921
+        }
+      },
+      "priceId": "5014",
+      "external": {
+        "p": [
+          0.21,
+          0.25,
+          0.54
+        ],
+        "at": 1788547498000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "021",
+      "league": "it.1",
+      "date": "2026-09-05",
+      "start": 1788613200000,
+      "at": 1788613199000,
+      "home": "ACF Fiorentina",
+      "away": "Torino FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.42307231255780314,
+          0.21965635705784703,
+          0.3572713303843497
+        ],
+        "ranges": [
+          {
+            "lo": 0.3602037602842422,
+            "hi": 0.4349546973357609
+          },
+          {
+            "lo": 0.21806624969504285,
+            "hi": 0.23860234558359725
+          },
+          {
+            "lo": 0.34697905296919634,
+            "hi": 0.41466885729307346
+          }
+        ],
+        "odds": [
+          1.93,
+          3.23,
+          4.86
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3572713303843497,
+          "odd": 4.86,
+          "ev": 0.7363386656679398,
+          "lowEv": 0.6863181974302943,
+          "spread": 0.06768980432387711,
+          "market": 0.19909298500550912
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3572713303843497,
+          "odd": 4.86,
+          "ev": 0.7363386656679398,
+          "lowEv": 0.6863181974302943,
+          "spread": 0.06768980432387711,
+          "market": 0.19909298500550912
+        }
+      },
+      "priceId": "5094",
+      "external": {
+        "p": [
+          0.46,
+          0.29,
+          0.25
+        ],
+        "at": 1788613198000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "022",
+      "league": "it.1",
+      "date": "2026-09-05",
+      "start": 1788624000000,
+      "at": 1788623999000,
+      "home": "FC Internazionale Milano",
+      "away": "SSC Napoli",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.535479795987565,
+          0.2133800944213113,
+          0.2511401095911237
+        ],
+        "ranges": [
+          {
+            "lo": 0.49168496347724944,
+            "hi": 0.5425732983372432
+          },
+          {
+            "lo": 0.21201373523151082,
+            "hi": 0.23209638004308097
+          },
+          {
+            "lo": 0.24541296643124635,
+            "hi": 0.28642128538419714
+          }
+        ],
+        "odds": [
+          1.69,
+          3.89,
+          5.28
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.2511401095911237,
+          "odd": 5.28,
+          "ev": 0.3260197786411332,
+          "lowEv": 0.2957804627569809,
+          "spread": 0.04100831895295079,
+          "market": 0.1824289262275748
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.2511401095911237,
+          "odd": 5.28,
+          "ev": 0.3260197786411332,
+          "lowEv": 0.2957804627569809,
+          "spread": 0.04100831895295079,
+          "market": 0.1824289262275748
+        }
+      },
+      "priceId": "5201",
+      "external": {
+        "p": [
+          0.53,
+          0.24,
+          0.23
+        ],
+        "at": 1788623998000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "023",
+      "league": "it.1",
+      "date": "2026-09-05",
+      "start": 1788633900000,
+      "at": 1788633899000,
+      "home": "AS Roma",
+      "away": "Atalanta BC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4920844882310969,
+          0.24702300915402758,
+          0.26089250261487557
+        ],
+        "ranges": [
+          {
+            "lo": 0.4856971187002503,
+            "hi": 0.503489517184593
+          },
+          {
+            "lo": 0.2331533194747763,
+            "hi": 0.26293254682156836
+          },
+          {
+            "lo": 0.2513703344781814,
+            "hi": 0.2633571633406306
+          }
+        ],
+        "odds": [
+          1.73,
+          3.89,
+          4.96
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.26089250261487557,
+          "odd": 4.96,
+          "ev": 0.2940268129697827,
+          "lowEv": 0.24679685901177972,
+          "spread": 0.011986828862449173,
+          "market": 0.19447245910261263
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.26089250261487557,
+          "odd": 4.96,
+          "ev": 0.2940268129697827,
+          "lowEv": 0.24679685901177972,
+          "spread": 0.011986828862449173,
+          "market": 0.19447245910261263
+        }
+      },
+      "priceId": "5250",
+      "external": {
+        "p": [
+          0.65,
+          0.21,
+          0.14
+        ],
+        "at": 1788633898000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "024",
+      "league": "it.1",
+      "date": "2026-09-06",
+      "start": 1788710400000,
+      "at": 1788710399000,
+      "home": "Bologna FC 1909",
+      "away": "US Sassuolo Calcio",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.41017174227610653,
+          0.2441385224846564,
+          0.3456897352392373
+        ],
+        "ranges": [
+          {
+            "lo": 0.37184751253262616,
+            "hi": 0.4182790383543572
+          },
+          {
+            "lo": 0.24345942650555344,
+            "hi": 0.26498297637172646
+          },
+          {
+            "lo": 0.3382615351400899,
+            "hi": 0.3813252959698013
+          }
+        ],
+        "odds": [
+          1.99,
+          3.51,
+          4.04
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3456897352392373,
+          "odd": 4.04,
+          "ev": 0.3965865303665186,
+          "lowEv": 0.3665766019659631,
+          "spread": 0.04306376082971142,
+          "market": 0.2391687696242754
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3456897352392373,
+          "odd": 4.04,
+          "ev": 0.3965865303665186,
+          "lowEv": 0.3665766019659631,
+          "spread": 0.04306376082971142,
+          "market": 0.2391687696242754
+        }
+      },
+      "priceId": "5452",
+      "external": {
+        "p": [
+          0.31,
+          0.3,
+          0.39
+        ],
+        "at": 1788710398000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 1,
+      "score": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "025",
+      "league": "it.1",
+      "date": "2026-09-06",
+      "start": 1788720300000,
+      "at": 1788720299000,
+      "home": "Juventus FC",
+      "away": "AC Milan",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.45126838633377936,
+          0.254300717586864,
+          0.29443089607935663
+        ],
+        "ranges": [
+          {
+            "lo": 0.4415468134134357,
+            "hi": 0.4519652155037446
+          },
+          {
+            "lo": 0.25379323836725864,
+            "hi": 0.2745979612532224
+          },
+          {
+            "lo": 0.28375236031291895,
+            "hi": 0.3046599482193058
+          }
+        ],
+        "odds": [
+          2.09,
+          3.38,
+          3.85
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.29443089607935663,
+          "odd": 3.85,
+          "ev": 0.13355894990552297,
+          "lowEv": 0.09244658720473797,
+          "spread": 0.02090758790638686,
+          "market": 0.2511831657996636
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.29443089607935663,
+          "odd": 3.85,
+          "ev": 0.13355894990552297,
+          "lowEv": 0.09244658720473797,
+          "spread": 0.02090758790638686,
+          "market": 0.2511831657996636
+        }
+      },
+      "priceId": "5485",
+      "external": {
+        "p": [
+          0.43,
+          0.28,
+          0.29
+        ],
+        "at": 1788720298000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "026",
+      "league": "it.1",
+      "date": "2026-09-07",
+      "start": 1788798600000,
+      "at": 1788798599000,
+      "home": "Cagliari Calcio",
+      "away": "US Lecce",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4362662022233995,
+          0.25977921943216953,
+          0.3039545783444308
+        ],
+        "ranges": [
+          {
+            "lo": 0.4197447515212496,
+            "hi": 0.4403393210580822
+          },
+          {
+            "lo": 0.25884330847872594,
+            "hi": 0.28072525814549315
+          },
+          {
+            "lo": 0.29756035951606824,
+            "hi": 0.32141194000002465
+          }
+        ],
+        "odds": [
+          2.01,
+          3.27,
+          4.21
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3039545783444308,
+          "odd": 4.21,
+          "ev": 0.27964877483005357,
+          "lowEv": 0.25272911356264727,
+          "spread": 0.023851580483956414,
+          "market": 0.2282068642258216
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3039545783444308,
+          "odd": 4.21,
+          "ev": 0.27964877483005357,
+          "lowEv": 0.25272911356264727,
+          "spread": 0.023851580483956414,
+          "market": 0.2282068642258216
+        }
+      },
+      "priceId": "5539",
+      "external": {
+        "p": [
+          0.48,
+          0.29,
+          0.23
+        ],
+        "at": 1788798598000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "027",
+      "league": "it.1",
+      "date": "2026-09-07",
+      "start": 1788806700000,
+      "at": 1788806699000,
+      "home": "Udinese Calcio",
+      "away": "SS Lazio",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.38023096199400164,
+          0.26103327003273563,
+          0.3587357679732624
+        ],
+        "ranges": [
+          {
+            "lo": 0.3748054780738571,
+            "hi": 0.3913085353510044
+          },
+          {
+            "lo": 0.2581098127489364,
+            "hi": 0.28162029432510693
+          },
+          {
+            "lo": 0.34328531995378864,
+            "hi": 0.3636241557996931
+          }
+        ],
+        "odds": [
+          2.94,
+          3.13,
+          2.64
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.38023096199400164,
+          "odd": 2.94,
+          "ev": 0.11787902826236474,
+          "lowEv": 0.10192810553713993,
+          "spread": 0.016503057277147293,
+          "market": 0.32755381139255557
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.38023096199400164,
+          "odd": 2.94,
+          "ev": 0.11787902826236474,
+          "lowEv": 0.10192810553713993,
+          "spread": 0.016503057277147293,
+          "market": 0.32755381139255557
+        }
+      },
+      "priceId": "5557",
+      "external": {
+        "p": [
+          0.3,
+          0.31,
+          0.39
+        ],
+        "at": 1788806698000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": null,
+        "robust": 0,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "028",
+      "league": "it.1",
+      "date": "2026-09-12",
+      "start": 1789238700000,
+      "at": 1789238699000,
+      "home": "Atalanta BC",
+      "away": "Cagliari Calcio",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.516365874573422,
+          0.24254420178569663,
+          0.24108992364088147
+        ],
+        "ranges": [
+          {
+            "lo": 0.44893266226803263,
+            "hi": 0.5285679172202671
+          },
+          {
+            "lo": 0.23931380484685144,
+            "hi": 0.26570177680828744
+          },
+          {
+            "lo": 0.2321182779328815,
+            "hi": 0.2927177966093214
+          }
+        ],
+        "odds": [
+          1.53,
+          4.11,
+          6.18
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.24108992364088147,
+          "odd": 6.18,
+          "ev": 0.48993572810064734,
+          "lowEv": 0.4344909576252076,
+          "spread": 0.060599518676439895,
+          "market": 0.1528382369025484
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.24108992364088147,
+          "odd": 6.18,
+          "ev": 0.48993572810064734,
+          "lowEv": 0.4344909576252076,
+          "spread": 0.060599518676439895,
+          "market": 0.1528382369025484
+        }
+      },
+      "priceId": "5961",
+      "external": {
+        "p": [
+          0.56,
+          0.26,
+          0.18
+        ],
+        "at": 1789238698000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "029",
+      "league": "it.1",
+      "date": "2026-09-12",
+      "start": 1789228800000,
+      "at": 1789228799000,
+      "home": "SS Lazio",
+      "away": "AC Milan",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.33478359941910707,
+          0.2685928217262308,
+          0.3966235788546626
+        ],
+        "ranges": [
+          {
+            "lo": 0.3285744165686335,
+            "hi": 0.3530077713412236
+          },
+          {
+            "lo": 0.26388746457238477,
+            "hi": 0.2890475660698117
+          },
+          {
+            "lo": 0.38237801736155463,
+            "hi": 0.4001907866202806
+          }
+        ],
+        "odds": [
+          3.38,
+          3.25,
+          2.24
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.33478359941910707,
+          "odd": 3.38,
+          "ev": 0.13156856603658196,
+          "lowEv": 0.11058152800198129,
+          "spread": 0.024433354772590066,
+          "market": 0.28177518365703935
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.33478359941910707,
+          "odd": 3.38,
+          "ev": 0.13156856603658196,
+          "lowEv": 0.11058152800198129,
+          "spread": 0.024433354772590066,
+          "market": 0.28177518365703935
+        }
+      },
+      "priceId": "5914",
+      "external": {
+        "p": [
+          0.34,
+          0.31,
+          0.35
+        ],
+        "at": 1789228798000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 1,
+      "score": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "030",
+      "league": "it.1",
+      "date": "2026-09-13",
+      "start": 1789315200000,
+      "at": 1789315199000,
+      "home": "SSC Napoli",
+      "away": "Bologna FC 1909",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5017372063700278,
+          0.23002670655654217,
+          0.2682360870734301
+        ],
+        "ranges": [
+          {
+            "lo": 0.4730308815398015,
+            "hi": 0.505335503439073
+          },
+          {
+            "lo": 0.22980483612356326,
+            "hi": 0.24919652315975072
+          },
+          {
+            "lo": 0.2621385406243813,
+            "hi": 0.29411241681023215
+          }
+        ],
+        "odds": [
+          1.7,
+          3.69,
+          5.08
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.2682360870734301,
+          "odd": 5.08,
+          "ev": 0.36263932233302487,
+          "lowEv": 0.331663786371857,
+          "spread": 0.03197387618585085,
+          "market": 0.18639575446749587
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.2682360870734301,
+          "odd": 5.08,
+          "ev": 0.36263932233302487,
+          "lowEv": 0.331663786371857,
+          "spread": 0.03197387618585085,
+          "market": 0.18639575446749587
+        }
+      },
+      "priceId": "6165",
+      "external": {
+        "p": [
+          0.44,
+          0.28,
+          0.28
+        ],
+        "at": 1789315198000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "031",
+      "league": "it.1",
+      "date": "2026-09-13",
+      "start": 1789325100000,
+      "at": 1789325099000,
+      "home": "US Sassuolo Calcio",
+      "away": "Juventus FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.2502458609734185,
+          0.2287169237414675,
+          0.5210372152851145
+        ],
+        "ranges": [
+          {
+            "lo": 0.2430719375741473,
+            "hi": 0.2624155735722313
+          },
+          {
+            "lo": 0.22812935971852857,
+            "hi": 0.24819255798190568
+          },
+          {
+            "lo": 0.5065218612927803,
+            "hi": 0.523894891017532
+          }
+        ],
+        "odds": [
+          5.5,
+          4.04,
+          1.6
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.2502458609734185,
+          "odd": 5.5,
+          "ev": 0.3763522353538018,
+          "lowEv": 0.33689565665781007,
+          "spread": 0.019343635998083974,
+          "market": 0.17244691068189094
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.2502458609734185,
+          "odd": 5.5,
+          "ev": 0.3763522353538018,
+          "lowEv": 0.33689565665781007,
+          "spread": 0.019343635998083974,
+          "market": 0.17244691068189094
+        }
+      },
+      "priceId": "6193",
+      "external": {
+        "p": [
+          0.27,
+          0.28,
+          0.45
+        ],
+        "at": 1789325098000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "032",
+      "league": "it.1",
+      "date": "2026-09-14",
+      "start": 1789403400000,
+      "at": 1789403399000,
+      "home": "Como 1907",
+      "away": "Parma Calcio 1913",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.6864748540788218,
+          0.18525351849740504,
+          0.12827162742377346
+        ],
+        "ranges": [
+          {
+            "lo": 0.6223942899076504,
+            "hi": 0.6984661406215549
+          },
+          {
+            "lo": 0.1806620856235092,
+            "hi": 0.2072054314821338
+          },
+          {
+            "lo": 0.12087177375493559,
+            "hi": 0.1704002786102153
+          }
+        ],
+        "odds": [
+          1.24,
+          6.17,
+          12.74
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.12827162742377346,
+          "odd": 12.74,
+          "ev": 0.6341805333788739,
+          "lowEv": 0.5399063976378795,
+          "spread": 0.04952850485527972,
+          "market": 0.07496800719617615
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.12827162742377346,
+          "odd": 12.74,
+          "ev": 0.6341805333788739,
+          "lowEv": 0.5399063976378795,
+          "spread": 0.04952850485527972,
+          "market": 0.07496800719617615
+        }
+      },
+      "priceId": "6270",
+      "external": {
+        "p": [
+          0.65,
+          0.22,
+          0.13
+        ],
+        "at": 1789403398000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "033",
+      "league": "it.1",
+      "date": "2026-09-14",
+      "start": 1789411500000,
+      "at": 1789411499000,
+      "home": "FC Internazionale Milano",
+      "away": "Udinese Calcio",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.641589922788442,
+          0.18480162667968872,
+          0.17360845053186946
+        ],
+        "ranges": [
+          {
+            "lo": 0.5675093872730314,
+            "hi": 0.6574194484260646
+          },
+          {
+            "lo": 0.18014961142251243,
+            "hi": 0.20471868493213957
+          },
+          {
+            "lo": 0.16243094015142212,
+            "hi": 0.2297229640719387
+          }
+        ],
+        "odds": [
+          1.29,
+          5.87,
+          10.05
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.17360845053186946,
+          "odd": 10.05,
+          "ev": 0.7447649278452881,
+          "lowEv": 0.6324309485217925,
+          "spread": 0.06729202392051659,
+          "market": 0.0952127679639081
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.17360845053186946,
+          "odd": 10.05,
+          "ev": 0.7447649278452881,
+          "lowEv": 0.6324309485217925,
+          "spread": 0.06729202392051659,
+          "market": 0.0952127679639081
+        }
+      },
+      "priceId": "6283",
+      "external": {
+        "p": [
+          0.64,
+          0.21,
+          0.15
+        ],
+        "at": 1789411498000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "034",
+      "league": "it.1",
+      "date": "2026-09-14",
+      "start": 1789403400000,
+      "at": 1789403399000,
+      "home": "Torino FC",
+      "away": "AS Roma",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.1701675889305701,
+          0.18571958711092396,
+          0.6441128239585054
+        ],
+        "ranges": [
+          {
+            "lo": 0.16463271999307713,
+            "hi": 0.1796249089920914
+          },
+          {
+            "lo": 0.1849708264702042,
+            "hi": 0.19993460201722582
+          },
+          {
+            "lo": 0.6351520375231101,
+            "hi": 0.6453110821538032
+          }
+        ],
+        "odds": [
+          5.97,
+          4,
+          1.6
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6269",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "035",
+      "league": "it.1",
+      "date": "2026-09-19",
+      "start": 1789822800000,
+      "at": 1789822799000,
+      "home": "Bologna FC 1909",
+      "away": "Torino FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.476297285704072,
+          0.22708497118238533,
+          0.2966177431135433
+        ],
+        "ranges": [
+          {
+            "lo": 0.41375319194237176,
+            "hi": 0.4918000587632751
+          },
+          {
+            "lo": 0.22325488388907955,
+            "hi": 0.2498161898030295
+          },
+          {
+            "lo": 0.2849450573476461,
+            "hi": 0.3441249547553196
+          }
+        ],
+        "odds": [
+          1.88,
+          3.57,
+          4.16
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.2966177431135433,
+          "odd": 4.16,
+          "ev": 0.23392981135234003,
+          "lowEv": 0.18537143856620775,
+          "spread": 0.05917989740767354,
+          "market": 0.2284131284117671
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.2966177431135433,
+          "odd": 4.16,
+          "ev": 0.23392981135234003,
+          "lowEv": 0.18537143856620775,
+          "spread": 0.05917989740767354,
+          "market": 0.2284131284117671
+        }
+      },
+      "priceId": "6522",
+      "external": {
+        "p": [
+          0.34,
+          0.31,
+          0.35
+        ],
+        "at": 1789822798000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "036",
+      "league": "it.1",
+      "date": "2026-09-19",
+      "start": 1789833600000,
+      "at": 1789833599000,
+      "home": "AS Roma",
+      "away": "FC Internazionale Milano",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.39966784051245385,
+          0.2276166635690762,
+          0.37271549591847025
+        ],
+        "ranges": [
+          {
+            "lo": 0.389102555889347,
+            "hi": 0.44763454838819267
+          },
+          {
+            "lo": 0.21307122017652605,
+            "hi": 0.24177162460152027
+          },
+          {
+            "lo": 0.3392942314352815,
+            "hi": 0.37964923110311927
+          }
+        ],
+        "odds": [
+          2.61,
+          3.26,
+          2.78
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6634",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 1,
+      "score": [
+        2,
+        2
+      ]
+    },
+    {
+      "id": "037",
+      "league": "it.1",
+      "date": "2026-09-19",
+      "start": 1789822800000,
+      "at": 1789822799000,
+      "home": "Udinese Calcio",
+      "away": "Cagliari Calcio",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4331393269721124,
+          0.24233534331480655,
+          0.32452532971308135
+        ],
+        "ranges": [
+          {
+            "lo": 0.3926714572227176,
+            "hi": 0.4391868842164066
+          },
+          {
+            "lo": 0.2403902708494326,
+            "hi": 0.26207446776384435
+          },
+          {
+            "lo": 0.318272768512159,
+            "hi": 0.3669382719278497
+          }
+        ],
+        "odds": [
+          2.11,
+          3.22,
+          3.75
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.32452532971308135,
+          "odd": 3.75,
+          "ev": 0.21696998642405507,
+          "lowEv": 0.1935228819205963,
+          "spread": 0.0486655034156907,
+          "market": 0.253688152731156
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.32452532971308135,
+          "odd": 3.75,
+          "ev": 0.21696998642405507,
+          "lowEv": 0.1935228819205963,
+          "spread": 0.0486655034156907,
+          "market": 0.253688152731156
+        }
+      },
+      "priceId": "6521",
+      "external": {
+        "p": [
+          0.37,
+          0.3,
+          0.33
+        ],
+        "at": 1789822798000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "038",
+      "league": "it.1",
+      "date": "2026-09-20",
+      "start": 1789900200000,
+      "at": 1789900199000,
+      "home": "ACF Fiorentina",
+      "away": "SSC Napoli",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.24470641613520416,
+          0.21520414495272094,
+          0.5400894389120754
+        ],
+        "ranges": [
+          {
+            "lo": 0.2374027634727112,
+            "hi": 0.24928739412308715
+          },
+          {
+            "lo": 0.21253522981253076,
+            "hi": 0.23248883971295045
+          },
+          {
+            "lo": 0.5301083968143381,
+            "hi": 0.5413235126770083
+          }
+        ],
+        "odds": [
+          3.27,
+          3.42,
+          2.21
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.5400894389120754,
+          "odd": 2.21,
+          "ev": 0.19359765999568657,
+          "lowEv": 0.17153955695968715,
+          "spread": 0.01121511586267021,
+          "market": 0.43065583807950464
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.5400894389120754,
+          "odd": 2.21,
+          "ev": 0.19359765999568657,
+          "lowEv": 0.17153955695968715,
+          "spread": 0.01121511586267021,
+          "market": 0.43065583807950464
+        }
+      },
+      "priceId": "6810",
+      "external": {
+        "p": [
+          0.26,
+          0.27,
+          0.47
+        ],
+        "at": 1789900198000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "039",
+      "league": "it.1",
+      "date": "2026-09-20",
+      "start": 1789920000000,
+      "at": 1789919999000,
+      "home": "Juventus FC",
+      "away": "Atalanta BC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4471777247244742,
+          0.2463268590734313,
+          0.3064954162020953
+        ],
+        "ranges": [
+          {
+            "lo": 0.41809490578314606,
+            "hi": 0.4529066732963512
+          },
+          {
+            "lo": 0.24472908163480442,
+            "hi": 0.2664767819827007
+          },
+          {
+            "lo": 0.3006711137590354,
+            "hi": 0.3371760125820488
+          }
+        ],
+        "odds": [
+          1.64,
+          3.97,
+          5.2
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3064954162020953,
+          "odd": 5.2,
+          "ev": 0.5937761642508956,
+          "lowEv": 0.5634897915469841,
+          "spread": 0.03650489882301344,
+          "market": 0.18246325960967189
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3064954162020953,
+          "odd": 5.2,
+          "ev": 0.5937761642508956,
+          "lowEv": 0.5634897915469841,
+          "spread": 0.03650489882301344,
+          "market": 0.18246325960967189
+        }
+      },
+      "priceId": "6906",
+      "external": {
+        "p": [
+          0.46,
+          0.3,
+          0.24
+        ],
+        "at": 1789919998000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "040",
+      "league": "it.1",
+      "date": "2026-09-20",
+      "start": 1789929900000,
+      "at": 1789929899000,
+      "home": "AC Milan",
+      "away": "US Lecce",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5597018733143744,
+          0.23445429331748424,
+          0.20584383336814166
+        ],
+        "ranges": [
+          {
+            "lo": 0.49523490009950916,
+            "hi": 0.5746290122066915
+          },
+          {
+            "lo": 0.23234656769749246,
+            "hi": 0.25571845389917447
+          },
+          {
+            "lo": 0.19302442009581575,
+            "hi": 0.26728321473668276
+          }
+        ],
+        "odds": [
+          1.34,
+          5.02,
+          8.9
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.20584383336814166,
+          "odd": 8.9,
+          "ev": 0.8320101169764609,
+          "lowEv": 0.7179173388527602,
+          "spread": 0.07425879464086702,
+          "market": 0.10621688025415753
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.20584383336814166,
+          "odd": 8.9,
+          "ev": 0.8320101169764609,
+          "lowEv": 0.7179173388527602,
+          "spread": 0.07425879464086702,
+          "market": 0.10621688025415753
+        }
+      },
+      "priceId": "6943",
+      "external": {
+        "p": [
+          0.49,
+          0.29,
+          0.22
+        ],
+        "at": 1789929898000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "041",
+      "league": "it.1",
+      "date": "2026-09-20",
+      "start": 1789909200000,
+      "at": 1789909199000,
+      "home": "Parma Calcio 1913",
+      "away": "Genoa CFC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.34458408996226275,
+          0.262954224836291,
+          0.39246168520144614
+        ],
+        "ranges": [
+          {
+            "lo": 0.33872368975445233,
+            "hi": 0.3654271807847858
+          },
+          {
+            "lo": 0.26160003796249737,
+            "hi": 0.2855769414184723
+          },
+          {
+            "lo": 0.3687953909332362,
+            "hi": 0.3985897367216228
+          }
+        ],
+        "odds": [
+          3.13,
+          2.91,
+          2.58
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.34458408996226275,
+          "odd": 3.13,
+          "ev": 0.07854820158188236,
+          "lowEv": 0.06020514893143569,
+          "spread": 0.02670349103033348,
+          "market": 0.3040641516311281
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.34458408996226275,
+          "odd": 3.13,
+          "ev": 0.07854820158188236,
+          "lowEv": 0.06020514893143569,
+          "spread": 0.02670349103033348,
+          "market": 0.3040641516311281
+        }
+      },
+      "priceId": "6845",
+      "external": {
+        "p": [
+          0.4,
+          0.32,
+          0.28
+        ],
+        "at": 1789909198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "042",
+      "league": "es.1",
+      "date": "2026-08-26",
+      "start": 1787770800000,
+      "at": 1787770799000,
+      "home": "Real Madrid CF",
+      "away": "Real Sociedad de Fútbol",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.7029368572978802,
+          0.15932705492880583,
+          0.13773608777331484
+        ],
+        "ranges": [
+          {
+            "lo": 0.6509330771447017,
+            "hi": 0.7124010896808959
+          },
+          {
+            "lo": 0.15563474668730706,
+            "hi": 0.17943917424319797
+          },
+          {
+            "lo": 0.1319641636317972,
+            "hi": 0.16962774861210078
+          }
+        ],
+        "odds": [
+          1.39,
+          5.09,
+          7.11
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "4164",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "043",
+      "league": "es.1",
+      "date": "2026-08-27",
+      "start": 1787857200000,
+      "at": 1787857199000,
+      "home": "FC Barcelona",
+      "away": "Athletic Club",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.8353023239601316,
+          0.10162950286024389,
+          0.0630681731796251
+        ],
+        "ranges": [
+          {
+            "lo": 0.8061436790270324,
+            "hi": 0.8398483794641189
+          },
+          {
+            "lo": 0.09934415789245161,
+            "hi": 0.1156557951155623
+          },
+          {
+            "lo": 0.06080746264342937,
+            "hi": 0.07820052585740564
+          }
+        ],
+        "odds": [
+          1.41,
+          5,
+          6.83
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.8353023239601316,
+          "odd": 1.41,
+          "ev": 0.17777627678378538,
+          "lowEv": 0.13666258742811577,
+          "spread": 0.03370470043708651,
+          "market": 0.6718433690141511
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.8353023239601316,
+          "odd": 1.41,
+          "ev": 0.17777627678378538,
+          "lowEv": 0.13666258742811577,
+          "spread": 0.03370470043708651,
+          "market": 0.6718433690141511
+        }
+      },
+      "priceId": "4242",
+      "external": {
+        "p": [
+          0.77,
+          0.15,
+          0.08
+        ],
+        "at": 1787857198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "044",
+      "league": "es.1",
+      "date": "2026-09-04",
+      "start": 1788548400000,
+      "at": 1788548399000,
+      "home": "Real Betis Balompié",
+      "away": "Real Madrid CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.33523700173554355,
+          0.22490938724809842,
+          0.43985361101635756
+        ],
+        "ranges": [
+          {
+            "lo": 0.32960203657704285,
+            "hi": 0.3500970787379382
+          },
+          {
+            "lo": 0.224680258628372,
+            "hi": 0.24319166820208477
+          },
+          {
+            "lo": 0.42478870604733293,
+            "hi": 0.4434743506447133
+          }
+        ],
+        "odds": [
+          7.49,
+          5.34,
+          1.39
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.33523700173554355,
+          "odd": 7.49,
+          "ev": 1.5109251429992212,
+          "lowEv": 1.468719253962051,
+          "spread": 0.02049504216089537,
+          "market": 0.12835140056337246
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.33523700173554355,
+          "odd": 7.49,
+          "ev": 1.5109251429992212,
+          "lowEv": 1.468719253962051,
+          "spread": 0.02049504216089537,
+          "market": 0.12835140056337246
+        }
+      },
+      "priceId": "5023",
+      "external": {
+        "p": [
+          0.35,
+          0.25,
+          0.4
+        ],
+        "at": 1788548398000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "045",
+      "league": "es.1",
+      "date": "2026-09-05",
+      "start": 1788617700000,
+      "at": 1788617699000,
+      "home": "Athletic Club",
+      "away": "Club Atlético de Madrid",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.35505453642368917,
+          0.2333167412373765,
+          0.41162872233893427
+        ],
+        "ranges": [
+          {
+            "lo": 0.3436782256595313,
+            "hi": 0.4035020030742413
+          },
+          {
+            "lo": 0.2293572228699526,
+            "hi": 0.2514163094644122
+          },
+          {
+            "lo": 0.3671407740558061,
+            "hi": 0.42217381901588397
+          }
+        ],
+        "odds": [
+          2.89,
+          3.48,
+          2.5
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "5175",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "046",
+      "league": "es.1",
+      "date": "2026-09-06",
+      "start": 1788712200000,
+      "at": 1788712199000,
+      "home": "Deportivo Alavés",
+      "away": "CA Osasuna",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.49141609799384545,
+          0.23529089907702336,
+          0.2732930029291315
+        ],
+        "ranges": [
+          {
+            "lo": 0.4828775541225007,
+            "hi": 0.5252378456771204
+          },
+          {
+            "lo": 0.22628550961785696,
+            "hi": 0.2516005959770197
+          },
+          {
+            "lo": 0.24847664470502237,
+            "hi": 0.27899429589076663
+          }
+        ],
+        "odds": [
+          2.34,
+          3.06,
+          3.59
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.49141609799384545,
+          "odd": 2.34,
+          "ev": 0.14991366930559824,
+          "lowEv": 0.12993347664665156,
+          "spread": 0.04236029155461968,
+          "market": 0.4138188228912395
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.49141609799384545,
+          "odd": 2.34,
+          "ev": 0.14991366930559824,
+          "lowEv": 0.12993347664665156,
+          "spread": 0.04236029155461968,
+          "market": 0.4138188228912395
+        }
+      },
+      "priceId": "5463",
+      "external": {
+        "p": [
+          0.48,
+          0.29,
+          0.23
+        ],
+        "at": 1788712198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": "047",
+      "league": "es.1",
+      "date": "2026-09-06",
+      "start": 1788721200000,
+      "at": 1788721199000,
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Sevilla FC",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.505913056130095,
+          0.22399466165196352,
+          0.2700922822179411
+        ],
+        "ranges": [
+          {
+            "lo": 0.4978220001962149,
+            "hi": 0.515804401300974
+          },
+          {
+            "lo": 0.22104378892040294,
+            "hi": 0.24220874893736066
+          },
+          {
+            "lo": 0.2599692508664239,
+            "hi": 0.2710546078803707
+          }
+        ],
+        "odds": [
+          2.31,
+          3.41,
+          3.25
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.505913056130095,
+          "odd": 2.31,
+          "ev": 0.16865915966051936,
+          "lowEv": 0.14996882045325655,
+          "spread": 0.017982401104759127,
+          "market": 0.41872740118864554
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.505913056130095,
+          "odd": 2.31,
+          "ev": 0.16865915966051936,
+          "lowEv": 0.14996882045325655,
+          "spread": 0.017982401104759127,
+          "market": 0.41872740118864554
+        }
+      },
+      "priceId": "5492",
+      "external": {
+        "p": [
+          0.44,
+          0.29,
+          0.27
+        ],
+        "at": 1788721198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "048",
+      "league": "es.1",
+      "date": "2026-09-06",
+      "start": 1788704100000,
+      "at": 1788704099000,
+      "home": "Valencia CF",
+      "away": "FC Barcelona",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.21718003692384127,
+          0.20066415693095974,
+          0.5821558061451981
+        ],
+        "ranges": [
+          {
+            "lo": 0.20769109379875,
+            "hi": 0.26152069060478655
+          },
+          {
+            "lo": 0.19709272433028985,
+            "hi": 0.22063949861954973
+          },
+          {
+            "lo": 0.5256196619909134,
+            "hi": 0.5952161818709596
+          }
+        ],
+        "odds": [
+          8.13,
+          5.71,
+          1.35
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.21718003692384127,
+          "odd": 8.13,
+          "ev": 0.7656737001908298,
+          "lowEv": 0.6885285925838376,
+          "spread": 0.05382959680603655,
+          "market": 0.11839868031204352
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.21718003692384127,
+          "odd": 8.13,
+          "ev": 0.7656737001908298,
+          "lowEv": 0.6885285925838376,
+          "spread": 0.05382959680603655,
+          "market": 0.11839868031204352
+        }
+      },
+      "priceId": "5425",
+      "external": {
+        "p": [
+          0.22,
+          0.23,
+          0.55
+        ],
+        "at": 1788704098000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        0,
+        5
+      ]
+    },
+    {
+      "id": "049",
+      "league": "es.1",
+      "date": "2026-09-07",
+      "start": 1788809400000,
+      "at": 1788809399000,
+      "home": "Elche CF",
+      "away": "Real Sociedad de Fútbol",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4727741875207944,
+          0.2106607498874949,
+          0.31656506259171097
+        ],
+        "ranges": [
+          {
+            "lo": 0.4648164330154062,
+            "hi": 0.47408373501187867
+          },
+          {
+            "lo": 0.21036394126654478,
+            "hi": 0.22621777473360594
+          },
+          {
+            "lo": 0.3089657922509887,
+            "hi": 0.31689270898451943
+          }
+        ],
+        "odds": [
+          2.97,
+          3.53,
+          2.39
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.4727741875207944,
+          "odd": 2.97,
+          "ev": 0.40413933693675963,
+          "lowEv": 0.38050480605575654,
+          "spread": 0.009267301996472466,
+          "market": 0.324250262307305
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.4727741875207944,
+          "odd": 2.97,
+          "ev": 0.40413933693675963,
+          "lowEv": 0.38050480605575654,
+          "spread": 0.009267301996472466,
+          "market": 0.324250262307305
+        }
+      },
+      "priceId": "5561",
+      "external": {
+        "p": [
+          0.43,
+          0.26,
+          0.31
+        ],
+        "at": 1788809398000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "050",
+      "league": "es.1",
+      "date": "2026-09-07",
+      "start": 1788800400000,
+      "at": 1788800399000,
+      "home": "Getafe CF",
+      "away": "RC Celta de Vigo",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4138086767465608,
+          0.2861534002419455,
+          0.3000379230114939
+        ],
+        "ranges": [
+          {
+            "lo": 0.4056843224302862,
+            "hi": 0.4554475336032492
+          },
+          {
+            "lo": 0.2711763432197526,
+            "hi": 0.30507717808160995
+          },
+          {
+            "lo": 0.27337612317699833,
+            "hi": 0.3057552017498175
+          }
+        ],
+        "odds": [
+          2.72,
+          2.85,
+          3.13
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.4138086767465608,
+          "odd": 2.72,
+          "ev": 0.12555960075064543,
+          "lowEv": 0.1034613570103784,
+          "spread": 0.04976321117296301,
+          "market": 0.35418345833614573
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.4138086767465608,
+          "odd": 2.72,
+          "ev": 0.12555960075064543,
+          "lowEv": 0.1034613570103784,
+          "spread": 0.04976321117296301,
+          "market": 0.35418345833614573
+        }
+      },
+      "priceId": "5548",
+      "external": {
+        "p": [
+          0.39,
+          0.34,
+          0.27
+        ],
+        "at": 1788800398000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "051",
+      "league": "es.1",
+      "date": "2026-09-11",
+      "start": 1789153200000,
+      "at": 1789153199000,
+      "home": "Sevilla FC",
+      "away": "Valencia CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5153546500828403,
+          0.22455308890096382,
+          0.2600922610161964
+        ],
+        "ranges": [
+          {
+            "lo": 0.5102930937495311,
+            "hi": 0.5540203589399322
+          },
+          {
+            "lo": 0.21303835236579047,
+            "hi": 0.2415850839476701
+          },
+          {
+            "lo": 0.23294128869427727,
+            "hi": 0.26386201071882265
+          }
+        ],
+        "odds": [
+          2.35,
+          3.09,
+          3.32
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.5153546500828403,
+          "odd": 2.35,
+          "ev": 0.2110834276946747,
+          "lowEv": 0.19918877031139814,
+          "spread": 0.04372726519040104,
+          "market": 0.4051290759528163
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.5153546500828403,
+          "odd": 2.35,
+          "ev": 0.2110834276946747,
+          "lowEv": 0.19918877031139814,
+          "spread": 0.04372726519040104,
+          "market": 0.4051290759528163
+        }
+      },
+      "priceId": "5755",
+      "external": {
+        "p": [
+          0.43,
+          0.29,
+          0.28
+        ],
+        "at": 1789153198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "052",
+      "league": "es.1",
+      "date": "2026-09-12",
+      "start": 1789230600000,
+      "at": 1789230599000,
+      "home": "Athletic Club",
+      "away": "Elche CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5256065492561347,
+          0.21382602111801718,
+          0.26056742962584806
+        ],
+        "ranges": [
+          {
+            "lo": 0.5131943746297156,
+            "hi": 0.5802286496938444
+          },
+          {
+            "lo": 0.19846911010621823,
+            "hi": 0.2273524932847145
+          },
+          {
+            "lo": 0.2213022401999374,
+            "hi": 0.2696469274509631
+          }
+        ],
+        "odds": [
+          1.54,
+          4.35,
+          5.62
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.26056742962584806,
+          "odd": 5.62,
+          "ev": 0.46438895449726614,
+          "lowEv": 0.24371858992364825,
+          "spread": 0.04834468725102567,
+          "market": 0.1683131997346787
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.26056742962584806,
+          "odd": 5.62,
+          "ev": 0.46438895449726614,
+          "lowEv": 0.24371858992364825,
+          "spread": 0.04834468725102567,
+          "market": 0.1683131997346787
+        }
+      },
+      "priceId": "5936",
+      "external": {
+        "p": [
+          0.49,
+          0.28,
+          0.23
+        ],
+        "at": 1789230598000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "053",
+      "league": "es.1",
+      "date": "2026-09-12",
+      "start": 1789222500000,
+      "at": 1789222499000,
+      "home": "CA Osasuna",
+      "away": "RCD Espanyol de Barcelona",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5120695477192572,
+          0.223932422066077,
+          0.2639980302146654
+        ],
+        "ranges": [
+          {
+            "lo": 0.5025460268838253,
+            "hi": 0.5124896267559094
+          },
+          {
+            "lo": 0.21990601887570724,
+            "hi": 0.24085321853930944
+          },
+          {
+            "lo": 0.256600754576865,
+            "hi": 0.27729417000773565
+          }
+        ],
+        "odds": [
+          2,
+          3.47,
+          3.8
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "5885",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "054",
+      "league": "es.1",
+      "date": "2026-09-12",
+      "start": 1789239600000,
+      "at": 1789239599000,
+      "home": "Real Madrid CF",
+      "away": "Rayo Vallecano de Madrid",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.702583245097992,
+          0.16894935393801144,
+          0.1284674009639968
+        ],
+        "ranges": [
+          {
+            "lo": 0.6803544918621349,
+            "hi": 0.7076414911495599
+          },
+          {
+            "lo": 0.16793498694196698,
+            "hi": 0.18391736580971876
+          },
+          {
+            "lo": 0.12442352190847321,
+            "hi": 0.14780995346140302
+          }
+        ],
+        "odds": [
+          1.14,
+          8.48,
+          17.05
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.1284674009639968,
+          "odd": 17.05,
+          "ev": 1.1903691864361456,
+          "lowEv": 1.1214210485394682,
+          "spread": 0.023386431552929812,
+          "market": 0.05565835790802138
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.1284674009639968,
+          "odd": 17.05,
+          "ev": 1.1903691864361456,
+          "lowEv": 1.1214210485394682,
+          "spread": 0.023386431552929812,
+          "market": 0.05565835790802138
+        }
+      },
+      "priceId": "5978",
+      "external": {
+        "p": [
+          0.72,
+          0.19,
+          0.09
+        ],
+        "at": 1789239598000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": "055",
+      "league": "es.1",
+      "date": "2026-09-13",
+      "start": 1789308900000,
+      "at": 1789308899000,
+      "home": "Levante UD",
+      "away": "FC Barcelona",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.18945912270194806,
+          0.17498736982400773,
+          0.6355535074740447
+        ],
+        "ranges": [
+          {
+            "lo": 0.1816232239162673,
+            "hi": 0.23029452833395805
+          },
+          {
+            "lo": 0.17220061685649732,
+            "hi": 0.19080476035994492
+          },
+          {
+            "lo": 0.5843295438192202,
+            "hi": 0.6461761592272359
+          }
+        ],
+        "odds": [
+          7.95,
+          6.46,
+          1.28
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.18945912270194806,
+          "odd": 7.95,
+          "ev": 0.506200025480487,
+          "lowEv": 0.44390463013432524,
+          "spread": 0.04867130441769074,
+          "market": 0.11846112850957999
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.18945912270194806,
+          "odd": 7.95,
+          "ev": 0.506200025480487,
+          "lowEv": 0.44390463013432524,
+          "spread": 0.04867130441769074,
+          "market": 0.11846112850957999
+        }
+      },
+      "priceId": "6132",
+      "external": {
+        "p": [
+          0.34,
+          0.23,
+          0.43
+        ],
+        "at": 1789308898000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "056",
+      "league": "es.1",
+      "date": "2026-09-13",
+      "start": 1789326000000,
+      "at": 1789325999000,
+      "home": "Real Sociedad de Fútbol",
+      "away": "Club Atlético de Madrid",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4466327639859221,
+          0.21313580992384168,
+          0.3402314260902362
+        ],
+        "ranges": [
+          {
+            "lo": 0.43498616599867873,
+            "hi": 0.4915994547421679
+          },
+          {
+            "lo": 0.20571940102149938,
+            "hi": 0.22714838965594794
+          },
+          {
+            "lo": 0.3026811442363328,
+            "hi": 0.35002981179488596
+          }
+        ],
+        "odds": [
+          3.05,
+          3.64,
+          2.23
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.4466327639859221,
+          "odd": 3.05,
+          "ev": 0.3622299301570624,
+          "lowEv": 0.32670780629597007,
+          "spread": 0.05661328874348914,
+          "market": 0.31195163850319174
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.4466327639859221,
+          "odd": 3.05,
+          "ev": 0.3622299301570624,
+          "lowEv": 0.32670780629597007,
+          "spread": 0.05661328874348914,
+          "market": 0.31195163850319174
+        }
+      },
+      "priceId": "6199",
+      "external": {
+        "p": [
+          0.38,
+          0.25,
+          0.37
+        ],
+        "at": 1789325998000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": "057",
+      "league": "es.1",
+      "date": "2026-09-14",
+      "start": 1789412400000,
+      "at": 1789412399000,
+      "home": "Villarreal CF",
+      "away": "Real Betis Balompié",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5402094132060163,
+          0.20614956453832173,
+          0.25364102225566115
+        ],
+        "ranges": [
+          {
+            "lo": 0.5080260773400717,
+            "hi": 0.5467422731279057
+          },
+          {
+            "lo": 0.20457103617884986,
+            "hi": 0.22407543198509325
+          },
+          {
+            "lo": 0.2486866906932441,
+            "hi": 0.27604775518046276
+          }
+        ],
+        "odds": [
+          1.92,
+          3.87,
+          3.84
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6290",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 2,
+      "score": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "058",
+      "league": "es.1",
+      "date": "2026-09-15",
+      "start": 1789495200000,
+      "at": 1789495199000,
+      "home": "Deportivo Alavés",
+      "away": "Valencia CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5622098108519323,
+          0.21347237246323164,
+          0.2243178166848365
+        ],
+        "ranges": [
+          {
+            "lo": 0.5525830928323756,
+            "hi": 0.6068140541434529
+          },
+          {
+            "lo": 0.19941355539450145,
+            "hi": 0.22706668770155017
+          },
+          {
+            "lo": 0.19377239046204595,
+            "hi": 0.23035675643694664
+          }
+        ],
+        "odds": [
+          2.28,
+          2.88,
+          3.78
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.5622098108519323,
+          "odd": 2.28,
+          "ev": 0.28183836874240553,
+          "lowEv": 0.2598894516578163,
+          "spread": 0.0542309613110773,
+          "market": 0.41756420878210443
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.5622098108519323,
+          "odd": 2.28,
+          "ev": 0.28183836874240553,
+          "lowEv": 0.2598894516578163,
+          "spread": 0.0542309613110773,
+          "market": 0.41756420878210443
+        }
+      },
+      "priceId": "6328",
+      "external": {
+        "p": [
+          0.5,
+          0.26,
+          0.24
+        ],
+        "at": 1789495198000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "059",
+      "league": "es.1",
+      "date": "2026-09-15",
+      "start": 1789500600000,
+      "at": 1789500599000,
+      "home": "Elche CF",
+      "away": "Real Madrid CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.23321903882025338,
+          0.20253981524170225,
+          0.5642411459380438
+        ],
+        "ranges": [
+          {
+            "lo": 0.2265780401402851,
+            "hi": 0.23753696472012256
+          },
+          {
+            "lo": 0.2023346530918944,
+            "hi": 0.21832769994805756
+          },
+          {
+            "lo": 0.555094259911657,
+            "hi": 0.5653915085363497
+          }
+        ],
+        "odds": [
+          10.19,
+          5.76,
+          1.26
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.23321903882025338,
+          "odd": 10.19,
+          "ev": 1.3765020055783816,
+          "lowEv": 1.308830229029505,
+          "spread": 0.010958924579837465,
+          "market": 0.09211157562881228
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.23321903882025338,
+          "odd": 10.19,
+          "ev": 1.3765020055783816,
+          "lowEv": 1.308830229029505,
+          "spread": 0.010958924579837465,
+          "market": 0.09211157562881228
+        }
+      },
+      "priceId": "6331",
+      "external": {
+        "p": [
+          0.22,
+          0.23,
+          0.55
+        ],
+        "at": 1789500598000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "060",
+      "league": "es.1",
+      "date": "2026-09-15",
+      "start": 1789491600000,
+      "at": 1789491599000,
+      "home": "Rayo Vallecano de Madrid",
+      "away": "RCD Espanyol de Barcelona",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4863371216137912,
+          0.231705822762037,
+          0.2819570556241721
+        ],
+        "ranges": [
+          {
+            "lo": 0.4578504462546133,
+            "hi": 0.48915106192076535
+          },
+          {
+            "lo": 0.22920748817264144,
+            "hi": 0.24925490478757348
+          },
+          {
+            "lo": 0.2766807195588336,
+            "hi": 0.3129420655727454
+          }
+        ],
+        "odds": [
+          1.99,
+          3.5,
+          3.79
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.2819570556241721,
+          "odd": 3.79,
+          "ev": 0.06861724081561227,
+          "lowEv": 0.04861992712797947,
+          "spread": 0.03626134601391179,
+          "market": 0.25079126173389843
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.2819570556241721,
+          "odd": 3.79,
+          "ev": 0.06861724081561227,
+          "lowEv": 0.04861992712797947,
+          "spread": 0.03626134601391179,
+          "market": 0.25079126173389843
+        }
+      },
+      "priceId": "6326",
+      "external": {
+        "p": [
+          0.48,
+          0.27,
+          0.25
+        ],
+        "at": 1789491598000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "061",
+      "league": "es.1",
+      "date": "2026-09-16",
+      "start": 1789578000000,
+      "at": 1789577999000,
+      "home": "Club Atlético de Madrid",
+      "away": "CA Osasuna",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.6248046959822976,
+          0.19140761319164779,
+          0.18378769082605523
+        ],
+        "ranges": [
+          {
+            "lo": 0.6155954674960834,
+            "hi": 0.6263384949580411
+          },
+          {
+            "lo": 0.18823877576531328,
+            "hi": 0.2057305772582877
+          },
+          {
+            "lo": 0.17867395524562912,
+            "hi": 0.19610310247277313
+          }
+        ],
+        "odds": [
+          1.46,
+          4.52,
+          6.7
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.18378769082605523,
+          "odd": 6.7,
+          "ev": 0.23137752853457005,
+          "lowEv": 0.19711550014571522,
+          "spread": 0.017429147227144004,
+          "market": 0.1414158730702965
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.18378769082605523,
+          "odd": 6.7,
+          "ev": 0.23137752853457005,
+          "lowEv": 0.19711550014571522,
+          "spread": 0.017429147227144004,
+          "market": 0.1414158730702965
+        }
+      },
+      "priceId": "6347",
+      "external": {
+        "p": [
+          0.59,
+          0.25,
+          0.16
+        ],
+        "at": 1789577998000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 0,
+      "score": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": "062",
+      "league": "es.1",
+      "date": "2026-09-17",
+      "start": 1789664400000,
+      "at": 1789664399000,
+      "home": "Real Betis Balompié",
+      "away": "Getafe CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5490933945336265,
+          0.2529727740886453,
+          0.1979338313777286
+        ],
+        "ranges": [
+          {
+            "lo": 0.5382523539081799,
+            "hi": 0.550312961601126
+          },
+          {
+            "lo": 0.24870513227351124,
+            "hi": 0.27206737971478856
+          },
+          {
+            "lo": 0.18968026637703142,
+            "hi": 0.20456379077957187
+          }
+        ],
+        "odds": [
+          1.85,
+          3.39,
+          4.6
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6383",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "063",
+      "league": "es.1",
+      "date": "2026-09-18",
+      "start": 1789758000000,
+      "at": 1789757999000,
+      "home": "RCD Espanyol de Barcelona",
+      "away": "Elche CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.5207258238472676,
+          0.2143090193437092,
+          0.2649651568090228
+        ],
+        "ranges": [
+          {
+            "lo": 0.5135437175970067,
+            "hi": 0.5530687024667265
+          },
+          {
+            "lo": 0.2069885394262652,
+            "hi": 0.22979630162319192
+          },
+          {
+            "lo": 0.23994275810700857,
+            "hi": 0.27057855280239534
+          }
+        ],
+        "odds": [
+          1.83,
+          3.36,
+          4.76
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.2649651568090228,
+          "odd": 4.76,
+          "ev": 0.26123414641094844,
+          "lowEv": 0.14212752858936084,
+          "spread": 0.03063579469538677,
+          "market": 0.19929213177239316
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.2649651568090228,
+          "odd": 4.76,
+          "ev": 0.26123414641094844,
+          "lowEv": 0.14212752858936084,
+          "spread": 0.03063579469538677,
+          "market": 0.19929213177239316
+        }
+      },
+      "priceId": "6456",
+      "external": {
+        "p": [
+          0.49,
+          0.29,
+          0.22
+        ],
+        "at": 1789757998000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": 2,
+        "robust": 2,
+        "robustHybrid": 2
+      },
+      "y": 2,
+      "score": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "064",
+      "league": "es.1",
+      "date": "2026-09-19",
+      "start": 1789819200000,
+      "at": 1789819199000,
+      "home": "CA Osasuna",
+      "away": "Rayo Vallecano de Madrid",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.43191123931384456,
+          0.23476808342509273,
+          0.3333206772610627
+        ],
+        "ranges": [
+          {
+            "lo": 0.4042570100718097,
+            "hi": 0.43725511388557303
+          },
+          {
+            "lo": 0.22114357453381014,
+            "hi": 0.25042560098229605
+          },
+          {
+            "lo": 0.3247681571004481,
+            "hi": 0.3745994153943803
+          }
+        ],
+        "odds": [
+          2.13,
+          3.34,
+          3.42
+        ],
+        "math": {
+          "i": 2,
+          "prob": 0.3333206772610627,
+          "odd": 3.42,
+          "ev": 0.13995671623283434,
+          "lowEv": 0.11070709728353245,
+          "spread": 0.0498312582939322,
+          "market": 0.2755135235616693
+        },
+        "robust": {
+          "i": 2,
+          "prob": 0.3333206772610627,
+          "odd": 3.42,
+          "ev": 0.13995671623283434,
+          "lowEv": 0.11070709728353245,
+          "spread": 0.0498312582939322,
+          "market": 0.2755135235616693
+        }
+      },
+      "priceId": "6518",
+      "external": {
+        "p": [
+          0.45,
+          0.28,
+          0.27
+        ],
+        "at": 1789819198000
+      },
+      "choices": {
+        "math": 2,
+        "hybrid": null,
+        "robust": 2,
+        "robustHybrid": null
+      },
+      "y": 1,
+      "score": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "065",
+      "league": "es.1",
+      "date": "2026-09-19",
+      "start": 1789844400000,
+      "at": 1789844399000,
+      "home": "Sevilla FC",
+      "away": "FC Barcelona",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.1937447578757339,
+          0.1861393109153115,
+          0.620115931208954
+        ],
+        "ranges": [
+          {
+            "lo": 0.18762410743779115,
+            "hi": 0.2260936533704548
+          },
+          {
+            "lo": 0.18343082237727718,
+            "hi": 0.20365919793730414
+          },
+          {
+            "lo": 0.5780010302439504,
+            "hi": 0.6289450701849315
+          }
+        ],
+        "odds": [
+          9.28,
+          5.54,
+          1.27
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.1937447578757339,
+          "odd": 9.28,
+          "ev": 0.7979513530868103,
+          "lowEv": 0.7411517170227018,
+          "spread": 0.03846954593266366,
+          "market": 0.10017854956245392
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.1937447578757339,
+          "odd": 9.28,
+          "ev": 0.7979513530868103,
+          "lowEv": 0.7411517170227018,
+          "spread": 0.03846954593266366,
+          "market": 0.10017854956245392
+        }
+      },
+      "priceId": "6793",
+      "external": {
+        "p": [
+          0.23,
+          0.23,
+          0.54
+        ],
+        "at": 1789844398000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "066",
+      "league": "es.1",
+      "date": "2026-09-20",
+      "start": 1789913700000,
+      "at": 1789913699000,
+      "home": "Club Atlético de Madrid",
+      "away": "Real Madrid CF",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.38493591263028676,
+          0.22481743886303676,
+          0.3902466485066764
+        ],
+        "ranges": [
+          {
+            "lo": 0.3786594717951349,
+            "hi": 0.4016261859169541
+          },
+          {
+            "lo": 0.21854004884004827,
+            "hi": 0.24119182165461814
+          },
+          {
+            "lo": 0.37983376524299794,
+            "hi": 0.39150199961476034
+          }
+        ],
+        "odds": [
+          3.78,
+          3.67,
+          1.94
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.38493591263028676,
+          "odd": 3.78,
+          "ev": 0.4550577497424839,
+          "lowEv": 0.43133280338560986,
+          "spread": 0.022966714121819165,
+          "market": 0.2513556641342108
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.38493591263028676,
+          "odd": 3.78,
+          "ev": 0.4550577497424839,
+          "lowEv": 0.43133280338560986,
+          "spread": 0.022966714121819165,
+          "market": 0.2513556641342108
+        }
+      },
+      "priceId": "6979",
+      "external": {
+        "p": [
+          0.37,
+          0.25,
+          0.38
+        ],
+        "at": 1789913698000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 0,
+      "score": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "067",
+      "league": "es.1",
+      "date": "2026-09-20",
+      "start": 1789930800000,
+      "at": 1789930799000,
+      "home": "Valencia CF",
+      "away": "Real Sociedad de Fútbol",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.4497703877687078,
+          0.2243385088943645,
+          0.3258911033369272
+        ],
+        "ranges": [
+          {
+            "lo": 0.44433494579976845,
+            "hi": 0.4568568732388437
+          },
+          {
+            "lo": 0.22389103141102049,
+            "hi": 0.2418579679047857
+          },
+          {
+            "lo": 0.3138070862954455,
+            "hi": 0.32899165213152665
+          }
+        ],
+        "odds": [
+          2.81,
+          3.36,
+          2.53
+        ],
+        "math": {
+          "i": 0,
+          "prob": 0.4497703877687078,
+          "odd": 2.81,
+          "ev": 0.2638547896300689,
+          "lowEv": 0.24858119769734932,
+          "spread": 0.012521927439075264,
+          "market": 0.3393302650119553
+        },
+        "robust": {
+          "i": 0,
+          "prob": 0.4497703877687078,
+          "odd": 2.81,
+          "ev": 0.2638547896300689,
+          "lowEv": 0.24858119769734932,
+          "spread": 0.012521927439075264,
+          "market": 0.3393302650119553
+        }
+      },
+      "priceId": "6982",
+      "external": {
+        "p": [
+          0.46,
+          0.27,
+          0.27
+        ],
+        "at": 1789930798000
+      },
+      "choices": {
+        "math": 0,
+        "hybrid": 0,
+        "robust": 0,
+        "robustHybrid": 0
+      },
+      "y": 2,
+      "score": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "068",
+      "league": "es.1",
+      "date": "2026-09-20",
+      "start": 1789921800000,
+      "at": 1789921799000,
+      "home": "Villarreal CF",
+      "away": "Levante UD",
+      "plan": {
+        "v": "paper-1x2-v1",
+        "stake": 100,
+        "p": [
+          0.6542536072282228,
+          0.16748165530032988,
+          0.17826473747144705
+        ],
+        "ranges": [
+          {
+            "lo": 0.5914346482630786,
+            "hi": 0.6677614004367259
+          },
+          {
+            "lo": 0.16432746157080333,
+            "hi": 0.18269390995878082
+          },
+          {
+            "lo": 0.16791113799247084,
+            "hi": 0.2288724765719809
+          }
+        ],
+        "odds": [
+          1.58,
+          4.32,
+          5.25
+        ],
+        "math": null,
+        "robust": null
+      },
+      "priceId": "6981",
+      "external": null,
+      "choices": {
+        "math": null,
+        "hybrid": null,
+        "robust": null,
+        "robustHybrid": null
+      },
+      "y": 0,
+      "score": [
+        3,
+        1
+      ]
+    }
+  ]
+}
