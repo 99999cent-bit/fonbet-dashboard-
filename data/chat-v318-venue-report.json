@@ -1,0 +1,1310 @@
+{
+  "historicalOnly": true,
+  "note": "Repeated retrospective cohorts, not fresh prospective evidence. All fixed eligible rows evaluated, missing candidate falls back to baseline.",
+  "train": 3232,
+  "trainFeatures": 3232,
+  "validation": {
+    "base": {
+      "n": 1601,
+      "correct": 840,
+      "accuracy": 0.5246720799500312,
+      "brier": 0.19599123753097458,
+      "logLoss": 0.9858516171829732,
+      "lower95": 0.5001801842559879,
+      "drawActual": 393,
+      "drawPredicted": 5,
+      "drawCorrect": 2
+    },
+    "chosen": {
+      "name": "raw",
+      "weight": 0.1,
+      "n": 1601,
+      "correct": 841,
+      "accuracy": 0.5252966895690193,
+      "brier": 0.19593570580178526,
+      "logLoss": 0.9856206375810707,
+      "lower95": 0.5008048240135167,
+      "drawActual": 393,
+      "drawPredicted": 5,
+      "drawCorrect": 2
+    },
+    "candidates": [
+      {
+        "name": "raw",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19593570580178526,
+        "logLoss": 0.9856206375810707,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "raw",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 837,
+        "accuracy": 0.5227982510930669,
+        "brier": 0.19591666158699736,
+        "logLoss": 0.9855463137692245,
+        "lower95": 0.4983064942927415,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "raw",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 836,
+        "accuracy": 0.5221736414740787,
+        "brier": 0.196056263573007,
+        "logLoss": 0.9861589680002006,
+        "lower95": 0.4976820073854488,
+        "drawActual": 393,
+        "drawPredicted": 6,
+        "drawCorrect": 2
+      },
+      {
+        "name": "raw",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 834,
+        "accuracy": 0.5209244222361025,
+        "brier": 0.19641004348900348,
+        "logLoss": 0.9877258255115368,
+        "lower95": 0.4964331481526625,
+        "drawActual": 393,
+        "drawPredicted": 7,
+        "drawCorrect": 2
+      },
+      {
+        "name": "raw",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 842,
+        "accuracy": 0.5259212991880075,
+        "brier": 0.19697800133498686,
+        "logLoss": 0.9903142396976377,
+        "lower95": 0.50142950200105,
+        "drawActual": 393,
+        "drawPredicted": 10,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.01",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19594542441504006,
+        "logLoss": 0.9856781518275087,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.01",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 844,
+        "accuracy": 0.5271705184259837,
+        "brier": 0.19595115311959013,
+        "logLoss": 0.985770627167916,
+        "lower95": 0.5026789726956735,
+        "drawActual": 393,
+        "drawPredicted": 4,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.01",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 839,
+        "accuracy": 0.5240474703310432,
+        "brier": 0.19615922996971186,
+        "logLoss": 0.9868919078548108,
+        "lower95": 0.4995555827213044,
+        "drawActual": 393,
+        "drawPredicted": 8,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.01",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.19661546808133973,
+        "logLoss": 0.9892962153092191,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 14,
+        "drawCorrect": 3
+      },
+      {
+        "name": "multiclass-0.01",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.19731986745447377,
+        "logLoss": 0.9931298325820898,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 22,
+        "drawCorrect": 6
+      },
+      {
+        "name": "multiclass-0.1",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.19595158541240218,
+        "logLoss": 0.9856809782912673,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.1",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 844,
+        "accuracy": 0.5271705184259837,
+        "brier": 0.19598863408301864,
+        "logLoss": 0.9858910772985596,
+        "lower95": 0.5026789726956735,
+        "drawActual": 393,
+        "drawPredicted": 7,
+        "drawCorrect": 2
+      },
+      {
+        "name": "multiclass-0.1",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 837,
+        "accuracy": 0.5227982510930669,
+        "brier": 0.1963077867966461,
+        "logLoss": 0.9875200163116744,
+        "lower95": 0.4983064942927415,
+        "drawActual": 393,
+        "drawPredicted": 11,
+        "drawCorrect": 1
+      },
+      {
+        "name": "multiclass-0.1",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.196948695671857,
+        "logLoss": 0.9908592413237514,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 19,
+        "drawCorrect": 4
+      },
+      {
+        "name": "multiclass-0.1",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.19791136070865128,
+        "logLoss": 0.9961495020884535,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 38,
+        "drawCorrect": 6
+      },
+      {
+        "name": "multiclass-1.0",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 844,
+        "accuracy": 0.5271705184259837,
+        "brier": 0.19593956627004916,
+        "logLoss": 0.9856350266166286,
+        "lower95": 0.5026789726956735,
+        "drawActual": 393,
+        "drawPredicted": 3,
+        "drawCorrect": 1
+      },
+      {
+        "name": "multiclass-1.0",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.19598070485819935,
+        "logLoss": 0.985888539578943,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 8,
+        "drawCorrect": 1
+      },
+      {
+        "name": "multiclass-1.0",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19636565711721843,
+        "logLoss": 0.9878949641749286,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 11,
+        "drawCorrect": 1
+      },
+      {
+        "name": "multiclass-1.0",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.1971460943080318,
+        "logLoss": 0.9920264021556813,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 23,
+        "drawCorrect": 4
+      },
+      {
+        "name": "multiclass-1.0",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 827,
+        "accuracy": 0.5165521549031855,
+        "brier": 0.1983220164306395,
+        "logLoss": 0.9986132075021977,
+        "lower95": 0.49206334332784796,
+        "drawActual": 393,
+        "drawPredicted": 44,
+        "drawCorrect": 7
+      },
+      {
+        "name": "conditional-0.01",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19594714046736353,
+        "logLoss": 0.9857072715903713,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-0.01",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19595023825246818,
+        "logLoss": 0.9858256774168221,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 7,
+        "drawCorrect": 3
+      },
+      {
+        "name": "conditional-0.01",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 839,
+        "accuracy": 0.5240474703310432,
+        "brier": 0.19614005024236586,
+        "logLoss": 0.9869422624926846,
+        "lower95": 0.4995555827213044,
+        "drawActual": 393,
+        "drawPredicted": 8,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-0.01",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 839,
+        "accuracy": 0.5240474703310432,
+        "brier": 0.1965606735006676,
+        "logLoss": 0.9892804480814823,
+        "lower95": 0.4995555827213044,
+        "drawActual": 393,
+        "drawPredicted": 12,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-0.01",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 836,
+        "accuracy": 0.5221736414740787,
+        "brier": 0.19721210802737338,
+        "logLoss": 0.992984536919421,
+        "lower95": 0.4976820073854488,
+        "drawActual": 393,
+        "drawPredicted": 23,
+        "drawCorrect": 6
+      },
+      {
+        "name": "conditional-0.1",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.19595595590160975,
+        "logLoss": 0.9857425145915277,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 6,
+        "drawCorrect": 3
+      },
+      {
+        "name": "conditional-0.1",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 839,
+        "accuracy": 0.5240474703310432,
+        "brier": 0.19599965210279327,
+        "logLoss": 0.9860524793823551,
+        "lower95": 0.4995555827213044,
+        "drawActual": 393,
+        "drawPredicted": 9,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-0.1",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 840,
+        "accuracy": 0.5246720799500312,
+        "brier": 0.19633012882538134,
+        "logLoss": 0.9878796800256855,
+        "lower95": 0.5001801842559879,
+        "drawActual": 393,
+        "drawPredicted": 12,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-0.1",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.1969826676987387,
+        "logLoss": 0.9914864608121329,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 24,
+        "drawCorrect": 6
+      },
+      {
+        "name": "conditional-0.1",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 842,
+        "accuracy": 0.5259212991880075,
+        "brier": 0.19795726872286543,
+        "logLoss": 0.9971807521495877,
+        "lower95": 0.50142950200105,
+        "drawActual": 393,
+        "drawPredicted": 37,
+        "drawCorrect": 9
+      },
+      {
+        "name": "conditional-1.0",
+        "weight": 0.1,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.1959482385446576,
+        "logLoss": 0.9857195623284619,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 5,
+        "drawCorrect": 2
+      },
+      {
+        "name": "conditional-1.0",
+        "weight": 0.25,
+        "n": 1601,
+        "correct": 839,
+        "accuracy": 0.5240474703310432,
+        "brier": 0.1960013741606682,
+        "logLoss": 0.9861016335836302,
+        "lower95": 0.4995555827213044,
+        "drawActual": 393,
+        "drawPredicted": 8,
+        "drawCorrect": 1
+      },
+      {
+        "name": "conditional-1.0",
+        "weight": 0.5,
+        "n": 1601,
+        "correct": 843,
+        "accuracy": 0.5265459088069956,
+        "brier": 0.19640362444198237,
+        "logLoss": 0.9883450784702594,
+        "lower95": 0.5020542182259282,
+        "drawActual": 393,
+        "drawPredicted": 12,
+        "drawCorrect": 1
+      },
+      {
+        "name": "conditional-1.0",
+        "weight": 0.75,
+        "n": 1601,
+        "correct": 841,
+        "accuracy": 0.5252966895690193,
+        "brier": 0.19719798837491695,
+        "logLoss": 0.99278651970519,
+        "lower95": 0.5008048240135167,
+        "drawActual": 393,
+        "drawPredicted": 22,
+        "drawCorrect": 4
+      },
+      {
+        "name": "conditional-1.0",
+        "weight": 1.0,
+        "n": 1601,
+        "correct": 837,
+        "accuracy": 0.5227982510930669,
+        "brier": 0.19838446595947198,
+        "logLoss": 0.9998620879093157,
+        "lower95": 0.4983064942927415,
+        "drawActual": 393,
+        "drawPredicted": 53,
+        "drawCorrect": 13
+      }
+    ]
+  },
+  "modelSHA256": "251109325057e63eee361994ecfaab8005ff6942ad1aaff58a0f672d0ccaaf81",
+  "holdouts": {
+    "2025-26": {
+      "sealSHA256": "c03c04756ef3b9d7c8fa77cd9cf434e8139238a87d28f38a90e78cfeb0c737c3",
+      "coverage": 1496,
+      "candidateAvailable": 1496,
+      "base": {
+        "n": 1496,
+        "correct": 827,
+        "accuracy": 0.5528074866310161,
+        "brier": 0.19338106203137537,
+        "logLoss": 0.9767592061274882,
+        "lower95": 0.527509031596002,
+        "drawActual": 303,
+        "drawPredicted": 0,
+        "drawCorrect": 0
+      },
+      "candidate": {
+        "n": 1496,
+        "correct": 832,
+        "accuracy": 0.5561497326203209,
+        "brier": 0.19339978664750898,
+        "logLoss": 0.9768981092123555,
+        "lower95": 0.5308612097619659,
+        "drawActual": 303,
+        "drawPredicted": 0,
+        "drawCorrect": 0
+      },
+      "archiveFinishedRaw": 1638,
+      "eligibleCoverage": 0.9133089133089133,
+      "baseBlocks": [
+        {
+          "n": 100,
+          "correct": 64
+        },
+        {
+          "n": 100,
+          "correct": 49
+        },
+        {
+          "n": 100,
+          "correct": 59
+        },
+        {
+          "n": 100,
+          "correct": 60
+        },
+        {
+          "n": 100,
+          "correct": 54
+        },
+        {
+          "n": 100,
+          "correct": 61
+        },
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 100,
+          "correct": 52
+        },
+        {
+          "n": 100,
+          "correct": 62
+        },
+        {
+          "n": 100,
+          "correct": 56
+        },
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 100,
+          "correct": 56
+        },
+        {
+          "n": 100,
+          "correct": 56
+        },
+        {
+          "n": 100,
+          "correct": 55
+        },
+        {
+          "n": 96,
+          "correct": 43
+        }
+      ],
+      "candidateBlocks": [
+        {
+          "n": 100,
+          "correct": 65
+        },
+        {
+          "n": 100,
+          "correct": 49
+        },
+        {
+          "n": 100,
+          "correct": 58
+        },
+        {
+          "n": 100,
+          "correct": 60
+        },
+        {
+          "n": 100,
+          "correct": 54
+        },
+        {
+          "n": 100,
+          "correct": 62
+        },
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 100,
+          "correct": 51
+        },
+        {
+          "n": 100,
+          "correct": 62
+        },
+        {
+          "n": 100,
+          "correct": 56
+        },
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 100,
+          "correct": 57
+        },
+        {
+          "n": 100,
+          "correct": 58
+        },
+        {
+          "n": 100,
+          "correct": 55
+        },
+        {
+          "n": 96,
+          "correct": 45
+        }
+      ]
+    },
+    "2026-27": {
+      "sealSHA256": "06abfa2be676124816f9648ea49a986ab408d7f3f9fffb5caf4b336b3a80abfc",
+      "coverage": 133,
+      "candidateAvailable": 133,
+      "base": {
+        "n": 133,
+        "correct": 68,
+        "accuracy": 0.5112781954887218,
+        "brier": 0.19429129527300013,
+        "logLoss": 0.981245240057811,
+        "lower95": 0.4272083071737977,
+        "drawActual": 29,
+        "drawPredicted": 0,
+        "drawCorrect": 0
+      },
+      "candidate": {
+        "n": 133,
+        "correct": 68,
+        "accuracy": 0.5112781954887218,
+        "brier": 0.19402251881548563,
+        "logLoss": 0.9801548757580565,
+        "lower95": 0.4272083071737977,
+        "drawActual": 29,
+        "drawPredicted": 0,
+        "drawCorrect": 0
+      },
+      "archiveFinishedRaw": 233,
+      "eligibleCoverage": 0.5708154506437768,
+      "baseBlocks": [
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 33,
+          "correct": 18
+        }
+      ],
+      "candidateBlocks": [
+        {
+          "n": 100,
+          "correct": 50
+        },
+        {
+          "n": 33,
+          "correct": 18
+        }
+      ]
+    }
+  },
+  "version": "venue-draw-v1",
+  "newProspectiveN": 0,
+  "active": false,
+  "frozen": {
+    "version": "venue-draw-v1",
+    "name": "raw",
+    "weight": 0.1,
+    "model": null,
+    "mean": [
+      0.5413947591816575,
+      0.13610099239037696,
+      0.24468629981252368,
+      0.32606173858465903,
+      2.784712506944945,
+      0.2342201438469084,
+      0.3232411098427792,
+      2.7962085235862686,
+      -0.0007476975073889613,
+      0.005507417077629121,
+      -0.0018619625592073553,
+      0.004915827483352117,
+      -0.04584364686468656,
+      -0.02820750825082516,
+      -0.0019651121263491583,
+      -0.0007339700085003465,
+      0.6524159447194717,
+      0.43195389851485166,
+      -0.011227628288432287,
+      -0.007466732846916605,
+      -0.011138613861386138,
+      6.781868811881188,
+      3.7320985911033775,
+      3.0408245251274924,
+      -0.029715346534653533,
+      0.545320860125034,
+      0.1332978379397388,
+      0.24255759789009232,
+      0.3316992260172826,
+      2.796085209798467,
+      0.2509088009572173,
+      0.24924204177999015,
+      0.25171023673809073,
+      0.2506504999505236,
+      0.2504305345736579,
+      0.0005175035294620769,
+      -7.489445064590193e-05
+    ],
+    "scale": [
+      0.506724653877411,
+      0.44472092998624896,
+      0.04227909094546498,
+      0.7435779069692863,
+      0.47542605673304816,
+      0.5205456913002069,
+      0.10266948248333296,
+      0.2490640613908635,
+      0.15641281618601544,
+      0.182688670770856,
+      0.7733460734781523,
+      0.7507190333101784,
+      1.2959064544981718,
+      0.9125339207998197,
+      0.9566115204046048,
+      0.2532255925617355,
+      1.1801542339752347,
+      0.8359917221322514,
+      1.0181226306773814,
+      0.7092054316826478,
+      1.651731671743227,
+      2.8273996156804757,
+      0.45645488362163833,
+      0.25253017075118256,
+      0.04994594268032592,
+      0.5558938285116312,
+      0.4894907381500639,
+      0.04770979109755342,
+      0.8172965589773933,
+      0.5540781081953063,
+      0.01970777349465228,
+      0.06566521520182332,
+      0.06165078907581071,
+      0.05847783929669006,
+      0.0585874757380247,
+      0.10386135809486553,
+      0.1182796991680968
+    ],
+    "features": 37,
+    "training": 3232,
+    "validation": "2024-25"
+  },
+  "fonbetSSIS": {
+    "source": "Fonbet SSIS",
+    "sealSHA256": "e816bbb4be44cd7e8c11b0f36681bae0bcf57caecc32a06be49794f3eedf71fc",
+    "truthSHA256": "63478f78e8ad64bbaabcb5f96119041e020bf2256bd7671fab6bab63cbd1fde0",
+    "inputsSeal": "d646029ca312e0a36a2f837b27306f9a744b3cd232ff0e459157309f569b0bdd",
+    "modelSHA256": "85b4f990496d43e3d1126acbe88149eace7e652e267e32e92406b74529fb1538",
+    "sources": [
+      {
+        "league": "it.1",
+        "finished": 150,
+        "valid": 150,
+        "invalid": 0,
+        "conflicts": 0,
+        "earliest": "2026-08-22",
+        "latest": "2026-12-14",
+        "rawSha256": "896f9733314603a148185331430eb39ae8668878b9792a159b0421c8bcccd522"
+      },
+      {
+        "league": "en.1",
+        "finished": 150,
+        "valid": 150,
+        "invalid": 0,
+        "conflicts": 0,
+        "earliest": "2026-08-21",
+        "latest": "2026-12-14",
+        "rawSha256": "a32c0d7dc862e6b64c547cf6b3d66986d81be7c28caacd3a37bbdcfa00a40078"
+      },
+      {
+        "league": "de.1",
+        "finished": 117,
+        "valid": 117,
+        "invalid": 0,
+        "conflicts": 0,
+        "earliest": "2026-08-28",
+        "latest": "2026-12-13",
+        "rawSha256": "570946914d5a315c252659997255e7d8fd88622bb74c3a091256214d44a377b8"
+      },
+      {
+        "league": "fr.1",
+        "finished": 126,
+        "valid": 126,
+        "invalid": 0,
+        "conflicts": 0,
+        "earliest": "2026-08-21",
+        "latest": "2026-12-13",
+        "rawSha256": "bed5aac0cd3cc4fa65a9df0dc18c01cc59f1567392ee806c4da575108b9d1c25"
+      },
+      {
+        "league": "es.1",
+        "finished": 162,
+        "valid": 162,
+        "invalid": 0,
+        "conflicts": 0,
+        "earliest": "2026-08-15",
+        "latest": "2026-12-14",
+        "rawSha256": "f510da6796a1ad8c7b687bbbd385c57c8616aa961e862a068310ba7397fae87c"
+      }
+    ],
+    "total": {
+      "available": 705,
+      "n": 303,
+      "coverage": 0.4297872340425532,
+      "correct": 157,
+      "accuracy": 0.5181518151815182,
+      "lower95": 0.4620160088661686,
+      "skips": {
+        "insufficient": 402
+      },
+      "model": {
+        "n": 303,
+        "brier": 0.20105865552640262,
+        "logLoss": 1.0090975321058617,
+        "correct": 157
+      },
+      "venue": {
+        "n": 303,
+        "brier": 0.2010619635498053,
+        "logLoss": 1.0093186089669302,
+        "correct": 158
+      },
+      "venueAvailable": 303,
+      "baseline10": {
+        "n": 303,
+        "brier": 0.20378309941538894,
+        "logLoss": 1.0200823937005823,
+        "correct": 154
+      },
+      "simple": {
+        "n": 303,
+        "brier": 0.2177590977404175,
+        "logLoss": 1.0770181481526628,
+        "correct": 131
+      },
+      "meta": {
+        "n": 303,
+        "brier": 0.20071946800086116,
+        "logLoss": 1.0079100614396053,
+        "correct": 160
+      },
+      "rank": {
+        "n": 303,
+        "brier": 0.20103384201584185,
+        "logLoss": 1.0088884991115754,
+        "correct": 159
+      },
+      "homeAlways": 131,
+      "over25": 179,
+      "btts": 171,
+      "exactScore": 29,
+      "outcomeCounts": [
+        {
+          "y": 0,
+          "actual": 131,
+          "predicted": 201,
+          "correct": 105
+        },
+        {
+          "y": 1,
+          "actual": 72,
+          "predicted": 1,
+          "correct": 0
+        },
+        {
+          "y": 2,
+          "actual": 100,
+          "predicted": 101,
+          "correct": 52
+        }
+      ]
+    },
+    "byLeague": {
+      "it.1": {
+        "label": "Италия. Серия А",
+        "available": 150,
+        "n": 70,
+        "coverage": 0.4666666666666667,
+        "correct": 40,
+        "accuracy": 0.5714285714285714,
+        "lower95": 0.454778365598502,
+        "skips": {
+          "insufficient": 80
+        },
+        "model": {
+          "n": 70,
+          "brier": 0.19372185811825574,
+          "logLoss": 0.9787147880685652,
+          "correct": 40
+        },
+        "venue": {
+          "n": 70,
+          "brier": 0.19385825221276382,
+          "logLoss": 0.9792405938883117,
+          "correct": 40
+        },
+        "venueAvailable": 70,
+        "baseline10": {
+          "n": 70,
+          "brier": 0.19301896837309993,
+          "logLoss": 0.9751781557238717,
+          "correct": 40
+        },
+        "simple": {
+          "n": 70,
+          "brier": 0.21181828053657262,
+          "logLoss": 1.0513414075971876,
+          "correct": 34
+        },
+        "meta": {
+          "n": 70,
+          "brier": 0.1927718551074997,
+          "logLoss": 0.9756160497976918,
+          "correct": 42
+        },
+        "rank": {
+          "n": 70,
+          "brier": 0.19334595763983065,
+          "logLoss": 0.977017233887964,
+          "correct": 42
+        },
+        "homeAlways": 34,
+        "over25": 41,
+        "btts": 40,
+        "exactScore": 5,
+        "outcomeCounts": [
+          {
+            "y": 0,
+            "actual": 34,
+            "predicted": 37,
+            "correct": 25
+          },
+          {
+            "y": 1,
+            "actual": 15,
+            "predicted": 0,
+            "correct": 0
+          },
+          {
+            "y": 2,
+            "actual": 21,
+            "predicted": 33,
+            "correct": 15
+          }
+        ]
+      },
+      "en.1": {
+        "label": "Англия. Премьер-Лига",
+        "available": 150,
+        "n": 70,
+        "coverage": 0.4666666666666667,
+        "correct": 37,
+        "accuracy": 0.5285714285714286,
+        "lower95": 0.4132188746832562,
+        "skips": {
+          "insufficient": 80
+        },
+        "model": {
+          "n": 70,
+          "brier": 0.2033219213921542,
+          "logLoss": 1.019835130878737,
+          "correct": 37
+        },
+        "venue": {
+          "n": 70,
+          "brier": 0.20316973516867912,
+          "logLoss": 1.0194837232180667,
+          "correct": 37
+        },
+        "venueAvailable": 70,
+        "baseline10": {
+          "n": 70,
+          "brier": 0.2098220790038986,
+          "logLoss": 1.0452348737078583,
+          "correct": 32
+        },
+        "simple": {
+          "n": 70,
+          "brier": 0.21808550700901214,
+          "logLoss": 1.0822436208150166,
+          "correct": 32
+        },
+        "meta": {
+          "n": 70,
+          "brier": 0.20302494167382915,
+          "logLoss": 1.0177200345595943,
+          "correct": 36
+        },
+        "rank": {
+          "n": 70,
+          "brier": 0.20375847087388377,
+          "logLoss": 1.021220139239335,
+          "correct": 36
+        },
+        "homeAlways": 32,
+        "over25": 43,
+        "btts": 35,
+        "exactScore": 7,
+        "outcomeCounts": [
+          {
+            "y": 0,
+            "actual": 32,
+            "predicted": 52,
+            "correct": 28
+          },
+          {
+            "y": 1,
+            "actual": 22,
+            "predicted": 0,
+            "correct": 0
+          },
+          {
+            "y": 2,
+            "actual": 16,
+            "predicted": 18,
+            "correct": 9
+          }
+        ]
+      },
+      "de.1": {
+        "label": "Германия. Бундеслига",
+        "available": 117,
+        "n": 36,
+        "coverage": 0.3076923076923077,
+        "correct": 17,
+        "accuracy": 0.4722222222222222,
+        "lower95": 0.3198604151517906,
+        "skips": {
+          "insufficient": 81
+        },
+        "model": {
+          "n": 36,
+          "brier": 0.21809679739792964,
+          "logLoss": 1.081576009224826,
+          "correct": 17
+        },
+        "venue": {
+          "n": 36,
+          "brier": 0.2184989993091691,
+          "logLoss": 1.0843947287134705,
+          "correct": 17
+        },
+        "venueAvailable": 36,
+        "baseline10": {
+          "n": 36,
+          "brier": 0.2174499082837713,
+          "logLoss": 1.0743242896073282,
+          "correct": 17
+        },
+        "simple": {
+          "n": 36,
+          "brier": 0.2211365756285259,
+          "logLoss": 1.0897756676423158,
+          "correct": 16
+        },
+        "meta": {
+          "n": 36,
+          "brier": 0.2162792760345694,
+          "logLoss": 1.0733104519718497,
+          "correct": 17
+        },
+        "rank": {
+          "n": 36,
+          "brier": 0.21655715210910048,
+          "logLoss": 1.0742971528863121,
+          "correct": 17
+        },
+        "homeAlways": 16,
+        "over25": 26,
+        "btts": 23,
+        "exactScore": 3,
+        "outcomeCounts": [
+          {
+            "y": 0,
+            "actual": 16,
+            "predicted": 30,
+            "correct": 14
+          },
+          {
+            "y": 1,
+            "actual": 8,
+            "predicted": 0,
+            "correct": 0
+          },
+          {
+            "y": 2,
+            "actual": 12,
+            "predicted": 6,
+            "correct": 3
+          }
+        ]
+      },
+      "fr.1": {
+        "label": "Франция. Лига 1",
+        "available": 126,
+        "n": 46,
+        "coverage": 0.36507936507936506,
+        "correct": 24,
+        "accuracy": 0.5217391304347826,
+        "lower95": 0.3813741307280402,
+        "skips": {
+          "insufficient": 80
+        },
+        "model": {
+          "n": 46,
+          "brier": 0.20838858026707968,
+          "logLoss": 1.036901207725259,
+          "correct": 24
+        },
+        "venue": {
+          "n": 46,
+          "brier": 0.20901553611617787,
+          "logLoss": 1.0397827875351913,
+          "correct": 24
+        },
+        "venueAvailable": 46,
+        "baseline10": {
+          "n": 46,
+          "brier": 0.20624912932198172,
+          "logLoss": 1.0291995971402348,
+          "correct": 26
+        },
+        "simple": {
+          "n": 46,
+          "brier": 0.21749075125208964,
+          "logLoss": 1.0705511443942575,
+          "correct": 18
+        },
+        "meta": {
+          "n": 46,
+          "brier": 0.20976260269390795,
+          "logLoss": 1.044858378102109,
+          "correct": 24
+        },
+        "rank": {
+          "n": 46,
+          "brier": 0.20856933456186882,
+          "logLoss": 1.0374534205419057,
+          "correct": 24
+        },
+        "homeAlways": 18,
+        "over25": 24,
+        "btts": 28,
+        "exactScore": 4,
+        "outcomeCounts": [
+          {
+            "y": 0,
+            "actual": 18,
+            "predicted": 30,
+            "correct": 14
+          },
+          {
+            "y": 1,
+            "actual": 7,
+            "predicted": 0,
+            "correct": 0
+          },
+          {
+            "y": 2,
+            "actual": 21,
+            "predicted": 16,
+            "correct": 10
+          }
+        ]
+      },
+      "es.1": {
+        "label": "Испания. Примера дивизион",
+        "available": 162,
+        "n": 81,
+        "coverage": 0.5,
+        "correct": 39,
+        "accuracy": 0.48148148148148145,
+        "lower95": 0.37599641612884654,
+        "skips": {
+          "insufficient": 81
+        },
+        "model": {
+          "n": 81,
+          "brier": 0.1937080081501254,
+          "logLoss": 0.9780724199297429,
+          "correct": 39
+        },
+        "venue": {
+          "n": 81,
+          "brier": 0.19319922472118206,
+          "logLoss": 0.9758594797435745,
+          "correct": 40
+        },
+        "venueAvailable": 81,
+        "baseline10": {
+          "n": 81,
+          "brier": 0.2003919649314322,
+          "logLoss": 1.0078666337869242,
+          "correct": 39
+        },
+        "simple": {
+          "n": 81,
+          "brier": 0.2212623482337337,
+          "logLoss": 1.0926946941252298,
+          "correct": 31
+        },
+        "meta": {
+          "n": 81,
+          "brier": 0.19354431319016907,
+          "logLoss": 0.9772908771297091,
+          "correct": 41
+        },
+        "rank": {
+          "n": 81,
+          "brier": 0.19414441072921576,
+          "logLoss": 0.9804820279390334,
+          "correct": 40
+        },
+        "homeAlways": 31,
+        "over25": 45,
+        "btts": 45,
+        "exactScore": 10,
+        "outcomeCounts": [
+          {
+            "y": 0,
+            "actual": 31,
+            "predicted": 52,
+            "correct": 24
+          },
+          {
+            "y": 1,
+            "actual": 20,
+            "predicted": 1,
+            "correct": 0
+          },
+          {
+            "y": 2,
+            "actual": 30,
+            "predicted": 28,
+            "correct": 15
+          }
+        ]
+      }
+    },
+    "historicalOnly": true,
+    "blocks": [
+      {
+        "n": 100,
+        "base": 56,
+        "candidate": 57
+      },
+      {
+        "n": 100,
+        "base": 61,
+        "candidate": 60
+      },
+      {
+        "n": 100,
+        "base": 39,
+        "candidate": 40
+      },
+      {
+        "n": 3,
+        "base": 1,
+        "candidate": 1
+      }
+    ],
+    "drawCandidate": {
+      "actual": 72,
+      "predicted": 1,
+      "correct": 0
+    }
+  }
+}
