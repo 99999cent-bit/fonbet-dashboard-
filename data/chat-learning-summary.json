@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797567931881,
+  "updatedAt": 1797569810774,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -25,6 +25,45 @@
     },
     "checks": 0,
     "passed": false
+  },
+  "goal80": {
+    "v": "goal80-v1",
+    "target": 0.8,
+    "min": 300,
+    "n": 0,
+    "correct": 0,
+    "accuracy": null,
+    "lower95": null,
+    "blocks": [],
+    "completedBlocks": 0,
+    "observedReached": false,
+    "confirmed": false
+  },
+  "rank": {
+    "v": "davidson-240-v1",
+    "w": 0.1,
+    "n": 0,
+    "base": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0
+    },
+    "candidate": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0
+    },
+    "checks": 0,
+    "passed": false
+  },
+  "race": {
+    "v": "race-meta-davidson-v1",
+    "n": 0,
+    "active": null,
+    "candidate": null,
+    "events": []
   },
   "confidence": [
     {
@@ -223,31 +262,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797567931881,
+      "at": 1797569810774,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797567931881,
+      "at": 1797569810774,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797567931881,
+      "at": 1797569810774,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797567931881,
+      "at": 1797569810774,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797567931881,
+      "at": 1797569810774,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -377,7 +416,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797567931881,
+      "updatedAt": 1797569810774,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -401,6 +440,45 @@
         },
         "checks": 0,
         "passed": false
+      },
+      "goal80": {
+        "v": "goal80-v1",
+        "target": 0.8,
+        "min": 300,
+        "n": 0,
+        "correct": 0,
+        "accuracy": null,
+        "lower95": null,
+        "blocks": [],
+        "completedBlocks": 0,
+        "observedReached": false,
+        "confirmed": false
+      },
+      "rank": {
+        "v": "davidson-240-v1",
+        "w": 0.1,
+        "n": 0,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "checks": 0,
+        "passed": false
+      },
+      "race": {
+        "v": "race-meta-davidson-v1",
+        "n": 0,
+        "active": null,
+        "candidate": null,
+        "events": []
       },
       "confidence": [
         {
@@ -567,7 +645,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797567931881,
+          "at": 1797569810774,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8
@@ -602,7 +680,30 @@
       "active": null,
       "events": [],
       "source": "openligadb",
-      "license": "Data from OpenLigaDB (www.openligadb.de), licensed under ODbL 1.0"
+      "license": "Data from OpenLigaDB (www.openligadb.de), licensed under ODbL 1.0",
+      "rankRetro": {
+        "from": "2026-09-21",
+        "until": "2026-12-13",
+        "requested": 81,
+        "seal": "7b8f9e9590d9ff1ec80d0890d067ae8289e50275f613fd423a4be8140d3e3d50",
+        "v": "davidson-240-v1",
+        "w": 0.1,
+        "n": 69,
+        "base": {
+          "n": 69,
+          "brier": 0.20733795476292577,
+          "logLoss": 1.0330787737158587,
+          "correct": 36
+        },
+        "candidate": {
+          "n": 69,
+          "brier": 0.20669783198470956,
+          "logLoss": 1.030006227955049,
+          "correct": 36
+        },
+        "checks": 0,
+        "passed": false
+      }
     }
   }
 }
