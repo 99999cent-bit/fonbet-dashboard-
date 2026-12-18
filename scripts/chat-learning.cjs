@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const ROOT=path.join(__dirname,'..'),MODEL='chat-ensemble-180-360-v1',LEAGUES=['en.1','de.1','fr.1','it.1','es.1'];
 const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const cut=(a,b)=>{const i=HTML.indexOf(a),j=HTML.indexOf(b,i+a.length);if(i<0||j<0)throw Error('Missing model: '+a);return HTML.slice(i,j);};
-const lib=new Function(cut('function chatOpenName(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('/* Historical replay:','function chatProspectiveSample(')+'return {chatBlindKey,chatBlindScore,chatBlindClean,chatBlindDataset,chatBlindForecastOne,chatBlindReveal,chatBlindMetrics,chatMathCandidate,chatMathLabReport,chatMetaReport,chatConfidenceReport,chatGoal80,chatRankReport,chatRaceSnapshot,chatRaceAdvance,chatRaceStatus,chatRaceApproved,chatAdaptiveAdvance,chatAdaptiveStatus,chatAdaptiveApproved,chatAdaptiveApply};')();
+const lib=new Function(cut('function chatOpenName(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('/* Historical replay:','function chatProspectiveSample(')+'return {chatBlindKey,chatBlindScore,chatBlindClean,chatBlindDataset,chatBlindForecastOne,chatBlindReveal,chatBlindMetrics,chatMathCandidate,chatMathLabReport,chatMetaReport,chatConfidenceReport,chatGoal80,chatRankReport,chatVenueSnapshot,chatVenueReport,chatRaceSnapshot,chatRaceAdvance,chatRaceStatus,chatRaceApproved,chatAdaptiveAdvance,chatAdaptiveStatus,chatAdaptiveApproved,chatAdaptiveApply};')();
 const DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10),season=d=>{const y=+d.slice(0,4)-(Number(d.slice(5,7))<7);return y+'-'+String(y+1).slice(-2);},prev=s=> (+s.slice(0,4)-1)+'-'+s.slice(2,4);
 const dateOK=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(Date.parse(d))===d;
 const probOK=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&x>0&&x<1)&&Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-6;
@@ -79,7 +79,7 @@ function ingest(st,league,previous,current,now,runRetro=true,coverage=LEAGUES){
   record.race=lib.chatRaceSnapshot(record.p,record.meta,record.rank);
   const winner=ready?lib.chatRaceApproved(lib.chatRaceStatus(st,scored(st,now)),now):null;
   if(winner&&record.race){record.race.applied=winner.id;record.p=record.race[winner.kind];record.calibrationId=null;delete record.adaptiveId;delete record.adaptiveReference;}
-  record.lab=lib.chatMathCandidate(record.raw,record.over,record.btts);st.rows.push(record);journal.set(key,record);
+  record.venue=lib.chatVenueSnapshot(record.p,p.venue);record.lab=lib.chatMathCandidate(record.raw,record.over,record.btts);st.rows.push(record);journal.set(key,record);
  }
  const last=rows.filter(r=>r.date<today&&lib.chatBlindScore(r)).at(-1)?.date||null;
  st.sources[league]={at:now,last,status:!last||Date.parse(today)-Date.parse(last)>35*DAY?'stale':'ok',scheduled:rows.filter(r=>r.date>=tomorrow&&r.date<=next&&!lib.chatBlindScore(r)).length};
@@ -93,7 +93,7 @@ function summary(st,now,coverage=LEAGUES){const rows=scored(st,now),counts=metri
  const sourcesReady=coverage.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3);
  const active=sourcesReady&&st.active&&evidenceOK(st.active.evidence,rows)?{id:st.active.id,t:st.active.t,activatedAt:st.active.activatedAt,proofCount:st.active.proofCount,checks:st.active.checks}:null;
  const adaptive=lib.chatAdaptiveStatus(st,rows),race=lib.chatRaceStatus(st,rows);if(!sourcesReady){adaptive.active=null;race.active=null;}
- return {version:1,model:MODEL,updatedAt:now,adaptive,meta:lib.chatMetaReport(rows),goal80:lib.chatGoal80(rows),rank:lib.chatRankReport(rows),race,confidence:lib.chatConfidenceReport(rows),mathLab:lib.chatMathLabReport(rows),total:st.rows.length,settled:rows.length,pending:st.rows.filter(r=>!r.score&&!r.conflict).length,conflicts:st.rows.filter(r=>r.conflict).length,metrics:counts,baseline:metrics(rows,1),byLeague,sources:st.sources,retro:st.retro,candidate:st.candidate?{id:st.candidate.id,t:st.candidate.t,progress:st.candidate.progress,proposedAt:st.candidate.proposedAt}:null,active,events:st.events.slice(-8)};
+ return {version:1,model:MODEL,updatedAt:now,adaptive,meta:lib.chatMetaReport(rows),goal80:lib.chatGoal80(rows),rank:lib.chatRankReport(rows),venue:lib.chatVenueReport(rows),race,confidence:lib.chatConfidenceReport(rows),mathLab:lib.chatMathLabReport(rows),total:st.rows.length,settled:rows.length,pending:st.rows.filter(r=>!r.score&&!r.conflict).length,conflicts:st.rows.filter(r=>r.conflict).length,metrics:counts,baseline:metrics(rows,1),byLeague,sources:st.sources,retro:st.retro,candidate:st.candidate?{id:st.candidate.id,t:st.candidate.t,progress:st.candidate.progress,proposedAt:st.candidate.proposedAt}:null,active,events:st.events.slice(-8)};
 }
 async function archive(s,l){const u='https://raw.githubusercontent.com/openfootball/football.json/master/'+s+'/'+l+'.json';let err;
  for(let i=0;i<3;i++)try{const r=await fetch(u,{signal:AbortSignal.timeout(20000),headers:{'Cache-Control':'no-cache','User-Agent':'chat-learning-lab'}});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!Array.isArray(j.matches)||!j.matches.length)throw Error('invalid archive');return j.matches;}catch(e){err=e;await new Promise(r=>setTimeout(r,500*(i+1)));}throw err;
