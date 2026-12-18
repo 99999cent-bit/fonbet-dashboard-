@@ -1,0 +1,36 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const L=require('../scripts/chat-learning.cjs'),{lib}=L,h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),cut=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i);assert(i>=0&&j>i,a);return h.slice(i,j);};
+const m=new Function(cut('function chatOpenName(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+'return {chatDavidsonFit,chatRankPredict,chatRankReport,chatRaceSnapshot,chatRaceRows,chatRaceAdvance,chatRaceStatus,chatRaceApproved,chatGoal80};')();
+const D=864e5,origin=Date.UTC(2022,0,1),iso=t=>new Date(t).toISOString().slice(0,10),raw=[.4,.35,.25],good=[.22,.65,.13],rank=[.38,.37,.25];
+function row(i,y,at=origin+i*3*D,active=null){
+ const race=m.chatRaceSnapshot(raw,{v:'goal-margin-meta-v1',p:good},{v:'davidson-240-v1',w:.1,p:rank});assert(race);
+ if(active)race.applied=active.id;
+ return {key:'en.1|'+i,league:'en.1',date:iso(at+D),at,verifiedAt:at+2*D,model:L.MODEL,raw,p:active?race[active.kind]:raw,score:y===0?[2,1]:y===1?[1,1]:[0,2],y,over:.5,btts:.5,race};
+}
+const goal=xs=>m.chatGoal80(xs),sample=(n,hit)=>Array.from({length:n},(_,i)=>row(i,i%100<hit?0:1));
+assert.equal(goal(sample(299,100)).confirmed,false);
+assert.equal(goal(sample(300,80)).observedReached,true);assert.equal(goal(sample(300,80)).confirmed,false);
+assert.equal(goal(sample(300,89)).confirmed,true);assert.equal(goal(sample(300,75)).confirmed,false);
+const bad=sample(300,95);for(let i=200;i<221;i++){bad[i].score=[1,1];bad[i].y=1;}assert.equal(goal(bad).observedReached,false);
+const duplicate=sample(300,95);duplicate.push(duplicate[0]);assert.equal(goal(duplicate).n,299);assert.equal(goal(duplicate).confirmed,false);
+const same=Array.from({length:300},(_,i)=>({...row(i,i%2),p:i%2?[.35,.4,.25]:[.4,.35,.25]}));assert.equal(goal(same).n,300);
+const games=Array.from({length:150},(_,i)=>({date:iso(origin+i*D),team1:i%2?'Beta':'Alpha',team2:i%2?'Alpha':'Beta',score:{ft:[i%2?0:2,i%2?2:0]}}));
+const day=iso(origin+150*D),q=m.chatDavidsonFit(games,['Alpha','Beta'],day);
+assert.ok(q&&q[0]>q[2]&&Math.abs(q.reduce((a,b)=>a+b,0)-1)<1e-10);
+const future={date:day,team1:'Alpha',team2:'Beta',score:{ft:[0,20]}};assert.deepEqual(m.chatDavidsonFit([...games,future],['Alpha','Beta'],day),q);
+assert.equal(m.chatDavidsonFit(games,['Alpha','Missing'],day),null);assert.equal(m.chatRankPredict([1,0,0],raw),null);
+const st=L.fresh(),now=origin+700*D;
+st.rows=Array.from({length:200},(_,i)=>row(i,i%10<7?1:0));
+const adv=t=>m.chatRaceAdvance(st,L.scored(st,t),t);
+adv(now);assert.equal(st.race.candidate.kind,'meta');assert.equal(st.race.active,null);
+for(let i=0;i<99;i++)st.rows.push(row(200+i,i%10<7?1:0,now+(i+1)*3*D));
+const later=now+303*D;adv(later);assert.equal(st.race.candidate.progress,99);assert.equal(st.race.active,null);
+st.rows.push(row(299,0,now+300*D));adv(later);assert.equal(st.race.active.kind,'meta');
+const a=st.race.active;assert.equal(m.chatRaceApproved(m.chatRaceStatus(st,L.scored(st,later)),later+1).id,a.id);
+for(let i=0;i<100;i++)st.rows.push(row(300+i,0,later+(i+1)*3*D,a));
+adv(later+303*D);assert.equal(st.race.active,null);assert.equal(st.race.events.at(-1).type,'rollback');
+const st2=L.fresh();st2.rows=Array.from({length:200},(_,i)=>row(i,1));m.chatRaceAdvance(st2,L.scored(st2,now),now);assert(st2.race.candidate);
+st2.rows[1].race.meta=[.2,.7,.1];m.chatRaceAdvance(st2,L.scored(st2,now+1),now+1);assert.equal(st2.race.candidate,null);assert.equal(st2.race.events.at(-1).type,'invalidate');
+assert.equal(m.chatRaceSnapshot(raw,{v:'wrong',p:good},{v:'davidson-240-v1',w:.1,p:rank}),null);
+console.log('PASS V3.16 blind Davidson, full denominator, Wilson target, challenger trial, rollback, invalidated proof');

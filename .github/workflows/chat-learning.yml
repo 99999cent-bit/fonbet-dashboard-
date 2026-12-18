@@ -9,6 +9,7 @@ on:
       - 'scripts/chat-learning.cjs'
       - 'index.html'
       - 'tests/chat-v315-learning.cjs'
+      - 'tests/chat-v316-goal80.cjs'
       - '.github/workflows/chat-learning.yml'
 permissions:
   contents: write
@@ -30,6 +31,7 @@ jobs:
       - run: node tests/chat-v311-learning.cjs
       - run: node tests/chat-v313-lab.cjs
       - run: node tests/chat-v315-learning.cjs
+      - run: node tests/chat-v316-goal80.cjs
       - run: node scripts/chat-learning.cjs
       - name: Save public forecasts and learning report
         run: |
