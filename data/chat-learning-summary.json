@@ -1,7 +1,90 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797561373155,
+  "updatedAt": 1797565546968,
+  "mathLab": {
+    "version": "cal-2024-v1",
+    "n": 0,
+    "outcome": {
+      "base": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "candidate": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "checks": [],
+      "passed": false,
+      "active": false
+    },
+    "over": {
+      "base": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "candidate": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "reference": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "checks": [],
+      "passed": false,
+      "active": false
+    },
+    "btts": {
+      "base": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "candidate": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "reference": {
+        "n": 0,
+        "brier": null,
+        "logLoss": null,
+        "correct": 0,
+        "draw": 0,
+        "drawCorrect": 0
+      },
+      "checks": [],
+      "passed": false,
+      "active": false
+    }
+  },
   "total": 0,
   "settled": 0,
   "pending": 0,
@@ -66,31 +149,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797561373155,
+      "at": 1797565546968,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797561373155,
+      "at": 1797565546968,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797561373155,
+      "at": 1797565546968,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797561373155,
+      "at": 1797565546968,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797561373155,
+      "at": 1797565546968,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
