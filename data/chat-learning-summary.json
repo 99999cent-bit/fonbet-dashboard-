@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797611121668,
+  "updatedAt": 1797631504431,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -283,31 +283,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797611113801,
+      "at": 1797631498178,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797611113801,
+      "at": 1797631498178,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797611113801,
+      "at": 1797631498178,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797611113801,
+      "at": 1797631498178,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797611113801,
+      "at": 1797631498178,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -437,7 +437,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797611113801,
+      "updatedAt": 1797631498178,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -687,7 +687,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797611113801,
+          "at": 1797631498178,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8
@@ -750,7 +750,7 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797611121668,
+      "updatedAt": 1797631504430,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -1032,7 +1032,7 @@
       },
       "sources": {
         "en.1": {
-          "at": 1797611117954,
+          "at": 1797631502009,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 9,
@@ -1041,7 +1041,7 @@
           "prior": 380
         },
         "de.1": {
-          "at": 1797611118904,
+          "at": 1797631502613,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8,
@@ -1050,7 +1050,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1797611119807,
+          "at": 1797631503202,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1059,7 +1059,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797611120661,
+          "at": 1797631503815,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 9,
@@ -1068,7 +1068,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1797611121588,
+          "at": 1797631504425,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 8,
