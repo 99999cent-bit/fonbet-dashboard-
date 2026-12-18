@@ -21,6 +21,9 @@ try {
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+// Authenticated OpenAI endpoints are handled before permissive legacy CORS.
+const { createOpenAIRelay } = require('./scripts/openai-relay.cjs');
+app.use('/api/openai', express.json({ limit: '128kb' }), createOpenAIRelay());
 app.use(cors());
 app.use(express.static(path.join(__dirname)));
 
@@ -127,3 +130,4 @@ app.get('/api/live-odds', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Парсер Фонбета v3.0 запущен на порту ${PORT}`);
 });
+
