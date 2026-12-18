@@ -1,0 +1,84 @@
+'use strict';
+const halves=require('./chat-halves.cjs');
+const codes={'en.1':'E0','de.1':'D1','fr.1':'F1','es.1':'SP1','it.1':'I1'};
+const origin='https://www.football-data.co.uk/',source='football-data-csv';
+function split(line){
+ const fields=[];let s='',quote=false;
+ for(let i=0;i<line.length;i++){
+  const c=line[i];if(c==='"'){if(quote&&line[i+1]==='"'){s+='"';i++;}else quote=!quote;}
+  else if(c===','&&!quote){fields.push(s.trim());s='';}else s+=c;
+ }
+ if(quote)throw Error('CSV quoting');fields.push(s.trim());return fields;
+}
+function parse(csv,code,season,fixtures=false){
+ const lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim()),header=split(lines.shift()||'');
+ const required=['Div','Date','HomeTeam','AwayTeam',...(fixtures?[]:['FTHG','FTAG','FTR'])];
+ if(required.some(k=>header.filter(x=>x===k).length!==1))throw Error('Invalid CSV header');
+ const by=new Map(),year=Number(season.slice(0,4));
+ for(const line of lines){
+  const cells=split(line),get=k=>cells[header.indexOf(k)]||'';
+  if(get('Div')!==code)continue;
+  const match=get('Date').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if(!match)throw Error('Invalid CSV date');
+  const [,d,m,y]=match,date=[y.length===2?'20'+y:y,m.padStart(2,'0'),d.padStart(2,'0')].join('-');
+  if(!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error('Invalid calendar date');
+  if(date<year+'-07-01'||date>=(year+1)+'-07-01')continue;
+  const team1=get('HomeTeam'),team2=get('AwayTeam');if(!team1||!team2||team1===team2||[team1,team2].some(x=>x.length>90||x.includes('\uFFFD')))throw Error('Invalid team');
+  const row={date,team1,team2,score:null},pair=(a,b)=>[get(a),get(b)].map(v=>/^\d{1,2}$/.test(v)&&+v<=20?+v:null);
+  if(fixtures){
+   if(['FTHG','FTAG','FTR','HTHG','HTAG','HTR','HG','AG','Res'].some(k=>get(k)))continue;
+  }else{
+   const ft=pair('FTHG','FTAG'),ht=pair('HTHG','HTAG');
+   if(!ft.every(Number.isInteger)||get('FTR')!==(ft[0]>ft[1]?'H':ft[0]===ft[1]?'D':'A'))throw Error('Incomplete or conflicting score');
+   row.score={ft};if(ht.every((v,i)=>Number.isInteger(v)&&v<=ft[i]))row.score.ht=ht;
+  }
+  const key=JSON.stringify([date,team1,team2]);if(by.has(key)&&JSON.stringify(by.get(key))!==JSON.stringify(row))throw Error('Conflicting duplicate');
+  by.set(key,row);
+ }
+ return [...by.values()];
+}
+async function download(file,fetcher){
+ const response=await fetcher(origin+file,{signal:AbortSignal.timeout(18000),headers:{'User-Agent':'fonbet-dashboard-research/3.20','Cache-Control':'no-cache'}});
+ if(!response.ok)throw Error('CSV HTTP '+response.status);
+ const b=await response.arrayBuffer();if(b.byteLength>6000000)throw Error('Unexpected size');
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch{return new TextDecoder('windows-1252').decode(b);}
+}
+async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
+ const today=new Date(now).toISOString().slice(0,10),iso=t=>new Date(t).toISOString().slice(0,10);
+ const x=st.alternates[source] ||= {...L.fresh(),source,observed:{}};
+ if(x.source!==source||x.model!==L.MODEL||x.updatedAt>now||!Array.isArray(x.rows))throw Error('CSV journal incompatible');
+ let fixtures,fixtureError;
+ try{fixtures=await download('fixtures.csv',fetcher);}catch(e){fixtureError=e.message;}
+ for(const [league,code] of Object.entries(codes)){
+  try{
+   const get=async s=>parse(await download('mmz4281/'+s.slice(2,4)+s.slice(-2)+'/'+code+'.csv',fetcher),code,s);
+   const current=await get(season),before=L.prev(season),previous=await get(before);
+   const at=clock();if(iso(at)!==today||at<now)throw Error('Clock crossed UTC boundary');
+   const key=r=>league+'|'+L.lib.chatBlindKey(r);
+   const results=new Set(current.map(key)),past=current.filter(r=>r.date<today),last=past.map(r=>r.date).sort().at(-1);
+   let upcoming=[],error=fixtureError;
+   if(fixtures)try{upcoming=parse(fixtures,code,season,true).filter(r=>r.date>today&&r.date<=iso(now+2*864e5)&&!results.has(key(r)));}catch(e){error=e.message;}
+   for(const r of upcoming)x.observed[key(r)]??={at,league,date:r.date};
+   const ready=!!last&&Date.parse(today)-Date.parse(last)<=35*864e5&&previous.length>=80;
+   const start=x.rows.length;
+   if(x.rows.some(r=>r.league===league&&L.season(r.date)===before))L.ingest(x,league,[],previous,at,false);
+   L.ingest(x,league,previous,[...current,...(ready?upcoming:[])],at,false);
+   const history=[...previous,...past].filter(r=>r.date<today);
+   for(const r of x.rows.slice(start)){
+    r.halves=halves(L.lib,history,r,r.raw);
+    r.at=clock();
+    if(iso(r.at)!==today||r.at<at){x.rows.splice(start);throw Error('Clock changed during capture');}
+   }
+   Object.assign(x.sources[league],{status:ready?'ok':'stale',scheduled:upcoming.length,fixtures:error?'error':'ok',fixtureError:error||null,prior:previous.length});
+  }catch(e){x.sources[league]={status:'error',attemptAt:clock(),error:String(e.message).slice(0,140)};}
+ }
+ const end=clock();x.updatedAt=end;
+ const rows=L.scored(x,end);
+ if(Object.keys(codes).every(k=>x.sources[k]?.status==='ok'&&x.sources[k]?.fixtures==='ok')){
+  L.advance(x,end);L.lib.chatAdaptiveAdvance(x,rows,end);L.lib.chatRaceAdvance(x,rows,end);
+ }
+ const alt=rows.map(r=>({...r,p:r.halves?.v==='halves-60-40-v1'&&L.probOK(r.halves.p)?r.halves.p:r.p}));
+ const observed=Object.keys(x.observed).length;
+ return {...L.summary(x,end),source,observed,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
+}
+module.exports={parse,download,runCsv,codes,source};

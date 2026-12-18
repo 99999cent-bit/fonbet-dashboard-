@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/chat-learning.cjs'
+      - 'scripts/chat-csv.cjs'
+      - 'scripts/chat-halves.cjs'
       - 'index.html'
       - 'tests/chat-v315-learning.cjs'
       - 'tests/chat-v316-goal80.cjs'
@@ -32,6 +34,7 @@ jobs:
       - run: node tests/chat-v313-lab.cjs
       - run: node tests/chat-v315-learning.cjs
       - run: node tests/chat-v316-goal80.cjs
+      - run: node tests/chat-v320-csv.cjs
       - run: node scripts/chat-learning.cjs
       - name: Save public forecasts and learning report
         run: |
