@@ -1,0 +1,38 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const h=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),cut=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i);assert.ok(i>=0&&j>i,a);return h.slice(i,j);};
+const lib=new Function(cut('const CHAT_MATH_LAB=','function chatJointMarket(')+cut('function chatMathLabApproved(','function chatMathLabCorrection(')+'return {chatMathCandidate,chatMathLabReport,chatMathLabMarket,chatMathLabApproved};')();
+let n=0;const ck=(s,v)=>{assert.ok(v,s);console.log(s);n++;};
+const row=(i,failed=false)=>{const j=i%100,k=j>=50,raw=[.4,.25,.35],over=k?.2:.8,btts=over,yes=failed?!k:(!k?j<35:j<65),at=Date.UTC(2027,0,1)+i*86400000,date=new Date(at+864e5).toISOString().slice(0,10),score=yes?[2,1]:[0,0];return {key:'r'+i,raw,over,btts,at,date,verifiedAt:at+2*864e5,score,lab:lib.chatMathCandidate(raw,over,btts)};};
+const a=Array.from({length:300},(_,i)=>row(i));
+ck('candidate normalizes three-way and binary',Math.abs(a[0].lab.outcome.reduce((x,y)=>x+y,0)-1)<1e-10&&a[0].lab.over<.8);
+ck('no missing or invalid values transformed',lib.chatMathCandidate([.5,.4,.4],.5,.5)===null&&lib.chatMathCandidate([.4,.2,.4],0,.5)===null);
+ck('old journals are not retroactively included',lib.chatMathLabReport(a.map(r=>({...r,lab:null}))).n===0);
+ck('299 verified forecasts cannot activate',!lib.chatMathLabReport(a.slice(0,299)).over.active);
+const ok=lib.chatMathLabReport(a);ck('exact 300 records pass three blocks on controlled fixture',ok.over.active&&ok.btts.active&&ok.over.checks.length===3&&lib.chatMathLabApproved(ok,'over'));
+ck('outcome shadow never overrides the existing 1X2 learner',ok.outcome.active===false&&!lib.chatMathLabApproved(ok,'outcome'));
+ck('duplicate ID invalidates records',lib.chatMathLabReport([...a,a[0]]).n===299);
+ck('tampered candidate or pre-kickoff result excluded',lib.chatMathLabReport([{...a[0],lab:{...a[0].lab,over:.98}},{...a[1],verifiedAt:a[1].at+1000}]).n===0);
+ck('poor later untouched block rolls back candidate',!lib.chatMathLabReport([...a,...Array.from({length:100},(_,i)=>row(300+i,true))]).over.active);
+ck('misleading partial approval and invalid benchmark rejected',!lib.chatMathLabApproved({...ok,over:{...ok.over,checks:ok.over.checks.slice(0,2)}},'over')&&!lib.chatMathLabApproved({...ok,over:{...ok.over,checks:ok.over.checks.map(x=>({...x,reference:{...x.reference,brier:0}}))}},'over'));
+ck('exact complementary market probabilities, all other markets unchanged',lib.chatMathLabMarket('ТБ(2.5)',{over:.61})===.61&&Math.abs(lib.chatMathLabMarket('ТМ(2.5)',{over:.61})-.39)<1e-10&&lib.chatMathLabMarket('П1',{over:.61})===null&&lib.chatMathLabMarket('ТБ(3.5)',{over:.61})===null);
+const strong=new Function(cut('function strongModelOf(','function setChatPartner(')+'return strongModelOf;')();
+ck('powerful model selected only from actual listed IDs',strong('openai',['gpt-6.2-sol','gpt-6.3-astra'])==='gpt-6.3-astra'&&strong('openai',['gpt-6-luna'])==='gpt-6-luna'&&strong('claude',['unknown'])==='');
+const cfg={p:'openai',model:'gpt-6.2-sol',ready:true,depth:'deep'},calls=[];
+const run=new Function('PROV','chatPartnerConfig','chatAutoWeights','chatLocal','chatEvidenceText','chatRolePrompt','aiRequest','parseBets','whenText','normMk',cut('function chatPartnerErrorReason(','function finalizeChatBets(')+'return {runChatAnalysis,chatExternalForecast};')({openai:{name:'OpenAI'}},()=>({...cfg}),()=>{},(_,notes)=>({model:'local',data:{calculation:{},evaluation:null,bets:[]},notes}),()=>('raw evidence'),(role,e)=>role+' '+e,async(prompt,o)=>{calls.push({prompt,...o});return {text:JSON.stringify({summary:'ok',bets:[],facts:[],notes:'',data_quality:'medium',probabilities:[{market:'П1',prob:45},{market:'X',prob:30},{market:'П2',prob:25}]})};},JSON.parse,()=>'',String);
+const audit=new Function(cut('function chatProspectiveMetrics(','function chatTemperature(')+cut('function chatLanguageAudit(','function chatLanguageHtml(')+'return chatLanguageAudit;')();
+(async()=>{
+ const m={odds:{'П1':2},subs:[],team1:'A',team2:'B'},a=await run.runChatAnalysis(m,{},[],()=>{},[],false);
+ ck('deep mode uses seven frozen calls and stronger reasoning',calls.length===7&&calls.every(x=>x.prov==='openai'&&x.model===cfg.model)&&calls.filter(x=>x.effort==='high').length===4&&a.model.includes('глубокий'));
+ const math=calls.find(x=>x.prompt.startsWith('math'));ck('external math gets no built-in forecast or prices',math.prompt==='math raw evidence'&&a.data.externalForecast.p[0]===.45);
+ ck('invalid external predictions rejected',run.chatExternalForecast({probabilities:[{market:'П1',prob:80},{market:'X',prob:30},{market:'П2',prob:25}]},'openai','m','deep')===null);
+ cfg.depth='standard';calls.length=0;await run.runChatAnalysis(m,{},[],()=>{},[],false);ck('standard remains six calls without high effort',calls.length===6&&calls.every(x=>x.effort==='low'));
+ const item={mid:'x',prov:'chat',via:'fonbet',sk:'football',resultVerified:true,final:'2:1',verifiedAt:400,snapshot:{at:200,evaluation:{v:1,start:300,identity:'i',prob:[.4,.3,.3],external:{v:1,provider:'openai',model:'gpt-6.2-sol',depth:'standard',at:100,p:[.6,.2,.2]}}}};
+ ck('paired external comparison, not duplicated',audit([item,item])[0].math.n===1&&audit([item])[0].ai.brier<audit([item])[0].math.brier);
+ ck('after kickoff, conflicting official result, and manual result excluded',audit([{...item,snapshot:{...item.snapshot,at:400}}]).length===0&&audit([item,{...item,final:'0:0'}])[0].math.n===0&&audit([{...item,via:'manual'}]).length===0);
+ const {createOpenAIRelay}=require('../scripts/openai-relay.cjs'),seen=[];
+ const relay=createOpenAIRelay({env:{OPENAI_API_KEY:'sk-test',OPENAI_RELAY_TOKEN:'x'.repeat(32)},fetcher:async(u,i)=>{seen.push(JSON.parse(i.body));return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:'{"ok":true}'}]}]})};}});
+ async function invoke(effort,maxTokens){const res={set(){},status(x){this.code=x;return this;},json(x){this.body=x;return this;}};await relay({path:'/responses',method:'POST',headers:{authorization:'Bearer '+'x'.repeat(32),origin:'https://99999cent-bit.github.io'},body:{model:'gpt-6.2-sol',prompt:'JSON',json:true,effort,maxTokens}},res);return res;}
+ await invoke('high',999999);await invoke('max',999999);ck('relay effort and cost ceilings enforced',seen[0].reasoning.effort==='high'&&seen[0].max_output_tokens===16000&&seen[1].reasoning.effort==='low'&&seen[1].max_output_tokens===8000);
+ console.log(n+' V3.13 lab checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});

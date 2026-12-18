@@ -12,8 +12,8 @@ function createOpenAIRelay({env=process.env,fetcher=globalThis.fetch,now=Date.no
  let calls=[],daily=0,day='',active=0,cache=null;
  function auth(req){const h=String(req.headers.authorization||''),expected='Bearer '+token;const a=Buffer.from(h),b=Buffer.from(expected);return a.length===b.length&&crypto.timingSafeEqual(a,b);}
  const fail=(res,status,message)=>res.status(status).json({error:{message}});
- async function upstream(endpoint,init={}){
-  const res=await fetcher('https://api.openai.com/v1/'+endpoint,{...init,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(85000),redirect:'error'});
+ async function upstream(endpoint,init={},timeout=85000){
+  const res=await fetcher('https://api.openai.com/v1/'+endpoint,{...init,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(timeout),redirect:'error'});
   let data;try{data=await res.json();}catch(e){throw Object.assign(Error('OpenAI returned an invalid response'),{status:502});}
   if(!res.ok)throw Object.assign(Error(res.status===401||res.status===403?'OpenAI credentials or permission rejected':res.status===429?'OpenAI rate limit or balance exhausted':res.status===400?'OpenAI rejected the model or request': 'OpenAI service error'),{status:res.status===401||res.status===403?502:res.status===429?429:res.status===400?400:502});
   return data;
@@ -39,11 +39,11 @@ function createOpenAIRelay({env=process.env,fetcher=globalThis.fetch,now=Date.no
    const t=now(),today=new Date(t).toISOString().slice(0,10);if(day!==today){day=today;daily=0;}calls=calls.filter(x=>t-x<60000);if(active>=3||calls.length>=perMin||daily>=perDay)return fail(res,429,'Relay request quota reached');
    calls.push(t);daily++;active++;
    try{
-    const budget=cap(b.maxTokens,3500,256,8000),input=b.prompt+(b.json?'\n\nReturn a valid JSON object, no outside text.':'');
-    const body={model:b.model,input,store:false,max_output_tokens:budget,reasoning:{effort:'low'}};
+    const high=b.effort==='high'&&DEFAULT_MODELS.some(m=>b.model===m||b.model.startsWith(m+'-')),budget=cap(b.maxTokens,3500,256,high?16000:8000),input=b.prompt+(b.json?'\n\nReturn a valid JSON object, no outside text.':'');
+    const body={model:b.model,input,store:false,max_output_tokens:budget,reasoning:{effort:high?'high':'low'}};
     if(b.system)body.instructions=b.system;
     if(b.json)body.text={format:{type:'json_object'}};
-    const data=await upstream('responses',{method:'POST',body:JSON.stringify(body)});
+    const data=await upstream('responses',{method:'POST',body:JSON.stringify(body)},high?155000:85000);
     const output=Array.isArray(data.output)?data.output:[],text=output.flatMap(x=>Array.isArray(x.content)?x.content:[]).filter(x=>x.type==='output_text'&&typeof x.text==='string').map(x=>x.text).join('');
     if(data.status!=='completed'||!text.trim())return fail(res,502,'OpenAI returned an incomplete or empty response');
     if(b.json){try{const x=JSON.parse(text);if(!x||typeof x!=='object'||Array.isArray(x))throw Error('JSON');}catch(e){return fail(res,502,'OpenAI returned invalid JSON');}}
