@@ -5049,7 +5049,13 @@ function ssisVerifiedLeague(m,R,SI,now=Date.now()){
   const groups=(Array.isArray(SI.eventGroupsStats)?SI.eventGroupsStats:[]).filter(g=>String(g?.eventGroup?.iid)===groupId&&Array.isArray(g.events));
   if(groups.length!==1)return null;
   const G=groups[0],target=G.events.filter(e=>String(e?.iid)===targetIid);
-  if(target.length!==1||String(target[0].id)!==String(m.id)||Math.abs(Number(target[0].startTime)-Number(m.start))>60||!Number.isFinite(Number(target[0].startTime))||!ssisPair(target[0])?.every((p,i)=>String(p.id)===String(ps[i].id)))return null;
+  if(target.length>1||target.length===1&&(String(target[0].id)!==String(m.id)||Math.abs(Number(target[0].startTime)-Number(m.start))>60||!Number.isFinite(Number(target[0].startTime))||!ssisPair(target[0])?.every((p,i)=>String(p.id)===String(ps[i].id))))return null;
+  // A far-future fixture may be outside the limited seasonInfo schedule. Review still
+  // binds the exact event/group; require same external group ID and both ranked team IDs.
+  if(!target.length){
+    const groupExternal=String(R.eventGroup?.id||''),members=new Set((Array.isArray(G.participantsStats)?G.participantsStats:[]).filter(r=>r.participantOrder==null).map(r=>String(r.participantId)));
+    if(!/^\d+$/.test(groupExternal)||String(G.eventGroup?.id)!==groupExternal||!ps.every(p=>members.has(String(p.id)))||G.events.some(e=>String(e?.id)===String(m.id)))return null;
+  }
   const cutoff=Math.min(Date.parse(day+'T00:00:00Z'),Date.parse(new Date(now).toISOString().slice(0,10)+'T00:00:00Z')),lo=cutoff-540*864e5,by=new Map(),bad=new Set();
   for(const e of G.events){
     if(String(e?.iid)===targetIid||String(e?.state)!=='10'||!/^\d+$/.test(String(e?.iid)))continue;
