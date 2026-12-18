@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797598441616,
+  "updatedAt": 1797598872062,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -57,6 +57,27 @@
     },
     "checks": 0,
     "passed": false
+  },
+  "venue": {
+    "v": "venue-draw-v1",
+    "n": 0,
+    "total": 0,
+    "base": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0
+    },
+    "candidate": {
+      "n": 0,
+      "brier": null,
+      "logLoss": null,
+      "correct": 0
+    },
+    "blocks": [],
+    "completedBlocks": 0,
+    "passed": false,
+    "active": false
   },
   "race": {
     "v": "race-meta-davidson-v1",
@@ -262,31 +283,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -416,7 +437,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797598441616,
+      "updatedAt": 1797598872062,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -472,6 +493,27 @@
         },
         "checks": 0,
         "passed": false
+      },
+      "venue": {
+        "v": "venue-draw-v1",
+        "n": 0,
+        "total": 0,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0
+        },
+        "blocks": [],
+        "completedBlocks": 0,
+        "passed": false,
+        "active": false
       },
       "race": {
         "v": "race-meta-davidson-v1",
@@ -645,7 +687,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797598441616,
+          "at": 1797598872062,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8

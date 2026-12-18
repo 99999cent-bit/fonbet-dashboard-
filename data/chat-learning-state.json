@@ -123,34 +123,34 @@
       "requested": 40
     }
   },
-  "updatedAt": 1797598441616,
+  "updatedAt": 1797598872062,
   "sources": {
     "en.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 9
     },
     "fr.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797598441616,
+      "at": 1797598872062,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -558,10 +558,10 @@
           "requested": 40
         }
       },
-      "updatedAt": 1797598441616,
+      "updatedAt": 1797598872062,
       "sources": {
         "de.1": {
-          "at": 1797598441616,
+          "at": 1797598872062,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 8
