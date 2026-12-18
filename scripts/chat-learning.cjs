@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const ROOT=path.join(__dirname,'..'),MODEL='chat-ensemble-180-360-v1',LEAGUES=['en.1','de.1','fr.1','it.1','es.1'];
 const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const cut=(a,b)=>{const i=HTML.indexOf(a),j=HTML.indexOf(b,i+a.length);if(i<0||j<0)throw Error('Missing model: '+a);return HTML.slice(i,j);};
-const lib=new Function(cut('function chatOpenName(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('/* Historical replay:','function chatProspectiveSample(')+'return {chatBlindKey,chatBlindScore,chatBlindClean,chatBlindDataset,chatBlindForecastOne,chatBlindReveal,chatBlindMetrics,chatMathCandidate,chatMathLabReport};')();
+const lib=new Function(cut('function chatOpenName(','function chatOpenSeason(')+cut('function chatPastRows(','function chatJointMarket(')+cut('/* Historical replay:','function chatProspectiveSample(')+'return {chatBlindKey,chatBlindScore,chatBlindClean,chatBlindDataset,chatBlindForecastOne,chatBlindReveal,chatBlindMetrics,chatMathCandidate,chatMathLabReport,chatMetaReport,chatConfidenceReport,chatAdaptiveAdvance,chatAdaptiveStatus,chatAdaptiveApproved,chatAdaptiveApply};')();
 const DAY=864e5,iso=t=>new Date(t).toISOString().slice(0,10),season=d=>{const y=+d.slice(0,4)-(Number(d.slice(5,7))<7);return y+'-'+String(y+1).slice(-2);},prev=s=> (+s.slice(0,4)-1)+'-'+s.slice(2,4);
 const dateOK=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(Date.parse(d))===d;
 const probOK=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&x>0&&x<1)&&Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-6;
@@ -52,7 +52,7 @@ function advance(st,now){
  st.candidate={id:'cal-'+now,t,proposedAt:now,progress:0,evidence:proof([...train,...held]),checks,train:train.length};
  event(st,now,'propose',{id:st.candidate.id,t,train:train.length,checks});
 }
-function ingest(st,league,previous,current,now,runRetro=true){
+function ingest(st,league,previous,current,now,runRetro=true,coverage=LEAGUES){
  const today=iso(now),tomorrow=iso(now+DAY),next=iso(now+2*DAY);
  const rows=lib.chatBlindClean(current),by=new Map(rows.map(r=>[lib.chatBlindKey(r),r])),rawScores=new Map();
  for(const r of current){const k=lib.chatBlindKey(r),s=lib.chatBlindScore(r);if(s){const a=rawScores.get(k)||new Set();a.add(s.join(':'));rawScores.set(k,a);}}
@@ -72,8 +72,10 @@ function ingest(st,league,previous,current,now,runRetro=true){
   if(r.date<tomorrow||r.date>next||lib.chatBlindScore(r)||rawScores.get(lib.chatBlindKey(r))?.size)continue;
   const key=league+'|'+lib.chatBlindKey(r);if(journal.has(key))continue;
   const p=lib.chatBlindForecastOne(history,{key,date:r.date,h:r.team1,a:r.team2},league);if(p.skip||!probOK(p.p))continue;
-  const active=st.active&&st.active.activatedAt<now&&LEAGUES.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3)?st.active:null;
-  const record={key,league,date:r.date,h:r.team1,a:r.team2,model:MODEL,at:now,raw:p.p,p:active?temp(p.p,active.t):p.p,calibrationId:active?.id||null,over:p.over,btts:p.btts,mode:p.mode,score:null};
+  const ready=coverage.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3),active=st.active&&st.active.activatedAt<now&&ready?st.active:null;
+  const adaptive=ready?lib.chatAdaptiveApproved(lib.chatAdaptiveStatus(st,scored(st,now)),now):null,reference=active?temp(p.p,active.t):p.p,corrected=adaptive?lib.chatAdaptiveApply(p.p,adaptive.params):null;
+  const record={key,league,date:r.date,h:r.team1,a:r.team2,model:MODEL,at:now,raw:p.p,p:corrected||reference,calibrationId:corrected?null:active?.id||null,over:p.over,btts:p.btts,mode:p.mode,score:null,meta:p.meta||null};
+  if(corrected){record.adaptiveId=adaptive.id;record.adaptiveReference=reference;}
   record.lab=lib.chatMathCandidate(record.raw,record.over,record.btts);st.rows.push(record);journal.set(key,record);
  }
  const last=rows.filter(r=>r.date<today&&lib.chatBlindScore(r)).at(-1)?.date||null;
@@ -84,13 +86,53 @@ function ingest(st,league,previous,current,now,runRetro=true){
   st.retro[league]={at:now,last:d.last||null,metrics:lib.chatBlindMetrics(checked),requested:schedule.length};
  }
 }
-function summary(st,now){const rows=scored(st,now),counts=metrics(rows),byLeague=Object.fromEntries(LEAGUES.map(l=>[l,metrics(rows.filter(r=>r.league===l))]));
- const sourcesReady=LEAGUES.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3);
+function summary(st,now,coverage=LEAGUES){const rows=scored(st,now),counts=metrics(rows),byLeague=Object.fromEntries(coverage.map(l=>[l,metrics(rows.filter(r=>r.league===l))]));
+ const sourcesReady=coverage.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3);
  const active=sourcesReady&&st.active&&evidenceOK(st.active.evidence,rows)?{id:st.active.id,t:st.active.t,activatedAt:st.active.activatedAt,proofCount:st.active.proofCount,checks:st.active.checks}:null;
- return {version:1,model:MODEL,updatedAt:now,mathLab:lib.chatMathLabReport(rows),total:st.rows.length,settled:rows.length,pending:st.rows.filter(r=>!r.score&&!r.conflict).length,conflicts:st.rows.filter(r=>r.conflict).length,metrics:counts,baseline:metrics(rows,1),byLeague,sources:st.sources,retro:st.retro,candidate:st.candidate?{id:st.candidate.id,t:st.candidate.t,progress:st.candidate.progress,proposedAt:st.candidate.proposedAt}:null,active,events:st.events.slice(-8)};
+ const adaptive=lib.chatAdaptiveStatus(st,rows);if(!sourcesReady)adaptive.active=null;
+ return {version:1,model:MODEL,updatedAt:now,adaptive,meta:lib.chatMetaReport(rows),confidence:lib.chatConfidenceReport(rows),mathLab:lib.chatMathLabReport(rows),total:st.rows.length,settled:rows.length,pending:st.rows.filter(r=>!r.score&&!r.conflict).length,conflicts:st.rows.filter(r=>r.conflict).length,metrics:counts,baseline:metrics(rows,1),byLeague,sources:st.sources,retro:st.retro,candidate:st.candidate?{id:st.candidate.id,t:st.candidate.t,progress:st.candidate.progress,proposedAt:st.candidate.proposedAt}:null,active,events:st.events.slice(-8)};
 }
 async function archive(s,l){const u='https://raw.githubusercontent.com/openfootball/football.json/master/'+s+'/'+l+'.json';let err;
  for(let i=0;i<3;i++)try{const r=await fetch(u,{signal:AbortSignal.timeout(20000),headers:{'Cache-Control':'no-cache','User-Agent':'chat-learning-lab'}});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!Array.isArray(j.matches)||!j.matches.length)throw Error('invalid archive');return j.matches;}catch(e){err=e;await new Promise(r=>setTimeout(r,500*(i+1)));}throw err;
+}
+// OpenLigaDB: independently sourced, ODbL 1.0; do not combine result archives.
+const LIGA_LICENSE='Data from OpenLigaDB (www.openligadb.de), licensed under ODbL 1.0';
+function ligaRows(data,year){
+ if(!Array.isArray(data)||!data.length)throw Error('OpenLigaDB empty response');
+ const ids=new Map(),bad=new Set();
+ for(const x of data){
+  if(x?.leagueShortcut!=='bl1'||Number(x.leagueSeason)!==year||!Number.isInteger(x.matchID)||x.matchID<=0||typeof x.team1?.teamName!=='string'||!x.team1.teamName.trim()||typeof x.team2?.teamName!=='string'||!x.team2.teamName.trim()||!Number.isInteger(x.team1?.teamId)||!Number.isInteger(x.team2?.teamId)||x.team1.teamId===x.team2.teamId||typeof x.matchIsFinished!=='boolean')continue;
+  const ms=Date.parse(x.matchDateTimeUTC),date=String(x.matchDateTime||'').slice(0,10),team1=x.team1.teamName,team2=x.team2.teamName;
+  if(!Number.isFinite(ms)||!dateOK(date)||Math.abs(Date.parse(date)-ms)>36*3600e3||!lib.chatBlindKey({date,team1,team2})||season(date).slice(0,4)!==String(year))continue;
+  let ft=null;
+  if(x.matchIsFinished===true){
+    const zz=(Array.isArray(x.matchResults)?x.matchResults:[]).filter(z=>Number(z.resultTypeID)===2);
+    if(zz.length!==1||![zz[0].pointsTeam1,zz[0].pointsTeam2].every(v=>Number.isInteger(v)&&v>=0&&v<=20))continue;
+    ft=[zz[0].pointsTeam1,zz[0].pointsTeam2];
+  }else if((Array.isArray(x.matchResults)?x.matchResults:[]).some(z=>Number(z.resultTypeID)===2))continue;
+  const r={date,team1,team2,score:ft?{ft}:null},sig=JSON.stringify(r),old=ids.get(x.matchID);if(old&&old.sig!==sig)bad.add(x.matchID);else ids.set(x.matchID,{r,sig});
+ }
+ if(bad.size)throw Error('OpenLigaDB conflicting match IDs');
+ const rows=[...ids].map(([,v])=>v.r);if(rows.length<80)throw Error('OpenLigaDB insufficient or invalid league coverage');
+ return rows;
+}
+async function ligaArchive(s,fetcher=fetch){
+ const year=Number(s.slice(0,4)),url='https://api.openligadb.de/getmatchdata/bl1/'+year;
+ const res=await fetcher(url,{signal:AbortSignal.timeout(20000),headers:{'Cache-Control':'no-cache','User-Agent':'fonbet-dashboard-chat-lab/3.15 (+https://github.com/99999cent-bit/fonbet-dashboard-/issues)'}});
+ if(!res.ok)throw Error('OpenLigaDB HTTP '+res.status);return ligaRows(await res.json(),year);
+}
+async function runLiga(st,s,now,fetcher=fetch){
+ const league='de.1',cov=[league];
+ if(!st.alternates)st.alternates={};
+ const x=st.alternates.openligadb||(st.alternates.openligadb={...fresh(),source:'openligadb',license:LIGA_LICENSE});
+ if(x.version!==1||x.model!==MODEL||x.source!=='openligadb'||!Array.isArray(x.rows)||x.updatedAt>now)throw Error('incompatible OpenLigaDB state');
+ try{
+   const [current,previous]=await Promise.all([ligaArchive(s,fetcher),ligaArchive(prev(s),fetcher)]);
+   if(x.rows.some(r=>season(r.date)===prev(s)))ingest(x,league,[],previous,now,false,cov);
+   ingest(x,league,previous,current,now,true,cov);
+   advance(x,now);lib.chatAdaptiveAdvance(x,scored(x,now),now);
+ }catch(e){x.sources[league]={...x.sources[league],status:'error',attemptAt:now,error:String(e.message).slice(0,160)};}
+ x.updatedAt=now;return {...summary(x,now,cov),source:'openligadb',license:LIGA_LICENSE};
 }
 async function run(){
  const now=Date.now(),file=path.join(ROOT,'data/chat-learning-state.json'),out=path.join(ROOT,'data/chat-learning-summary.json');
@@ -108,9 +150,11 @@ async function run(){
   }catch(e){st.sources[league]={...st.sources[league],status:'error',attemptAt:now,error:String(e.message).slice(0,160)};}
  }
  // Pause adoption when source coverage is incomplete; never infer missing results.
- if(success===LEAGUES.length)advance(st,now);
- st.updatedAt=now;fs.writeFileSync(file,JSON.stringify(st,null,2)+'\n');fs.writeFileSync(out,JSON.stringify(summary(st,now),null,2)+'\n');
- console.log(JSON.stringify({successfulSources:success,...summary(st,now)}));if(!success)console.error('No archive accessible; safe degraded report saved.');
+ if(success===LEAGUES.length){advance(st,now);lib.chatAdaptiveAdvance(st,scored(st,now),now);}
+ const liga=await runLiga(st,s,now);
+ st.updatedAt=now;const report={...summary(st,now),alternates:{openligadb:liga}};
+ fs.writeFileSync(file,JSON.stringify(st,null,2)+'\n');fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
+ console.log(JSON.stringify({successfulSources:success,...report}));if(!success)console.error('No archive accessible; safe degraded report saved.');
 }
-module.exports={MODEL,LEAGUES,fresh,scored,metrics,advance,ingest,summary,temp,season,prev,probOK,lib};
+module.exports={MODEL,LEAGUES,fresh,scored,metrics,advance,ingest,summary,temp,season,prev,probOK,lib,ligaRows,ligaArchive,runLiga};
 if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});
