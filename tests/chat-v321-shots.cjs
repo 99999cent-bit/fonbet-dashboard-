@@ -1,0 +1,34 @@
+'use strict';
+const assert=require('node:assert/strict'),L=require('../scripts/chat-learning.cjs'),{parse,runCsv,source}=require('../scripts/chat-csv.cjs'),S=require('../scripts/chat-shots.cjs');
+const iso=t=>new Date(t).toISOString().slice(0,10),day=864e5,now=Date.UTC(2026,11,18,12);
+const header='Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,HS,AS,HST,AST,HC,AC,HR,AR,B365H\n';
+const line='E0,17/12/2026,T0,T1,2,1,H,17,9,6,3,7,0,0,1,1.1';
+const read=x=>parse(header+x,'E0','2026-27')[0];
+assert.deepEqual(read(line).shots,{all:[17,9],on:[6,3],corners:[7,0],red:[0,1]});
+assert.deepEqual(read(line),read(line.replace(/,1\.1$/,',2.3')));
+assert.equal(read(line.replace(',17,9,',',1,9,')).shots,undefined);
+assert.equal(read(line.replace(',6,3,',',,3,')).shots,undefined);
+const games=Array.from({length:120},(_,i)=>({...read(line),team1:'T'+i%8,team2:'T'+(i+1+Math.floor(i/8)%7)%8,date:iso(now-(121-i)*day)}));
+const t={date:iso(now+day),h:'T0',a:'T1'},cut=iso(now),f=S.features(games,t,cut);
+assert.equal(f.n,120);assert.equal(S.features([...games,games[0]],t,cut),null);
+assert.deepEqual(S.features([...games,...[0,1,2].map(n=>({...read(line),date:iso(now+n*day)}))],t,cut),f);
+assert.equal(S.features(games.slice(0,60),t,cut),null);
+const estimate=S.estimate(L.lib,f,[.45,.3,.25],.3);assert(L.probOK(estimate.p));
+const dates=t=>iso(t).split('-').reverse().join('/');
+const fetcher=async url=>{
+ if(url.endsWith('fixtures.csv'))return new Response('Div,Date,HomeTeam,AwayTeam\nE0,19/12/2026,T0,T1\nD1,19/12/2026,T0,T1');
+ if(!url.endsWith('E0.csv'))return new Response('',{status:503});
+ return new Response(header+games.map((g,i)=>line.replace('17/12/2026',dates(now-(121-i+(url.includes('2526')?365:0))*day)).replace('T0,T1',g.team1+','+g.team2)).join('\n'));
+};
+(async()=>{
+ const st={alternates:{}},run=()=>runCsv(L,st,'2026-27',now,fetcher,()=>now);
+ const r=await run();assert.equal(r.observed,2);assert.equal(r.total,1);assert.equal(r.coverage,.5);
+ const record=st.alternates[source].rows[0];assert(record.shotsTrial?.available);assert(L.probOK(record.shotsTrial.p));assert.equal(record.score,null);
+ const snapshot=JSON.stringify(record);await run();assert.equal(JSON.stringify(record),snapshot);
+ const old={...record,key:'old-key',date:iso(now-day),at:now-3*day,verifiedAt:now,score:[1,0]};delete old.shotsTrial;
+ const settled=[{...old,y:0},{...old,key:'new-key',y:0,shotsTrial:record.shotsTrial}];
+ const report=S.report(L,settled);assert.equal(report.n,1);assert.equal(report.available,1);assert.equal(report.active,false);
+ const missing=S.report(L,[{...settled[1],shotsTrial:{...record.shotsTrial,available:false,p:record.p}}]);assert.equal(missing.n,1);assert.equal(missing.available,0);
+ assert.equal(missing.base.correct,missing.candidate.correct);
+ console.log('PASS shots, missing values, cutoff, source outage coverage, no retroactive addition, unchanged reference');
+})().catch(e=>{console.error(e);process.exitCode=1;});
