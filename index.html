@@ -386,7 +386,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.20</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.21</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -4767,6 +4767,14 @@ function chatLearnHtml(){
   if(csv?.source==='football-data-csv'&&chatLearnReportValid(csv)){
     const half=csv.halves||{},cm=csv.metrics,hm=half.metrics||{};
     h+='<div class="bd"><b>Football-Data.co.uk · 5 лиг · отдельный журнал</b><div class="why">Матчи на следующие два дня по UTC. Увидели в расписании '+Number(csv.observed||0)+', сохранили '+csv.total+', проверили '+csv.settled+'. Охват '+pct(csv.total,csv.observed)+'.</div>'+Object.entries(csv.sources||{}).map(([k,v])=>'<div class="bd-row"><span>'+esc(CHAT_BLIND_LEAGUES[k]||k)+'</span><span>'+esc(v.status==='error'?'Ошибка загрузки':v.status==='stale'?'Устарел архив':v.fixtures==='error'?'Нет расписания':'Архив до '+v.last+' · в расписании '+Number(v.scheduled||0))+'</span></div>').join('')+'<div class="why">Проверка по таймам · данные для '+Number(half.available||0)+' из '+csv.settled+'. При пропусках сохранён основной расчёт. Точность '+pct(cm.correct,cm.n)+' → '+pct(hm.correct,hm.n)+'. Brier '+fmt(cm.brier)+' → '+fmt(hm.brier)+'. Log loss '+fmt(cm.logLoss)+' → '+fmt(hm.logLoss)+'. Проверка не меняет прогнозы.</div></div>';
+    const shots=csv.shots;
+    if(shots?.v==='shots-180-v1'){
+      const b=shots.base,c=shots.candidate,g=shots.goal80;
+      h+='<div class="bd"><b>Удары и угловые · проверка 1X2</b><div class="why">Параллельная модель с весом 15%. Проверено '+Number(shots.n)+' матчей с момента запуска, из них со статистикой ударов '+Number(shots.available)+'. При недостатке данных сохраняется базовый расчёт.</div>';
+      if(shots.n)h+='<div class="bd-row"><span>Верно на одних и тех же матчах</span><b>'+b.correct+' → '+c.correct+' из '+shots.n+'</b></div><div class="why">Точность '+pct(b.correct,b.n)+' → '+pct(c.correct,c.n)+'. Brier '+fmt(b.brier)+' → '+fmt(c.brier)+'. Log loss '+fmt(b.logLoss)+' → '+fmt(c.logLoss)+'. Нижняя граница Wilson '+pct(g.lower95,1)+'. Последние полные блоки по 100 — '+(g.blocks.map(x=>x.correct+'/100').join(', ')||'ещё нет')+'.</div>';
+      h+='<div class="hint">Основной прогноз не меняется. Ранее сохранённые матчи не пересчитываются.</div></div>';
+    }
+    h+='<div class="bd"><b>Исторический тест ударов · 2025/26</b><div class="why">Football-Data.co.uk · 1 614 из 1 752 матчей. Верно 839 → 844. Эта проверка не входит в цель 80%.</div><a href="data/chat-v321-shots-report.json" target="_blank" rel="noopener">Отчёт по лигам и блокам</a></div>';
     h+=chatLearningDiagnosticHtml('Football-Data.co.uk',csv.adaptive,csv.meta,csv.confidence,csv.goal80,csv.rank,csv.race,csv.venue);
   }
   h+='<div class="bd"><b>Таймы · историческая проверка Фонбета</b><div class="why">157 → 160 верных исходов на 303 из 705 матчей. Ничьи угаданы в 0 из 72 случаев. В цель 80% эти матчи не входят.</div><a href="data/chat-v320-halves-report.json" target="_blank" rel="noopener">Отчёт по таймам</a></div>';
@@ -4798,7 +4806,7 @@ function chatLocal(m,notes){
       if(!warning&&ev>=.05)bets.push({market:k,odds:odd,prob:prob*100,chatLocal:true,pm,range,reason:chatSourceText(S)+'; '+F.name+(corrected!==null?' · проверенная калибровка рынка':'')+(range?'; диапазон сценариев '+(100*range.lo).toFixed(1)+'–'+(100*range.hi).toFixed(1)+'% (не доверительный интервал)':'')+(m.status==='live'?' с текущим счётом и оставшимся временем':'')+'. Составы, удаления, xG и тактика численно не учтены.',risk:riskFrom(prob)});
     }
     const warnings=rows.filter(x=>x.warning).length;
-    summary='Автономный Chat v3.20: '+chatSourceText(S)+'. '+(preview?'Предварительная оценка турнира по доступной истории (не рекомендация). ':'')+F.name+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(F.lh*live.rem).toFixed(2)+' : '+(F.la*live.rem).toFixed(2)+'. '+(warnings?'Отмечено '+warnings+' рынков без надёжной контрольной проверки. ':'')+(bets.length?'Есть оценённые исходы, прошедшие проверку.':rows.length?'Нет исходов, прошедших проверку.':'Нет поддерживаемых рынков для оценки.');
+    summary='Автономный Chat v3.21: '+chatSourceText(S)+'. '+(preview?'Предварительная оценка турнира по доступной истории (не рекомендация). ':'')+F.name+'. Ожидаемые голы '+(m.status==='live'?'до конца основного времени ':'')+(F.lh*live.rem).toFixed(2)+' : '+(F.la*live.rem).toFixed(2)+'. '+(warnings?'Отмечено '+warnings+' рынков без надёжной контрольной проверки. ':'')+(bets.length?'Есть оценённые исходы, прошедшие проверку.':rows.length?'Нет исходов, прошедших проверку.':'Нет поддерживаемых рынков для оценки.');
   }else summary+=(summary?' ':'')+'Анализ завершён: достоверный численный прогноз недоступен.';
   bets.sort((a,b)=>b.prob*b.odds-a.prob*a.odds);
   const age=chatDataAge(m,S);
@@ -4836,7 +4844,7 @@ function chatLocal(m,notes){
     }
   }
   const data={summary:summary+' '+h.text,facts,data_quality:valid&&F&&S.model&&!preview?'medium':'low',bets:bets.slice(0,3),chatMarkets:rows.slice(0,60),chatModules:modules,calculation,evaluation,no_bet_reason:bets.length?'':!supported?'Вид спорта не поддерживается автономной моделью.':!live?info.reason:issue|| (preview&&rows.length?'Модель пока не проверена для данного турнира. Доступны предварительные вероятности без рекомендации.':'Нет исходов, прошедших проверку качества.')};
-  return {data,critic:null,modules,model:'Chat / автономный v3.20',notes,allBets:bets};
+  return {data,critic:null,modules,model:'Chat / автономный v3.21',notes,allBets:bets};
 }
 function chatPartnerErrorReason(e){
   const msg=String(e && e.message || '');
@@ -4897,7 +4905,7 @@ async function runChatHybrid(m, ctx, notes, stage, want, withDetail,cfg){
   if(critic.data.confidence) data.chatCriticConfidence=critic.data.confidence;
   if(!data.data_quality) data.data_quality=math.data.confidence||teams.data.confidence||'medium';
   data.chatModules={teams:teams.data,players:players.data,math:math.data,critic:critic.data,...(second?{audit:second.data}:{})};if(second)notes.push('Глубокий режим: отдельная проверка альтернативных исходов и риска ничьей.');
-  return {data,critic:critic.data,modules:data.chatModules,prov:'chat',model:'Chat v3.20 / '+name+' · '+model+(deep?' · глубокий':''),notes,evidence};
+  return {data,critic:critic.data,modules:data.chatModules,prov:'chat',model:'Chat v3.21 / '+name+' · '+model+(deep?' · глубокий':''),notes,evidence};
 }
 function finalizeChatBets(m,d,critic){
   if(!d||!Array.isArray(d.bets))return;
@@ -6017,14 +6025,14 @@ async function buildChatExpressResult(list,n,auto,allowedRisk,stage,f=readScan()
   }
   if(!auto&&legs.length!==n)throw Error('Chat: в ручном выборе есть связанные события с повторяющимися участниками. Выберите независимые события.');
   if(legs.length<2)throw Error('Chat: недостаточно двух независимых прогнозов. Расширьте выбор событий или дождитесь спортивных данных.');
-  let model='Chat / автономный v3.20',criticNote='';
+  let model='Chat / автономный v3.21',criticNote='';
   const partner=chatPartnerConfig();
   if(partner.ready&&partner.model){
     const name=PROV[partner.p].name;stage(name+': проверка рисков экспресса...',80);
     try{
       const r=await aiRequest('Проверь только логические риски и возможную зависимость событий. Не придумывай спортивные факты, не меняй вероятности. Верни JSON {"drop":["id"],"notes":""}. Данные: '+JSON.stringify(legs.map(l=>({id:l.id,title:l.title,market:l.market,p:l.p,reason:l.reason}))),{prov:partner.p,model:partner.model,json:true,temp:.1,maxTokens:2500});
       const d=parseBets(r.text);if(!d||!Array.isArray(d.drop))throw Error('JSON');
-      const veto=new Set(d.drop.map(String));legs=legs.filter(l=>!veto.has(l.id));criticNote=typeof d.notes==='string'?d.notes.slice(0,1000):'';model='Chat v3.20 / '+name+' · '+partner.model+' (критик)';
+      const veto=new Set(d.drop.map(String));legs=legs.filter(l=>!veto.has(l.id));criticNote=typeof d.notes==='string'?d.notes.slice(0,1000):'';model='Chat v3.21 / '+name+' · '+partner.model+' (критик)';
     }catch(e){notes.push(name+' недоступен: '+chatPartnerErrorReason(e)+'; сохранён автономный расчёт.');}
     if(legs.length<2||(!auto&&legs.length!==n))throw Error('Chat: после проверки рисков не осталось полного набора событий. Выберите другие события.');
   }

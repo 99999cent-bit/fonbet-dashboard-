@@ -1,5 +1,5 @@
 'use strict';
-const L=require('./chat-learning.cjs'),{codes,parse,download}=require('./chat-csv.cjs'),{features,estimate}=require('./chat-shots.cjs'),crypto=require('node:crypto'),fs=require('node:fs'),assert=require('node:assert/strict');
+const L=require('./chat-learning.cjs'),{codes,parse,download}=require('./chat-csv.cjs'),{features,estimate}=require('./chat-shots.cjs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex'),cache=new Map(),sources={};
 async function get(season,code){
  const file='mmz4281/'+season.slice(2,4)+season.slice(-2)+'/'+code+'.csv';
@@ -46,5 +46,6 @@ async function replay(season,weights){
  console.log('LOCKED',best.weight,JSON.stringify(dev));
  const test=await replay('2025-26',[best.weight]);
  const report={historicalOnly:true,source:'Football-Data.co.uk',sources,dev,test};
+ const previous=require("../data/chat-v321-shots-report.json");assert.equal(test.seal,previous.test.seal);assert.equal(dev.seal,previous.dev.seal);assert.deepEqual(report,previous);
  console.log('REPLAY_RESULT '+JSON.stringify(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});

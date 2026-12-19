@@ -1,5 +1,5 @@
 'use strict';
-const halves=require('./chat-halves.cjs');
+const halves=require('./chat-halves.cjs'),shots=require('./chat-shots.cjs');
 const codes={'en.1':'E0','de.1':'D1','fr.1':'F1','es.1':'SP1','it.1':'I1'};
 const origin='https://www.football-data.co.uk/',source='football-data-csv';
 function split(line){
@@ -56,14 +56,17 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  try{fixtures=await download('fixtures.csv',fetcher);}catch(e){fixtureError=e.message;}
  for(const [league,code] of Object.entries(codes)){
   try{
+   const key=r=>league+'|'+L.lib.chatBlindKey(r);
+   let upcoming=[],error=fixtureError;
+   if(fixtures)try{upcoming=parse(fixtures,code,season,true).filter(r=>r.date>today&&r.date<=iso(now+2*864e5));}catch(e){error=e.message;}
+   // Count the observed schedule even if downloading a result archive subsequently fails.
+   const seenAt=clock();if(iso(seenAt)!==today||seenAt<now)throw Error('Clock crossed UTC boundary');
+   for(const r of upcoming)x.observed[key(r)]??={at:seenAt,league,date:r.date};
    const get=async s=>parse(await download('mmz4281/'+s.slice(2,4)+s.slice(-2)+'/'+code+'.csv',fetcher),code,s);
    const current=await get(season),before=L.prev(season),previous=await get(before);
    const at=clock();if(iso(at)!==today||at<now)throw Error('Clock crossed UTC boundary');
-   const key=r=>league+'|'+L.lib.chatBlindKey(r);
    const results=new Set(current.map(key)),past=current.filter(r=>r.date<today),last=past.map(r=>r.date).sort().at(-1);
-   let upcoming=[],error=fixtureError;
-   if(fixtures)try{upcoming=parse(fixtures,code,season,true).filter(r=>r.date>today&&r.date<=iso(now+2*864e5)&&!results.has(key(r)));}catch(e){error=e.message;}
-   for(const r of upcoming)x.observed[key(r)]??={at,league,date:r.date};
+   upcoming=upcoming.filter(r=>!results.has(key(r)));
    const ready=!!last&&Date.parse(today)-Date.parse(last)<=35*864e5&&previous.length>=80;
    const start=x.rows.length;
    if(x.rows.some(r=>r.league===league&&L.season(r.date)===before))L.ingest(x,league,[],previous,at,false);
@@ -71,6 +74,7 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
    const history=[...previous,...past].filter(r=>r.date<today);
    for(const r of x.rows.slice(start)){
     r.halves=halves(L.lib,history,r,r.raw);
+    r.shotsTrial=shots.snapshot(L,history,r,today);
     r.at=clock();
     if(iso(r.at)!==today||r.at<at){x.rows.splice(start);throw Error('Clock changed during capture');}
    }
@@ -84,6 +88,6 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  }
  const alt=rows.map(r=>({...r,p:r.halves?.v==='halves-60-40-v1'&&L.probOK(r.halves.p)?r.halves.p:r.p}));
  const observed=Object.keys(x.observed).length;
- return {...L.summary(x,end),source,observed,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
+ return {...L.summary(x,end),shots:shots.report(L,rows),source,observed,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
 }
 module.exports={parse,download,runCsv,codes,source};

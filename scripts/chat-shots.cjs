@@ -37,3 +37,17 @@ function estimate(lib,f,p,weight){
  return {v:version,n:f.n,weight,p:p.map((z,i)=>z*(1-weight)+q[i]*weight)};
 }
 module.exports={features,estimate,version};
+function snapshot(L,history,r,cutoff){
+ const q=estimate(L.lib,features(history,r,cutoff),r.raw,weight);
+ return {v:version,weight,available:!!q,n:q?.n||0,p:q?.p||r.p.slice()};
+}
+function report(L,rows){
+ const a=rows.filter(r=>r.shotsTrial?.v===version&&r.shotsTrial.weight===weight);
+ const usable=r=>r.shotsTrial.available===true&&L.probOK(r.shotsTrial.p);
+ const b=a.map(r=>({...r,p:usable(r)?r.shotsTrial.p:r.p}));
+ return {v:version,weight,n:a.length,available:a.filter(usable).length,active:false,base:L.metrics(a),candidate:L.metrics(b),goal80:L.lib.chatGoal80(b)};
+}
+module.exports.snapshot=snapshot;
+module.exports.report=report;
+// Minimum validation log loss in 2024/25, fixed before scoring the next season.
+const weight=.15;

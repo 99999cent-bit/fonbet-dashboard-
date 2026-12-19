@@ -35,6 +35,7 @@ jobs:
           node tests/chat-v318-venue.cjs
           node tests/chat-v319-hybrid.cjs
           node tests/chat-v320-csv.cjs
+          node tests/chat-v321-shots.cjs
           node --check server.js
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
