@@ -32,6 +32,11 @@ function parse(csv,code,season,fixtures=false){
    if(!ft.every(Number.isInteger)||get('FTR')!==(ft[0]>ft[1]?'H':ft[0]===ft[1]?'D':'A'))throw Error('Incomplete or conflicting score');
    row.score={ft};if(ht.every((v,i)=>Number.isInteger(v)&&v<=ft[i]))row.score.ht=ht;
   }
+  if(!fixtures){
+   const stats=(a,b)=>[get(a),get(b)].map(v=>/^\d{1,2}$/.test(v)&&+v<=80?+v:null);
+   const fields={on:stats('HST','AST'),all:stats('HS','AS'),corners:stats('HC','AC'),red:stats('HR','AR')};
+   if(Object.values(fields).flat().every(Number.isInteger)&&fields.on.every((z,i)=>z<=fields.all[i])&&fields.red.every(z=>z<=5))row.shots=fields;
+  }
   const key=JSON.stringify([date,team1,team2]);if(by.has(key)&&JSON.stringify(by.get(key))!==JSON.stringify(row))throw Error('Conflicting duplicate');
   by.set(key,row);
  }
