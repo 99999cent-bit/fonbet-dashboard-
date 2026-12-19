@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797631504431,
+  "updatedAt": 1797648263052,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -283,31 +283,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797631498178,
+      "at": 1797648255261,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 10
+      "scheduled": 0
     },
     "de.1": {
-      "at": 1797631498178,
+      "at": 1797648255261,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 9
+      "scheduled": 0
     },
     "fr.1": {
-      "at": 1797631498178,
+      "at": 1797648255261,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797631498178,
+      "at": 1797648255261,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "es.1": {
-      "at": 1797631498178,
+      "at": 1797648255261,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
@@ -437,7 +437,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797631498178,
+      "updatedAt": 1797648255261,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -687,10 +687,10 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797631498178,
-          "last": "2026-12-13",
+          "at": 1797648255261,
+          "last": "2026-12-18",
           "status": "ok",
-          "scheduled": 8
+          "scheduled": 3
         }
       },
       "retro": {
@@ -750,7 +750,7 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797631504430,
+      "updatedAt": 1797648263051,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -968,9 +968,9 @@
           "active": false
         }
       },
-      "total": 34,
+      "total": 36,
       "settled": 0,
-      "pending": 34,
+      "pending": 36,
       "conflicts": 0,
       "metrics": {
         "n": 0,
@@ -1032,25 +1032,25 @@
       },
       "sources": {
         "en.1": {
-          "at": 1797631502009,
+          "at": 1797648259555,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 9,
+          "scheduled": 5,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1797631502613,
+          "at": 1797648260462,
           "last": "2026-12-13",
           "status": "ok",
-          "scheduled": 8,
+          "scheduled": 3,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1797631503202,
+          "at": 1797648261306,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1059,19 +1059,19 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797631503815,
+          "at": 1797648262182,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 9,
+          "scheduled": 6,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1797631504425,
+          "at": 1797648263048,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 8,
+          "scheduled": 5,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
@@ -1081,8 +1081,44 @@
       "candidate": null,
       "active": null,
       "events": [],
+      "shots": {
+        "v": "shots-180-v1",
+        "weight": 0.15,
+        "n": 0,
+        "available": 0,
+        "active": false,
+        "base": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "candidate": {
+          "n": 0,
+          "brier": null,
+          "logLoss": null,
+          "correct": 0,
+          "over": 0,
+          "btts": 0
+        },
+        "goal80": {
+          "v": "goal80-v1",
+          "target": 0.8,
+          "min": 300,
+          "n": 0,
+          "correct": 0,
+          "accuracy": null,
+          "lower95": null,
+          "blocks": [],
+          "completedBlocks": 0,
+          "observedReached": false,
+          "confirmed": false
+        }
+      },
       "source": "football-data-csv",
-      "observed": 34,
+      "observed": 36,
       "coverage": 1,
       "halves": {
         "available": 0,
