@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797715518737,
+  "updatedAt": 1797743452324,
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -283,34 +283,34 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "de.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 10
+      "scheduled": 0
     },
     "es.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 10
+      "scheduled": 0
     }
   },
   "retro": {
@@ -437,7 +437,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797715511432,
+      "updatedAt": 1797743447674,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -446,18 +446,18 @@
       },
       "meta": {
         "v": "goal-margin-meta-v1",
-        "n": 0,
+        "n": 5,
         "base": {
-          "n": 0,
-          "brier": null,
-          "logLoss": null,
-          "correct": 0
+          "n": 5,
+          "brier": 0.20283971566636652,
+          "logLoss": 1.0190336152526012,
+          "correct": 3
         },
         "candidate": {
-          "n": 0,
-          "brier": null,
-          "logLoss": null,
-          "correct": 0
+          "n": 5,
+          "brier": 0.2002011285778881,
+          "logLoss": 1.0015078256307999,
+          "correct": 3
         },
         "checks": 0,
         "passed": false
@@ -466,10 +466,10 @@
         "v": "goal80-v1",
         "target": 0.8,
         "min": 300,
-        "n": 0,
-        "correct": 0,
-        "accuracy": null,
-        "lower95": null,
+        "n": 5,
+        "correct": 3,
+        "accuracy": 0.6,
+        "lower95": 0.23072428127601285,
         "blocks": [],
         "completedBlocks": 0,
         "observedReached": false,
@@ -497,7 +497,7 @@
       "venue": {
         "v": "venue-draw-v1",
         "n": 0,
-        "total": 0,
+        "total": 5,
         "base": {
           "n": 0,
           "brier": null,
@@ -525,71 +525,71 @@
       "confidence": [
         {
           "t": 0,
-          "n": 0,
-          "correct": 0,
-          "coverage": null,
-          "accuracy": null,
-          "expected": null
+          "n": 5,
+          "correct": 3,
+          "coverage": 1,
+          "accuracy": 0.6,
+          "expected": 0.5367036669607268
         },
         {
           "t": 0.5,
-          "n": 0,
-          "correct": 0,
-          "coverage": null,
-          "accuracy": null,
-          "expected": null
+          "n": 3,
+          "correct": 2,
+          "coverage": 0.6,
+          "accuracy": 0.6666666666666666,
+          "expected": 0.6057883306835586
         },
         {
           "t": 0.55,
-          "n": 0,
-          "correct": 0,
-          "coverage": null,
-          "accuracy": null,
-          "expected": null
+          "n": 2,
+          "correct": 1,
+          "coverage": 0.4,
+          "accuracy": 0.5,
+          "expected": 0.647107011503391
         },
         {
           "t": 0.6,
-          "n": 0,
-          "correct": 0,
-          "coverage": null,
-          "accuracy": null,
-          "expected": null
+          "n": 2,
+          "correct": 1,
+          "coverage": 0.4,
+          "accuracy": 0.5,
+          "expected": 0.647107011503391
         },
         {
           "t": 0.65,
-          "n": 0,
-          "correct": 0,
-          "coverage": null,
-          "accuracy": null,
-          "expected": null
+          "n": 1,
+          "correct": 1,
+          "coverage": 0.2,
+          "accuracy": 1,
+          "expected": 0.6641681715435157
         },
         {
           "t": 0.7,
           "n": 0,
           "correct": 0,
-          "coverage": null,
+          "coverage": 0,
           "accuracy": null,
           "expected": null
         }
       ],
       "mathLab": {
         "version": "cal-2024-v1",
-        "n": 0,
+        "n": 5,
         "outcome": {
           "base": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
-            "draw": 0,
+            "n": 5,
+            "brier": 0.20283971566636652,
+            "logLoss": 1.0190336152526012,
+            "correct": 3,
+            "draw": 2,
             "drawCorrect": 0
           },
           "candidate": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
-            "draw": 0,
+            "n": 5,
+            "brier": 0.203799877830832,
+            "logLoss": 1.0197728797239172,
+            "correct": 3,
+            "draw": 2,
             "drawCorrect": 0
           },
           "checks": [],
@@ -598,26 +598,26 @@
         },
         "over": {
           "base": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.23915858481033042,
+            "logLoss": 0.6701775214154904,
+            "correct": 3,
             "draw": 0,
             "drawCorrect": 0
           },
           "candidate": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.23661756498960806,
+            "logLoss": 0.665024862117134,
+            "correct": 3,
             "draw": 0,
             "drawCorrect": 0
           },
           "reference": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.24443334721132493,
+            "logLoss": 0.6819989226746902,
+            "correct": 3,
             "draw": 0,
             "drawCorrect": 0
           },
@@ -627,26 +627,26 @@
         },
         "btts": {
           "base": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.17954463578247074,
+            "logLoss": 0.5479843808821417,
+            "correct": 4,
             "draw": 0,
             "drawCorrect": 0
           },
           "candidate": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.18564417167890163,
+            "logLoss": 0.5614061858571175,
+            "correct": 4,
             "draw": 0,
             "drawCorrect": 0
           },
           "reference": {
-            "n": 0,
-            "brier": null,
-            "logLoss": null,
-            "correct": 0,
+            "n": 5,
+            "brier": 0.22267188566650237,
+            "logLoss": 0.6383183595715881,
+            "correct": 4,
             "draw": 0,
             "drawCorrect": 0
           },
@@ -656,41 +656,41 @@
         }
       },
       "total": 8,
-      "settled": 0,
-      "pending": 8,
+      "settled": 5,
+      "pending": 3,
       "conflicts": 0,
       "metrics": {
-        "n": 0,
-        "brier": null,
-        "logLoss": null,
-        "correct": 0,
-        "over": 0,
-        "btts": 0
+        "n": 5,
+        "brier": 0.20283971566636652,
+        "logLoss": 1.0190336152526012,
+        "correct": 3,
+        "over": 3,
+        "btts": 4
       },
       "baseline": {
-        "n": 0,
-        "brier": null,
-        "logLoss": null,
-        "correct": 0,
-        "over": 0,
-        "btts": 0
+        "n": 5,
+        "brier": 0.20283971566636655,
+        "logLoss": 1.0190336152526014,
+        "correct": 3,
+        "over": 3,
+        "btts": 4
       },
       "byLeague": {
         "de.1": {
-          "n": 0,
-          "brier": null,
-          "logLoss": null,
-          "correct": 0,
-          "over": 0,
-          "btts": 0
+          "n": 5,
+          "brier": 0.20283971566636652,
+          "logLoss": 1.0190336152526012,
+          "correct": 3,
+          "over": 3,
+          "btts": 4
         }
       },
       "sources": {
         "de.1": {
-          "at": 1797715511432,
-          "last": "2026-12-18",
+          "at": 1797743447674,
+          "last": "2026-12-19",
           "status": "ok",
-          "scheduled": 3
+          "scheduled": 0
         }
       },
       "retro": {
@@ -750,7 +750,7 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797715518737,
+      "updatedAt": 1797743452323,
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -1032,25 +1032,25 @@
       },
       "sources": {
         "en.1": {
-          "at": 1797715515907,
+          "at": 1797743450297,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 5,
+          "scheduled": 1,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1797715516600,
+          "at": 1797743450797,
           "last": "2026-12-13",
           "status": "ok",
-          "scheduled": 3,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1797715517298,
+          "at": 1797743451296,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1059,19 +1059,19 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797715518016,
+          "at": 1797743451811,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 6,
+          "scheduled": 1,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1797715518735,
+          "at": 1797743452321,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 5,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380

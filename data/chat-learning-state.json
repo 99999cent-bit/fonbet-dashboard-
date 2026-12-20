@@ -123,37 +123,37 @@
       "requested": 40
     }
   },
-  "updatedAt": 1797715518737,
+  "updatedAt": 1797743452324,
   "sources": {
     "en.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "de.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 10
+      "scheduled": 0
     },
     "es.1": {
-      "at": 1797715511432,
+      "at": 1797743447674,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 10
+      "scheduled": 0
     }
   },
   "adaptive": {
@@ -193,7 +193,10 @@
             2,
             1
           ],
-          "score": null,
+          "score": [
+            1,
+            1
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -211,7 +214,8 @@
             ],
             "over": 0.6708412286433069,
             "btts": 0.6283412304215289
-          }
+          },
+          "verifiedAt": 1797743447674
         },
         {
           "key": "de.1|2026-12-19|1fsvmainz05|1koln",
@@ -238,7 +242,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            2,
+            2
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -256,7 +263,8 @@
             ],
             "over": 0.5992938035804212,
             "btts": 0.6162593232454672
-          }
+          },
+          "verifiedAt": 1797743447674
         },
         {
           "key": "de.1|2026-12-19|augsburg|paderborn07",
@@ -283,7 +291,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            3,
+            2
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -301,7 +312,8 @@
             ],
             "over": 0.6286350740088538,
             "btts": 0.6281288296056177
-          }
+          },
+          "verifiedAt": 1797743447674
         },
         {
           "key": "de.1|2026-12-19|bayer04leverkusen|eintrachtfrankfurt",
@@ -328,7 +340,10 @@
             2,
             1
           ],
-          "score": null,
+          "score": [
+            4,
+            1
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -346,7 +361,8 @@
             ],
             "over": 0.7161712230702877,
             "btts": 0.6519974299115538
-          }
+          },
+          "verifiedAt": 1797743447674
         },
         {
           "key": "de.1|2026-12-19|rbleipzig|borussiadortmund",
@@ -373,7 +389,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            2,
+            0
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -391,7 +410,8 @@
             ],
             "over": 0.5949989346053544,
             "btts": 0.6192251240342614
-          }
+          },
+          "verifiedAt": 1797743447674
         },
         {
           "key": "de.1|2026-12-20|1unionberlin|tsghoffenheim",
@@ -558,13 +578,13 @@
           "requested": 40
         }
       },
-      "updatedAt": 1797715511432,
+      "updatedAt": 1797743447674,
       "sources": {
         "de.1": {
-          "at": 1797715511432,
-          "last": "2026-12-18",
+          "at": 1797743447674,
+          "last": "2026-12-19",
           "status": "ok",
-          "scheduled": 3
+          "scheduled": 0
         }
       },
       "source": "openligadb",
@@ -4059,28 +4079,28 @@
       "lastAttemptCount": 0,
       "events": [],
       "retro": {},
-      "updatedAt": 1797715518737,
+      "updatedAt": 1797743452323,
       "sources": {
         "en.1": {
-          "at": 1797715515907,
+          "at": 1797743450297,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 5,
+          "scheduled": 1,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1797715516600,
+          "at": 1797743450797,
           "last": "2026-12-13",
           "status": "ok",
-          "scheduled": 3,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1797715517298,
+          "at": 1797743451296,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -4089,19 +4109,19 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797715518016,
+          "at": 1797743451811,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 6,
+          "scheduled": 1,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1797715518735,
+          "at": 1797743452321,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 5,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
