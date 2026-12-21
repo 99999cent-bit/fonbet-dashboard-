@@ -1,0 +1,22 @@
+name: Historical Chat benchmark
+on:
+  push:
+    branches: ['research/market-accuracy']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/historical-lab.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-report
+          path: historical-report.json
