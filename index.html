@@ -753,7 +753,8 @@ const GoalPanel=(()=>{
  const libMix=s=>chatMixDist(s.fit.map(([lh,la,rho])=>({lh,la,rho})),[0,.5,.5],true);
  const row=(k,v)=>'<div class="gm-row"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
  const note=t=>'<div class="gm-note">'+esc(t)+'</div>';
- const fold=(title,body)=>'<details class="gm-fold"><summary>'+esc(title)+'</summary>'+body+'</details>';
+ const opened=new Set();
+ const fold=(title,body,identity='')=>'<details class="gm-fold"'+(identity?' data-gm-fold="'+esc(identity)+'"'+(opened.has(identity)?' open':''):'')+'><summary>'+esc(title)+'</summary>'+body+'</details>';
  function supplementary(m,fon,now){
   // Verified championship only. Do not mix friendlies, periods or event IDs.
   const events=fon?.league?.group?.events;
@@ -803,14 +804,16 @@ const GoalPanel=(()=>{
   return {facts,extra:supplementary(m,fon,now)};
  }
  function capture(m,S,F,fon,E){
+  try{
   const at=Date.now();
-  if(!F?.dist||m.sportKey!=='football'||m.status!=='upcoming'||!(m.start*1000>at)||m.synthetic||S.sourceConflict||S.cupPreview)return null;
+  if(!S||!F?.dist||m.sportKey!=='football'||m.status!=='upcoming'||!(m.start*1000>at)||m.synthetic||S.sourceConflict||S.cupPreview)return null;
   const ctx=context(m,S,F,fon,E,at),s=params(S);
   // Compact snapshot for history. Never use newer prices, lineups or form to recreate it.
   return {v:D.id,at,q:quotes(m,at),s,identity:chatEventIdentity(m),fallback:s?null:[F.lh,F.la],...ctx};
+  }catch{return null;}
  }
  function match(m,r){
-  if(!r||r.v!==D.id||r.identity!==chatEventIdentity(m)||m.status!=='upcoming'||!(m.start*1000>Date.now()))return '';
+  if(!r||r.v!==D.id||m.blocked||m.synthetic||r.identity!==chatEventIdentity(m)||m.status!=='upcoming'||!(m.start*1000>Date.now()))return '';
   try{
    const [ps,other]=r.s?rebuild(r):[G.project(chatJoint(...r.fallback)),null];
    const shown=new Set(['1X2','T0.5','H1.5','A1.5','T2.5','BTTS']);
@@ -827,17 +830,17 @@ const GoalPanel=(()=>{
     const ev=D.periods.final.rows[j];
     if(z.levels)h+=note('Возврат и частичные результаты показаны отдельно. Для форы расчёт дан со стороны хозяев.');
     h+=note('Архив 2025/26 · по всей линии '+pct(ev[0]/D.periods.final.n)+' верных, по частоте лиги '+pct(ev[1]/D.periods.final.n)+'. Это отдельная проверка на пяти лигах.');
-    return fold(heading,h);
+    return fold(heading,h,r.identity+z.id);
    }
    const groups=[...new Set(specs.filter(s=>!shown.has(s.id)).map(s=>s.group))];
    const extra=r.extra?.length?r.extra.map(([k,a,n])=>row(k,a+' из '+n+' · '+pct(a/n))).join(''):note('Недостаточно завершённых матчей лиги с разметкой по таймам, угловым или карточкам.');
    return '<section class="gm gm-match"><div class="gm-title">Математика матча <small>'+specs.length+' линий</small></div>'+
-    note(m.team1+' — '+m.team2+' · основное время · расчёт до начала игры, без рекомендаций')+
+    note(m.team1+' — '+m.team2+' · основное время · снимок от '+fmtDT(r.at)+'. Без рекомендаций. Вероятности до персональной калибровки.')+
     specs.map((s,i)=>shown.has(s.id)?detail(s,i):'').join('')+
-    fold('Все остальные расчёты',groups.map(g=>fold(g,specs.map((s,i)=>!shown.has(s.id)&&s.group===g?detail(s,i):'').join(''))).join(''))+
+    fold('Все остальные расчёты',groups.map(g=>fold(g,specs.map((s,i)=>!shown.has(s.id)&&s.group===g?detail(s,i):'').join(''),r.identity+g)).join(''),r.identity+'-all')+
     fold('Как получились вероятности',r.facts.map(([k,v])=>row(k,v)).join('')+
-     note('Рядом с основной моделью показан эксперимент. Дни отдыха учитывают только известные игры. Прогноз голов не равен xG по ударам.'))+
-    fold('Фонбет · таймы, угловые, карточки',note('Наблюдаемые частоты матчей этих команд в одном турнире. Это не проверенная точность прогнозов. Минимум 8 игр каждой команды и 15 разных встреч.')+extra)+'</section>';
+     note('Рядом с основной моделью показан эксперимент. Дни отдыха учитывают только известные игры. Прогноз голов не равен xG по ударам.'),r.identity+'-factors')+
+    fold('Фонбет · таймы, угловые, карточки',note('Наблюдаемые частоты матчей этих команд в одном турнире. Это не проверенная точность прогнозов. Минимум 8 игр каждой команды и 15 разных встреч.')+extra,r.identity+'-stat')+'</section>';
   }catch{return note('Снимок расчёта недоступен.');}
  }
  function paper(rows,j){
@@ -861,6 +864,26 @@ const GoalPanel=(()=>{
   }
   return t;
  }
+ function server(j){
+  if(!chatLearnReport)return note('Серверный отчёт ещё не загружен или устарел. История доступна без сети.');
+  const report=chatLearnReport;
+  let html='<div class="gm-sub">Сервер · без коэффициентов</div>';
+  for(const [name,r] of [['OpenFootball',report],['OpenLigaDB',report.alternates?.openligadb],['Football-Data.co.uk',report.alternates?.footballDataCsv]]){
+   if(!r)continue;
+   const v=r.marketV1,fresh=Object.values(r.sources||{}).filter(x=>x.status==='ok').length;
+   html+=row(name,'Лиг с данными '+fresh+'/'+Object.keys(r.sources||{}).length);
+   if(v?.id!==D.id||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.recorded)||v.recorded<v.n){
+    html+=note('Ожидается отчёт новой версии.');continue;
+   }
+   html+=row('Проверено / записано',v.n+' / '+v.recorded);
+   const item=v.lines?.[specs[j].id];if(!item||!v.n)continue;
+   for(const [tag,data] of [['Основная',item.base],['Обученная',item.trained],['Отдельная оценка 0:0',item.zero]]){
+    if(!data)continue;
+    html+=row(tag,pct(data.correct/v.n))+note('Brier '+num(data.brier)+' · log loss '+num(data.logLoss)+' · нижняя граница Уилсона '+pct(data.lower95));
+   }
+  }
+  return html+note('Только новые записи этой версии. Оба эксперимента работают параллельно, без замены основной модели.');
+ }
  function device(j){
   let h='';
   for(const [k,name] of Object.entries(sources)){
@@ -875,7 +898,7 @@ const GoalPanel=(()=>{
     note('Для 0:0 поправка по ошибкам этого источника начинается со 100 проверенных игр. С поправкой проверено '+t.adapted+'.'+
     (t.n?' Brier для 0:0 до и после поправки по всем записям '+num(t.zeroBrier/t.n,5)+' / '+num(t.adaptiveBrier/t.n,5)+'.':''));
   }
-  return '<div class="gm-sub">Новые прогнозы на устройстве</div>'+
+  return server(j)+'<div class="gm-sub">Новые прогнозы на устройстве</div>'+
    (h||note('Новых записей пока нет. Автопроверка ведётся при открытой ленте для пяти лиг. Старые прогнозы сохраняются без изменений.'))+
    note('Условный итог учитывает только сохранённые до начала матча коэффициенты выбранного класса. Возврат не считается ставкой на исход. Суммы условные, деньги не списываются.');
  }
@@ -905,6 +928,11 @@ const GoalPanel=(()=>{
    '<a href="https://github.com/99999cent-bit/fonbet-dashboard-/actions/runs/50833132027" target="_blank" rel="noopener noreferrer">Открыть архив проверки</a>');
  }
  function setup(){
+  document.addEventListener('toggle',e=>{
+   const k=e.target.dataset?.gmFold;if(!k||!e.target.isConnected)return;
+   if(e.target.open)opened.add(k);else opened.delete(k);
+   if(opened.size>300)opened.delete(opened.values().next().value);
+  },true);
   const root=document.getElementById('goalPanel');if(!root)return;
   const select=(id,label,pairs)=>'<label>'+label+'<select id="'+id+'">'+pairs.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('')+'</select></label>';
   const periods={final:'2025/26 · финал, все лиги',repeat:'2023–25 · повторная проверка',validation:'2021–23 · валидация'};
@@ -5087,7 +5115,7 @@ async function chatLearnRefresh(force=false){
     if(chatLearnReport&&data.updatedAt<chatLearnReport.updatedAt)throw Error('получена более старая версия отчёта');
     chatLearnReport=data;chatLearnError='';
   }catch(e){chatLearnError=String(e?.message||'источник недоступен');chatLearnReport=null;}
-  finally{chatLearnBusy=false;if($('statsBar')?.open)renderStats();}
+  finally{chatLearnBusy=false;if($('statsBar')?.open)renderStats();$('goalPanel')?.dispatchEvent(new Event('gm-update'));}
 }
 function chatLearnCorrection(m,S,F,now=Date.now()){
   if(aiCfg.chatLearnApply===false||m.sportKey!=='football'||m.status!=='upcoming'||!CHAT_STUDY_SOURCES.includes(S?.src)||S.sourceConflict||!CHAT_V32_LEAGUES.has(S.league)||!S.variants||F?.name!=='Ансамбль 180/360 дней + поправка низких счетов')return null;
