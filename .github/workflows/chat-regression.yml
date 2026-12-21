@@ -2,7 +2,7 @@ name: Chat regression and mobile smoke
 on:
   pull_request:
   push:
-    branches: [main, chat-v36-evidence, chat-v37-reliability, chat-v38-evidence, chat-v39-results, chat-v310-blind, chat-v311-learning, chat-v312-hybrid, chat-v313-lab, chat-v314-paper, chat-v315-learning, chat-v316-goal80, chat-v317-fonbet-stats, chat-v318-venue, chat-v319-hybrid, chat-v320-halves, chat-v321-shots]
+    branches: [main, chat-v36-evidence, chat-v37-reliability, chat-v38-evidence, chat-v39-results, chat-v310-blind, chat-v311-learning, chat-v312-hybrid, chat-v313-lab, chat-v314-paper, chat-v315-learning, chat-v316-goal80, chat-v317-fonbet-stats, chat-v318-venue, chat-v319-hybrid, chat-v320-halves, chat-v321-shots, chat-v322-market-lab]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,10 +36,12 @@ jobs:
           node tests/chat-v319-hybrid.cjs
           node tests/chat-v320-csv.cjs
           node tests/chat-v321-shots.cjs
+          node tests/market-lab.cjs
           node --check server.js
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/chat-mobile-smoke.cjs
+      - run: node tests/market-mobile.cjs
       - name: Verify the new public CSV feed on the integration branch
         if: github.ref == 'refs/heads/chat-v320-halves'
         run: node scripts/chat-csv-probe.cjs
