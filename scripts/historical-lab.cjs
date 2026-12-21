@@ -11,7 +11,9 @@ const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
    const response=await fetch(url,{signal:AbortSignal.timeout(60000)});if(!response.ok)throw Error(url+' '+response.status);
    const raw=await response.text();sources[url]=hash(raw);
    const games=lib.chatBlindClean(JSON.parse(raw).matches).filter(r=>lib.chatBlindScore(r)).sort((a,b)=>a.date.localeCompare(b.date));
-   if(games.length<280)throw Error('Incomplete archive '+url);
+   const expected=league==='fr.1'&&season==='2019-20'?279:league==='fr.1'&&year>=2023?306:league==='de.1'?306:380;
+   if(games.length<expected*.95)throw Error('Incomplete archive '+url+' '+games.length+'/'+expected);
+   console.log('Archive coverage',league,season,games.length,expected);
    for(const r of games){
     if(year===2015)continue;
     total++;
