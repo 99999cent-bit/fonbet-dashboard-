@@ -1,7 +1,14 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1797832114094,
+  "updatedAt": 1797867360523,
+  "marketV1": {
+    "id": "grid1-feaebf1642c1-cff0fd6796e9",
+    "recorded": 0,
+    "n": 0,
+    "active": false,
+    "lines": {}
+  },
   "adaptive": {
     "v": "bias-temperature-v1",
     "active": null,
@@ -283,31 +290,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1797832108528,
+      "at": 1797867355030,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "de.1": {
-      "at": 1797832108528,
+      "at": 1797867355030,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1797832108528,
+      "at": 1797867355030,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797832108528,
+      "at": 1797867355030,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1797832108528,
+      "at": 1797867355030,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -437,7 +444,14 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797832108528,
+      "updatedAt": 1797867355030,
+      "marketV1": {
+        "id": "grid1-feaebf1642c1-cff0fd6796e9",
+        "recorded": 0,
+        "n": 0,
+        "active": false,
+        "lines": {}
+      },
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -687,7 +701,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1797832108528,
+          "at": 1797867355030,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -750,7 +764,14 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1797832114093,
+      "updatedAt": 1797867360523,
+      "marketV1": {
+        "id": "grid1-feaebf1642c1-cff0fd6796e9",
+        "recorded": 0,
+        "n": 0,
+        "active": false,
+        "lines": {}
+      },
       "adaptive": {
         "v": "bias-temperature-v1",
         "active": null,
@@ -1032,7 +1053,7 @@
       },
       "sources": {
         "en.1": {
-          "at": 1797832111570,
+          "at": 1797867358113,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 0,
@@ -1041,7 +1062,7 @@
           "prior": 380
         },
         "de.1": {
-          "at": 1797832112184,
+          "at": 1797867358710,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1050,7 +1071,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1797832112810,
+          "at": 1797867359307,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1059,7 +1080,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797832113449,
+          "at": 1797867359918,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 0,
@@ -1068,7 +1089,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1797832114091,
+          "at": 1797867360519,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 0,
