@@ -1,0 +1,33 @@
+name: Market research replay
+on:
+  push:
+    branches: [chat-v322-market-lab]
+    paths: ['lab/**', 'market-math.js', '.github/workflows/market-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node lab/download.cjs
+      - run: |
+          node lab/replay.cjs sealed
+          node lab/score.cjs sealed
+          node lab/replay.cjs sealed/next next
+          node lab/zero.cjs sealed
+          node lab/verify.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: market-lab-sealed
+          path: sealed/
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error
