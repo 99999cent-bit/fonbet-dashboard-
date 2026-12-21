@@ -123,34 +123,34 @@
       "requested": 40
     }
   },
-  "updatedAt": 1797802975376,
+  "updatedAt": 1797832114094,
   "sources": {
     "en.1": {
-      "at": 1797802967796,
+      "at": 1797832108528,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "de.1": {
-      "at": 1797802967796,
+      "at": 1797832108528,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1797802967796,
+      "at": 1797832108528,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1797802967796,
+      "at": 1797832108528,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1797802967796,
+      "at": 1797832108528,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -438,7 +438,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            1,
+            5
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -456,7 +459,8 @@
             ],
             "over": 0.5812583584393701,
             "btts": 0.606341816014175
-          }
+          },
+          "verifiedAt": 1797832108528
         },
         {
           "key": "de.1|2026-12-20|freiburg|stuttgart",
@@ -483,7 +487,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            2,
+            1
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -501,7 +508,8 @@
             ],
             "over": 0.6202077065510156,
             "btts": 0.6267223585464303
-          }
+          },
+          "verifiedAt": 1797832108528
         },
         {
           "key": "de.1|2026-12-20|schalke04|borussiamonchengladbach",
@@ -528,7 +536,10 @@
             1,
             1
           ],
-          "score": null,
+          "score": [
+            2,
+            1
+          ],
           "meta": {
             "v": "goal-margin-meta-v1",
             "p": [
@@ -546,7 +557,8 @@
             ],
             "over": 0.47956005945624613,
             "btts": 0.5312415295800393
-          }
+          },
+          "verifiedAt": 1797832108528
         }
       ],
       "candidate": null,
@@ -578,11 +590,11 @@
           "requested": 40
         }
       },
-      "updatedAt": 1797802967796,
+      "updatedAt": 1797832108528,
       "sources": {
         "de.1": {
-          "at": 1797802967796,
-          "last": "2026-12-19",
+          "at": 1797832108528,
+          "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
         }
@@ -4079,19 +4091,19 @@
       "lastAttemptCount": 0,
       "events": [],
       "retro": {},
-      "updatedAt": 1797802975375,
+      "updatedAt": 1797832114093,
       "sources": {
         "en.1": {
-          "at": 1797802971790,
+          "at": 1797832111570,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 1,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1797802972671,
+          "at": 1797832112184,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -4100,7 +4112,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1797802973533,
+          "at": 1797832112810,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -4109,16 +4121,16 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1797802974437,
+          "at": 1797832113449,
           "last": "2026-12-14",
           "status": "ok",
-          "scheduled": 1,
+          "scheduled": 0,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1797802975373,
+          "at": 1797832114091,
           "last": "2026-12-14",
           "status": "ok",
           "scheduled": 0,
