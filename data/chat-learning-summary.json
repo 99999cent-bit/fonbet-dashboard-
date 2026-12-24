@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798121117021,
+  "updatedAt": 1798153254725,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -290,31 +290,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798121110618,
+      "at": 1798153246801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 7
     },
     "de.1": {
-      "at": 1798121110618,
+      "at": 1798153246801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798121110618,
+      "at": 1798153246801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798121110618,
+      "at": 1798153246801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798121110618,
+      "at": 1798153246801,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -444,7 +444,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798121110618,
+      "updatedAt": 1798153246801,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -701,7 +701,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798121110618,
+          "at": 1798153246801,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -764,10 +764,10 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798121117018,
+      "updatedAt": 1798153254723,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
-        "recorded": 0,
+        "recorded": 7,
         "n": 0,
         "active": false,
         "lines": {}
@@ -989,9 +989,9 @@
           "active": false
         }
       },
-      "total": 36,
+      "total": 43,
       "settled": 36,
-      "pending": 0,
+      "pending": 7,
       "conflicts": 0,
       "metrics": {
         "n": 36,
@@ -1053,16 +1053,16 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798121114407,
+          "at": 1798153250743,
           "last": "2026-12-21",
           "status": "ok",
-          "scheduled": 0,
+          "scheduled": 7,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1798121115048,
+          "at": 1798153251897,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -1071,7 +1071,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1798121115677,
+          "at": 1798153252826,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1080,7 +1080,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1798121116342,
+          "at": 1798153253788,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
@@ -1089,7 +1089,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1798121117012,
+          "at": 1798153254720,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -1139,7 +1139,7 @@
         }
       },
       "source": "football-data-csv",
-      "observed": 36,
+      "observed": 43,
       "coverage": 1,
       "halves": {
         "available": 36,
