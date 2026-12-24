@@ -405,7 +405,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.21 · NET1</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.21 · NET2</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -980,7 +980,7 @@ const expSel = new Set(), showAllMk = new Set();
 let modalId = null;
 const scanSports=new Set();let scanSportSignature="";
 let toastTimer = null;
-let paused = false, loading = false, nextAt = 0, pollTimer = null, lastOkAt = 0, lastErr = '';
+let paused = false, loading = false, nextAt = 0, pollTimer = null, lastOkAt = 0, lastErr = '', lastEmpty = false;
 let feedJob=null, feedSeq=0, reconnectAt=0, recoverResults=false, feedFailures=0;
 
 const $ = id => document.getElementById(id);
@@ -1091,8 +1091,8 @@ function setSync(){
   let cls='dot',msg='',detail='';
   if(paused){cls='dot paused';msg='Пауза · '+time;}
   else if(navigator.onLine===false){cls='dot err';msg='Нет интернета · '+time;detail='Нет интернета. Восстановление автоматически.';}
-  else if(loading){msg='Обновление… · '+time;detail='Подключение / обновление. Последние данные: '+time;}
-  else if(lastErr){cls='dot err';msg='Ошибка связи · '+time;detail='Нет свежих данных: '+lastErr+' · повтор автоматически · данные от '+time;}
+  else if(loading){msg=(lastErr&&lastOkAt?'Обновление… (данные устарели) · ':'Обновление… · ')+time;detail='Подключение / обновление. Последние данные: '+time;}
+  else if(lastErr){cls='dot err';msg=(lastEmpty?'Нет свежих матчей': 'Ошибка связи')+(lastOkAt?' · данные устарели · ':' · ')+time;detail='Нет свежих данных: '+lastErr+' · повтор автоматически · данные от '+time;}
   else if(lastOkAt&&Date.now()-lastOkAt>Math.max(90000,3*(Number($('intervalSelect').value)||10)*1000)){cls='dot err';msg='Данные устарели · '+time;detail='Восстановление связи автоматически.';}
   else if(!lastOkAt){msg='Ожидание данных…';}
   else {cls='dot ok';const left=Math.max(0,Math.round((nextAt-Date.now())/1000));msg='Обновлено '+time+' · '+String(left).padStart(2,'0')+' с';detail='Источник: '+(lastSource==='direct'?'напрямую с Fonbet':'через сервер')+' · следующее обновление через '+left+' с';}
@@ -1176,6 +1176,8 @@ function verifyDC(fresh){
   return true;
 }
 
+function isMatchRow(ev){return !!(ev && ev.level === 1 && (ev.team1 || ev.team2));}
+function compatibleMatchCount(data){return data.events.filter(isMatchRow).length;}
 function buildMatches(data){
   const sportsMap = {}; (data.sports || []).forEach(s => sportsMap[s.id] = s);
   const miscMap = {}; (data.eventMiscs || []).forEach(m => miscMap[m.id] = m);
@@ -1193,7 +1195,7 @@ function buildMatches(data){
   const fresh = [], nowSec = Math.floor(Date.now() / 1000), fetchedAt = Date.now();
 
   data.events.forEach(ev => {
-    if (!(ev.level === 1 && (ev.team1 || ev.team2))) return;
+    if (!isMatchRow(ev)) return;
     const sportObj = sportsMap[ev.sportId] || {};
     let rootObj = sportObj, guard = 0;
     while (rootObj.parentId && sportsMap[rootObj.parentId] && guard++ < 6) rootObj = sportsMap[rootObj.parentId];
@@ -1299,7 +1301,7 @@ async function fetchFeedJson(url,signal,ms=SOURCE_TIMEOUT_MS){
 }
 async function fetchDirect(signal,report){
   const hosts=lastDirect?[lastDirect,...FB_LINE_HOSTS.filter(h=>h!==lastDirect)]:FB_LINE_HOSTS;
-  const errors=[];
+  const errors=[];let empty=null;
   // Prefer one previously successful host to avoid extra network traffic.
   // For a cold start or failure, try small groups of existing endpoints.
   const groups=[];
@@ -1317,10 +1319,12 @@ async function fetchDirect(signal,report){
       const answer=await Promise.any(group.map(async ({h,url})=>{
         try{
           const d=await fetchFeedJson(url,batch.signal);
-          if(report)report(url,true,'ответ получен');
+          const count=compatibleMatchCount(d);
+          if(report)report(url,true,'матчей: '+count+' (событий: '+d.events.length+')');
+          if(!count){empty??={h,d};throw new DOMException('Нет подходящих матчей','EmptyFeed');}
           return {h,d};
         }catch(e){
-          if(!batch.signal.aborted){
+          if(!batch.signal.aborted&&e.name!=='EmptyFeed'){
             const msg=connectionError(e);errors.push(msg);
             if(report)report(url,false,msg);
           }
@@ -1333,6 +1337,7 @@ async function fetchDirect(signal,report){
       if(signal?.aborted)throw new DOMException('Отменено','AbortError');
     }finally{batch.abort();signal?.removeEventListener('abort',cancel);}
   }
+  if(empty)return empty.d;
   const summary=[...new Set(errors)].join('; ');
   throw Error('проверено '+errors.length+' адресов'+(summary?': '+summary:''));
 }
@@ -1341,16 +1346,18 @@ async function fetchFeed(signal){
   const base=$('backendUrl').value.trim().replace(/\/$/,'');
   const viaBackend=()=>base?fetchFeedJson(base+'/api/live-odds',signal,3000):Promise.reject(Error('адрес сервера не указан'));
   const order=mode==='backend'?['backend']:mode==='direct'?['direct']:(lastSource==='direct'?['direct','backend']:['backend','direct']);
-  const errs=[];
+  const errs=[];let empty=null;
   for(const src of order){
     try{
       const d=src==='direct'?await fetchDirect(signal):await viaBackend();
+      if(!compatibleMatchCount(d)){empty??=d;continue;}
       lastSource=src;return d;
     }catch(e){
       if(signal?.aborted)throw new DOMException('Отменено','AbortError');
       errs.push((src==='direct'?'напрямую с Fonbet: ':'мой сервер: ')+connectionError(e));
     }
   }
+  if(empty)return empty;
   throw Error(errs.join(' · '));
 }
 
@@ -1378,8 +1385,10 @@ async function loadOdds(restart=false){
   try{
     const data=await fetchFeed(ctrl.signal);
     if(feedJob!==job||ctrl.signal.aborted)return;
+    if(!compatibleMatchCount(data))throw new DOMException('Источник ответил, но подходящих матчей нет (событий: '+data.events.length+')','EmptyFeed');
+    lastEmpty=false;lastErr='';
     processData(data);
-    lastOkAt=Date.now();lastErr='';feedFailures=0;
+    lastOkAt=Date.now();feedFailures=0;
     if(recoverResults){
       recoverResults=false;
       Promise.resolve(syncResults(true)).catch(()=>{});
@@ -1387,8 +1396,9 @@ async function loadOdds(restart=false){
     }
   }catch(err){
     if(feedJob!==job)return;
+    lastEmpty=err.name==='EmptyFeed';
     feedFailures++;lastErr=err.name==='AbortError'?('общий таймаут '+FEED_TIMEOUT_MS/1000+' с'):String(err.message||err);
-    if(!parsedMatches.length)$('matchesContainer').innerHTML='<div class="status-msg">Нет связи: '+esc(lastErr)+'. Повтор автоматически.</div>';
+    if(!parsedMatches.length&&!['history','analyses','trash'].includes(currentStatusTab))$('matchesContainer').innerHTML='<div class="status-msg">'+(lastEmpty?'':'Нет связи: ')+esc(lastErr)+'. Повтор автоматически.</div>';
   }finally{
     clearTimeout(to);
     if(feedJob===job){feedJob=null;loading=false;scheduleNext();}
@@ -2565,8 +2575,10 @@ function initSettings(){
     const rep = $('directReport'), lines = [];
     rep.style.color = ''; rep.textContent = '⏳ Проверяю серверы Fonbet...';
     try {
-      await fetchDirect(undefined, (u, ok, msg) => lines.push((ok ? '✅ ' : '❌ ') + u.replace('https://', '').slice(0, 55) + ': ' + msg));
-      rep.style.color = 'var(--accent)'; rep.textContent = '✅ Прямой доступ работает: ' + lines[lines.length - 1];
+      const data=await fetchDirect(undefined, (u, ok, msg) => lines.push((ok ? '✅ ' : '❌ ') + u.replace('https://', '').slice(0, 55) + ': ' + msg));
+      const count=compatibleMatchCount(data);
+      rep.style.color = count?'var(--accent)':'#eab308';
+      rep.textContent = count?'✅ Прямой доступ работает. Матчей: '+count+' (событий: '+data.events.length+').':'⚠️ Источник отвечает, но подходящих матчей нет (событий: '+data.events.length+'). Остальные адреса могут быть недоступны.';
     } catch (e){
       rep.style.color = 'var(--red)';
       rep.innerHTML = '❌ Прямой доступ не работает (Fonbet не пускает запросы со страницы или недоступен).<br>' + lines.slice(0, 3).map(esc).join('<br>') + `<br>Всего неудачных попыток: ${lines.length}`;
