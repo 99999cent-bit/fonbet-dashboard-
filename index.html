@@ -405,7 +405,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 <body>
 
 <div class="header">
-  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.21</small></div>
+  <div class="logo"><span>FONBET</span> // AI PREDICTOR <small style="font-size:10px;opacity:.7">V3.21 · NET1</small></div>
   <div class="hbtns"><button class="btn-gear" id="btnGear" title="Настройки">⚙️</button><button class="btn-refresh" id="btnRefresh">🔄 Обновить</button></div>
 </div>
 
@@ -1273,42 +1273,85 @@ const FB_LINE_HOSTS = ['https://line-lb51.bk6bba-resources.com', 'https://line-l
   'https://line04w.bk6bba-resources.com', 'https://line05w.bk6bba-resources.com', 'https://line02w.bk6bba-resources.com'];
 const FB_PATHS = ['/events/list?lang=ru&version=0&scopeMarket=1600', '/live/currentLine/ru'];
 let lastDirect = '', lastSource = '';
-async function fetchDirect(signal, report){
-  let last = 'нет ответа';
-  const hosts = lastDirect ? [lastDirect, ...FB_LINE_HOSTS.filter(h => h !== lastDirect)] : FB_LINE_HOSTS;
-  for (const h of hosts){
-    for (const path of FB_PATHS){
-      const url = h + path;
-      try {
-        const r = await fetch(url, { cache: 'no-store', signal });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        if (d && Array.isArray(d.events)){ lastDirect = h; if (report) report(url, true, `событий ${d.events.length}`); return d; }
-        throw new Error('нет списка событий');
-      } catch (e){
-        if (e.name === 'AbortError') throw e;
-        last = e.message; if (report) report(url, false, e.message);
-      }
-    }
+const FEED_TIMEOUT_MS=40000, SOURCE_TIMEOUT_MS=4000;
+// Each source has its own deadline. A hung connection must not consume
+// the entire refresh budget or prevent checking existing alternate sources.
+function connectionError(e){
+  return /failed to fetch|networkerror|load failed/i.test(e.message||'')?'нет связи (источник недоступен)':String(e.message||e);
+}
+async function fetchFeedJson(url,signal,ms=SOURCE_TIMEOUT_MS){
+  const ctrl=new AbortController();
+  const cancel=()=>ctrl.abort();
+  if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timer=setTimeout(cancel,ms);
+  try{
+    const r=await fetch(url,{cache:'no-store',signal:ctrl.signal});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const d=await r.json();
+    if(!d||!Array.isArray(d.events))throw Error(d?.error||'нет списка событий');
+    return d;
+  }catch(e){
+    if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+    if(ctrl.signal.aborted)throw Error('таймаут '+ms/1000+' с');
+    throw e;
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
+}
+async function fetchDirect(signal,report){
+  const hosts=lastDirect?[lastDirect,...FB_LINE_HOSTS.filter(h=>h!==lastDirect)]:FB_LINE_HOSTS;
+  const errors=[];
+  // Prefer one previously successful host to avoid extra network traffic.
+  // For a cold start or failure, try small groups of existing endpoints.
+  const groups=[];
+  if(lastDirect)groups.push([{h:hosts[0],url:hosts[0]+FB_PATHS[0]}]);
+  for(const path of FB_PATHS){
+    const pending=hosts.filter(h=>!(lastDirect&&h===hosts[0]&&path===FB_PATHS[0]));
+    for(let i=0;i<pending.length;i+=3)groups.push(pending.slice(i,i+3).map(h=>({h,url:h+path})));
   }
-  throw new Error(last);
+  for(const group of groups){
+    if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+    const batch=new AbortController();
+    const cancel=()=>batch.abort();
+    signal?.addEventListener('abort',cancel,{once:true});
+    try{
+      const answer=await Promise.any(group.map(async ({h,url})=>{
+        try{
+          const d=await fetchFeedJson(url,batch.signal);
+          if(report)report(url,true,'ответ получен');
+          return {h,d};
+        }catch(e){
+          if(!batch.signal.aborted){
+            const msg=connectionError(e);errors.push(msg);
+            if(report)report(url,false,msg);
+          }
+          throw e;
+        }
+      }));
+      if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+      lastDirect=answer.h;return answer.d;
+    }catch(e){
+      if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+    }finally{batch.abort();signal?.removeEventListener('abort',cancel);}
+  }
+  const summary=[...new Set(errors)].join('; ');
+  throw Error('проверено '+errors.length+' адресов'+(summary?': '+summary:''));
 }
 async function fetchFeed(signal){
-  const mode = $('srcMode') ? $('srcMode').value : 'backend';
-  const base = $('backendUrl').value.trim().replace(/\/$/, '');
-  const viaBackend = async () => {
-    const r = await fetch(`${base}/api/live-odds`, { signal, cache: 'no-store' });
-    const d = await r.json();
-    if (!d.events || !Array.isArray(d.events)) throw new Error(d.error || 'сервер ещё грузит линию');
-    return d;
-  };
-  const order = mode === 'backend' ? ['backend'] : mode === 'direct' ? ['direct'] : (lastSource === 'direct' ? ['direct', 'backend'] : ['backend', 'direct']);
-  const errs = [];
-  for (const src of order){
-    try { const d = src === 'direct' ? await fetchDirect(signal) : await viaBackend(); lastSource = src; return d; }
-    catch (e){ if (e.name === 'AbortError') throw e; errs.push((src === 'direct' ? 'напрямую с Fonbet: ' : 'мой сервер: ') + (/failed to fetch|networkerror/i.test(e.message) ? 'нет связи (выключен или не пускает)' : e.message)); }
+  const mode=$('srcMode')?$('srcMode').value:'backend';
+  const base=$('backendUrl').value.trim().replace(/\/$/,'');
+  const viaBackend=()=>base?fetchFeedJson(base+'/api/live-odds',signal,3000):Promise.reject(Error('адрес сервера не указан'));
+  const order=mode==='backend'?['backend']:mode==='direct'?['direct']:(lastSource==='direct'?['direct','backend']:['backend','direct']);
+  const errs=[];
+  for(const src of order){
+    try{
+      const d=src==='direct'?await fetchDirect(signal):await viaBackend();
+      lastSource=src;return d;
+    }catch(e){
+      if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+      errs.push((src==='direct'?'напрямую с Fonbet: ':'мой сервер: ')+connectionError(e));
+    }
   }
-  throw new Error(errs.join(' · '));
+  throw Error(errs.join(' · '));
 }
 
 function backgroundTimeout(ms){if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;}
@@ -1320,18 +1363,18 @@ function resumeConnection(force=false){
   const now=Date.now(), urgent=force===true;
   if(!urgent&&now-reconnectAt<2000)return;
   reconnectAt=now;recoverResults=true;
-  if(feedJob&&now-feedJob.at<20000&&!urgent)return;
+  if(feedJob&&now-feedJob.at<FEED_TIMEOUT_MS+5000&&!urgent)return;
   feedFailures=0;loadOdds(true);
 }
 async function loadOdds(restart=false){
   if(navigator.onLine===false){lastErr='нет интернета';scheduleNext();return;}
   if(feedJob){
-    if(restart!==true && Date.now()-feedJob.at<20000)return;
+    if(restart!==true && Date.now()-feedJob.at<FEED_TIMEOUT_MS+5000)return;
     feedJob.ctrl.abort();
   }
   const ctrl=new AbortController(), job={id:++feedSeq,at:Date.now(),ctrl};
   feedJob=job;loading=true;clearTimeout(pollTimer);setSync();
-  const to=setTimeout(()=>ctrl.abort(),15000);
+  const to=setTimeout(()=>ctrl.abort(),FEED_TIMEOUT_MS);
   try{
     const data=await fetchFeed(ctrl.signal);
     if(feedJob!==job||ctrl.signal.aborted)return;
@@ -1344,7 +1387,7 @@ async function loadOdds(restart=false){
     }
   }catch(err){
     if(feedJob!==job)return;
-    feedFailures++;lastErr=err.name==='AbortError'?'таймаут 15 с':String(err.message||err);
+    feedFailures++;lastErr=err.name==='AbortError'?('общий таймаут '+FEED_TIMEOUT_MS/1000+' с'):String(err.message||err);
     if(!parsedMatches.length)$('matchesContainer').innerHTML='<div class="status-msg">Нет связи: '+esc(lastErr)+'. Повтор автоматически.</div>';
   }finally{
     clearTimeout(to);
