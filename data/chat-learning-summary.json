@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798153254725,
+  "updatedAt": 1798179225715,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -290,31 +290,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798153246801,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 7
+      "scheduled": 10
     },
     "de.1": {
-      "at": 1798153246801,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798153246801,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798153246801,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798153246801,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -322,115 +322,115 @@
   },
   "retro": {
     "en.1": {
-      "at": 1797561062263,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "metrics": {
-        "n": 25,
+        "n": 29,
         "correct": 11,
-        "hit": 0.44,
-        "brier": 0.21651930772616382,
-        "logLoss": 1.0847173508314083,
-        "baselineBrier": 0.2376059312563938,
-        "baselineHit": 0.28,
+        "hit": 0.3793103448275862,
+        "brier": 0.2206765699369707,
+        "logLoss": 1.0893302007743637,
+        "baselineBrier": 0.24266918294638426,
+        "baselineHit": 0.2413793103448276,
         "over": {
           "correct": 15,
-          "brier": 0.24519323113985753
+          "brier": 0.24909159702093447
         },
         "btts": {
-          "correct": 18,
-          "brier": 0.23031953507556127
+          "correct": 16,
+          "brier": 0.24987191862546562
         },
-        "exact": 4
+        "exact": 5
       },
       "requested": 40
     },
     "de.1": {
-      "at": 1797561062263,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "metrics": {
-        "n": 18,
+        "n": 19,
         "correct": 11,
-        "hit": 0.6111111111111112,
-        "brier": 0.18351022987780566,
-        "logLoss": 0.9302520877828289,
-        "baselineBrier": 0.19871895378509785,
-        "baselineHit": 0.5555555555555556,
+        "hit": 0.5789473684210527,
+        "brier": 0.18743752818915668,
+        "logLoss": 0.9486342016710396,
+        "baselineBrier": 0.20236566943584175,
+        "baselineHit": 0.5263157894736842,
         "over": {
           "correct": 15,
-          "brier": 0.16282014365928027
+          "brier": 0.18385852034772718
         },
         "btts": {
           "correct": 12,
-          "brier": 0.21652772950254037
+          "brier": 0.21643935010628207
         },
-        "exact": 2
+        "exact": 1
       },
       "requested": 36
     },
     "fr.1": {
-      "at": 1797561062263,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "metrics": {
-        "n": 25,
-        "correct": 13,
-        "hit": 0.52,
-        "brier": 0.21879902908251328,
-        "logLoss": 1.0815932916813396,
-        "baselineBrier": 0.21470093547298066,
-        "baselineHit": 0.44,
+        "n": 28,
+        "correct": 14,
+        "hit": 0.5,
+        "brier": 0.21873255111982876,
+        "logLoss": 1.087177455717674,
+        "baselineBrier": 0.21816850643338628,
+        "baselineHit": 0.42857142857142855,
         "over": {
-          "correct": 12,
-          "brier": 0.2509209988819641
+          "correct": 15,
+          "brier": 0.2629013337780394
         },
         "btts": {
-          "correct": 16,
-          "brier": 0.23745054771781582
+          "correct": 15,
+          "brier": 0.2487747027019919
         },
         "exact": 1
       },
       "requested": 40
     },
     "it.1": {
-      "at": 1797561062263,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "metrics": {
         "n": 29,
         "correct": 17,
         "hit": 0.5862068965517241,
-        "brier": 0.17454712151930019,
-        "logLoss": 0.902942884756881,
-        "baselineBrier": 0.21408983680535176,
+        "brier": 0.17626294087377226,
+        "logLoss": 0.9096869957007901,
+        "baselineBrier": 0.21496906290002038,
         "baselineHit": 0.4827586206896552,
         "over": {
           "correct": 15,
-          "brier": 0.2569088978874208
+          "brier": 0.26942923110798794
         },
         "btts": {
-          "correct": 17,
-          "brier": 0.23819045783588338
+          "correct": 15,
+          "brier": 0.2489997912798552
         },
-        "exact": 5
+        "exact": 6
       },
       "requested": 40
     },
     "es.1": {
-      "at": 1797561062263,
+      "at": 1798179218630,
       "last": "2026-09-20",
       "metrics": {
-        "n": 26,
+        "n": 28,
         "correct": 12,
-        "hit": 0.46153846153846156,
-        "brier": 0.18583578237993384,
-        "logLoss": 0.9398814116533285,
-        "baselineBrier": 0.21704175558754507,
-        "baselineHit": 0.4230769230769231,
+        "hit": 0.42857142857142855,
+        "brier": 0.1943944462730073,
+        "logLoss": 0.9808406185231249,
+        "baselineBrier": 0.2225946328083372,
+        "baselineHit": 0.39285714285714285,
         "over": {
-          "correct": 18,
-          "brier": 0.19446274356307455
+          "correct": 19,
+          "brier": 0.20197620064430538
         },
         "btts": {
-          "correct": 16,
-          "brier": 0.22878670307062715
+          "correct": 15,
+          "brier": 0.23857663269011928
         },
         "exact": 5
       },
@@ -444,7 +444,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798153246801,
+      "updatedAt": 1798179218630,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -701,7 +701,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798153246801,
+          "at": 1798179218630,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -709,23 +709,23 @@
       },
       "retro": {
         "de.1": {
-          "at": 1797567931881,
-          "last": "2026-12-13",
+          "at": 1798179218630,
+          "last": "2026-12-20",
           "metrics": {
             "n": 40,
             "correct": 21,
             "hit": 0.525,
-            "brier": 0.20692156217117966,
-            "logLoss": 1.0351485693710951,
-            "baselineBrier": 0.21119562229079353,
-            "baselineHit": 0.475,
+            "brier": 0.20724818102407153,
+            "logLoss": 1.0330755130319607,
+            "baselineBrier": 0.20531597458761577,
+            "baselineHit": 0.525,
             "over": {
-              "correct": 26,
-              "brier": 0.24048203822613404
+              "correct": 28,
+              "brier": 0.2239104211203669
             },
             "btts": {
-              "correct": 24,
-              "brier": 0.24004897427879138
+              "correct": 28,
+              "brier": 0.2212881604615279
             },
             "exact": 3
           },
@@ -764,10 +764,10 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798153254723,
+      "updatedAt": 1798179225712,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
-        "recorded": 7,
+        "recorded": 10,
         "n": 0,
         "active": false,
         "lines": {}
@@ -989,9 +989,9 @@
           "active": false
         }
       },
-      "total": 43,
+      "total": 46,
       "settled": 36,
-      "pending": 7,
+      "pending": 10,
       "conflicts": 0,
       "metrics": {
         "n": 36,
@@ -1053,16 +1053,16 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798153250743,
+          "at": 1798179223482,
           "last": "2026-12-21",
           "status": "ok",
-          "scheduled": 7,
+          "scheduled": 10,
           "fixtures": "ok",
           "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1798153251897,
+          "at": 1798179224142,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -1071,7 +1071,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1798153252826,
+          "at": 1798179224651,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -1080,7 +1080,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1798153253788,
+          "at": 1798179225174,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
@@ -1089,7 +1089,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1798153254720,
+          "at": 1798179225708,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -1139,7 +1139,7 @@
         }
       },
       "source": "football-data-csv",
-      "observed": 43,
+      "observed": 46,
       "coverage": 1,
       "halves": {
         "available": 36,
