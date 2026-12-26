@@ -2,7 +2,7 @@ name: As-of football research
 on:
   push:
     branches: [chat-v324-asof-replay]
-    paths: ['lab/asof*', '.github/workflows/asof.yml']
+    paths: ['lab/asof-download.cjs', '.github/workflows/asof.yml']
   workflow_dispatch:
 permissions:
   contents: read
