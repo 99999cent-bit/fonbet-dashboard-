@@ -123,34 +123,34 @@
       "requested": 40
     }
   },
-  "updatedAt": 1798291013667,
+  "updatedAt": 1798322206600,
   "sources": {
     "en.1": {
-      "at": 1798291006119,
+      "at": 1798322200573,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 3
     },
     "de.1": {
-      "at": 1798291006119,
+      "at": 1798322200573,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798291006119,
+      "at": 1798322200573,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798291006119,
+      "at": 1798322200573,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798291006119,
+      "at": 1798322200573,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -590,10 +590,10 @@
           "requested": 40
         }
       },
-      "updatedAt": 1798291006119,
+      "updatedAt": 1798322200573,
       "sources": {
         "de.1": {
-          "at": 1798291006119,
+          "at": 1798322200573,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -5665,51 +5665,51 @@
       "lastAttemptCount": 0,
       "events": [],
       "retro": {},
-      "updatedAt": 1798291013663,
+      "updatedAt": 1798322206597,
       "sources": {
         "en.1": {
-          "at": 1798291010145,
+          "at": 1798322203804,
           "last": "2026-12-21",
           "status": "ok",
-          "scheduled": 3,
-          "fixtures": "ok",
-          "fixtureError": null,
+          "scheduled": 0,
+          "fixtures": "error",
+          "fixtureError": "fetch failed",
           "prior": 380
         },
         "de.1": {
-          "at": 1798291011155,
+          "at": 1798322204507,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "ok",
-          "fixtureError": null,
+          "fixtures": "error",
+          "fixtureError": "fetch failed",
           "prior": 306
         },
         "fr.1": {
-          "at": 1798291012049,
+          "at": 1798322205190,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "ok",
-          "fixtureError": null,
+          "fixtures": "error",
+          "fixtureError": "fetch failed",
           "prior": 306
         },
         "es.1": {
-          "at": 1798291012860,
+          "at": 1798322205902,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "ok",
-          "fixtureError": null,
+          "fixtures": "error",
+          "fixtureError": "fetch failed",
           "prior": 380
         },
         "it.1": {
-          "at": 1798291013659,
+          "at": 1798322206594,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "ok",
-          "fixtureError": null,
+          "fixtures": "error",
+          "fixtureError": "fetch failed",
           "prior": 380
         }
       },
