@@ -4,11 +4,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})});
  try{
   const page=await browser.newPage({viewport:{width:360,height:800},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.error(e)});
   const html=fs.readFileSync('index.html','utf8');
   await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.abort());
   await page.goto('https://dashboard.test/');page.setDefaultTimeout(5000);
   await page.locator('#goalPanel>summary').click();
+  await page.locator('#gmOutput .gm-num').waitFor({state:'visible'});
   assert.match(await page.locator('#gmOutput').innerText(),/93,73%/);
   assert.equal(await page.locator('#gmLine option').count(),62);
   await page.locator('#gmOutput summary').filter({hasText:'по 100'}).click();
