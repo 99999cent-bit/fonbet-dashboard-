@@ -400,6 +400,26 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 #gmProfit{font-weight:600;color:#cbe1ff}#gmDevice{margin-top:10px;border-top:1px solid #404957}
 #goalPanel{border-color:#3a5066}#goalPanel summary small{white-space:nowrap}
 
+/* A historical outcome has priority over the pre-match risk category. */
+:is(.quick-pick,.bet,.hx-leg,.hx,.my-chip)[data-outcome="won"],.report-card[data-result="won"]{--result:#68f2a5;--result-bg:#103d2c}
+:is(.quick-pick,.bet,.hx-leg,.hx,.my-chip)[data-outcome="lost"],.report-card[data-result="lost"]{--result:#ff949d;--result-bg:#491f2b}
+:is(.quick-pick,.bet,.hx-leg,.hx,.my-chip):is([data-outcome="void"],[data-outcome="cancelled"]),.report-card:is([data-result="void"],[data-result="cancelled"]){--result:#ffdc67;--result-bg:#423814}
+:is(.quick-pick,.bet,.hx-leg,.hx,.my-chip)[data-outcome]:not([data-outcome="mixed"]):not([data-outcome="pending"]):not([data-outcome="unknown"]){border-color:var(--result);background:var(--result-bg)}
+.hx[data-outcome]:is([data-outcome="won"],[data-outcome="lost"],[data-outcome="void"],[data-outcome="cancelled"]){background:color-mix(in srgb,var(--result-bg) 57%,#15191f);border-left-width:4px}
+.hx[data-outcome]>.hx-sub,.hx[data-outcome]>.hx-head .hx-sub,.quick-pick[data-outcome] .quick-pick-meta{color:#d1dce5}
+.quick-pick[data-outcome] .quick-pick-name{color:#fff}
+.quick-pick .settle-title,.bet .settle-title{font-size:14px;font-weight:800;color:var(--result,#c1d0e0);margin:0 0 4px;line-height:1.35}
+.settle-reason{font-size:12px;color:#ebeff5;margin:3px 0 6px;line-height:1.5;overflow-wrap:anywhere}
+:is(.hx-leg,.my-chip)[data-outcome] .hx-st,.my-chip[data-outcome]{color:var(--result,#d7e1ec)}
+.hx.void,.hx-leg.void{border-color:#ffdc67;background:#423814}
+.hx.void .hx-badge,.hx-st.void{color:#ffdc67}
+.bet[data-outcome] .bet-risk{color:#c6ced8}
+.bet[data-outcome="pending"],.bet[data-outcome="unknown"]{border-color:#7188a5;background:#192333;--result:#ccdaeb}
+.report-card[data-result="pending"],.report-card[data-result="pending"][data-phase="live"],.report-card[data-result="unknown"][data-phase="live"]{--result:#a7cef7;--result-bg:#172637}
+.report-card[data-result="cancelled"] .report-status{white-space:normal}
+.report-card[data-result] .report-title{flex-wrap:wrap}
+.report-card[data-result] .report-status{max-width:100%;overflow-wrap:anywhere}
+.report-card[data-result] .report-meta,.report-card[data-result] .report-expand{color:#d2dde8}
 </style>
 </head>
 <body>
@@ -1866,8 +1886,10 @@ function mkBlock(key, title, html, def){
 function myBetsBox(m){
   const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual));
   if (!mine.length) return '';
-  return `<div class="ai-box"><div class="ai-legend">⭐ Мои ставки на этот матч (слежу автоматически)</div><div class="tl">${liveLine({ mid: String(m.id) })}</div>` + mine.map(p =>
-    `<div class="bet ${p.risk}"><div class="bet-top"><b>${p.src === 'express' ? '🎯 ' : '⭐ '}${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b><span class="bet-who">→ ${esc(p.desc)}</span><span class="bet-odd">кэф ${esc(p.odd)}</span></div>${aiTagHtml(p)}<div class="cf-row"><span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span>${p.src !== 'express' ? moneyLine(p) : ''}</div>${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}</div>`).join('') + `</div>`;
+  return `<div class="ai-box"><div class="ai-legend">⭐ Мои ставки на этот матч</div><div class="tl">${liveLine({ mid: String(m.id) })}</div>` + mine.map(p => {
+    const result=pickResult(p);
+    return '<div class="bet" data-outcome="'+result.tone+'">'+pickResultHtml(result)+'<div class="bet-top"><b>'+esc((p.src==='express'?'🎯 ':'⭐ ')+(p.sub?p.sub+' · ':'')+p.market)+'</b><span class="bet-who">'+esc(p.desc||'')+'</span><span class="bet-odd">кэф '+esc(p.odd)+'</span></div>'+aiTagHtml(p)+(p.src!=='express'&&!['cancelled','unknown'].includes(result.tone)?moneyLine(p):'')+'</div>';
+  }).join('') + `</div>`;
 }
 
 function renderDetails(m,oddsPreview=''){
@@ -2930,7 +2952,8 @@ function aiBox(m){
       const ctx = { title: betTitle(m, e), who: w, odd, prob: Number(b.prob) || null, mkt: (e.key && !sb) ? marketProb(m, e.key) : null, reason: b.reason, detail: b.detail, risk: e.risk,
         pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha, value: b.value,
         facts: d && d.facts, lineups: d && d.lineups, players: d && d.key_players, quality: d && d.data_quality, mode: r.mode, prov: r.prov, model: r.model, sources: r.sources, t1: m.team1, t2: m.team2 };
-      h += `<div class="bet ${e.risk}" data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"><div class="bet-top"${e.key&&!e.off?pickHeadingAttrs(m.id,e.key,sb?sb.name:''):''}><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${betConditionHtml(m,e.key||b.market,sb?sb.name:'')}<div class="bet-actions">${e.key&&!e.off?pickNavButton(m.id,e.key,sb?sb.name:'')+'<button type="button" class="cf-btn ghost" data-pick-table="1">Показать в таблице</button>':compactFb(m)}${pickDetailButton()}</div>${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? 'Одно нажатие на название исхода — открыть матч. Подробное обоснование — отдельная кнопка. Выбор на сайте вручную.' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
+      const saved=r.aid?activeAnalyses().find(a=>a.aid===r.aid):null, settled=pickResult(predOf(saved?.bets?.find(x=>x.market===e.key&&(x.sub||'')===(sb?.name||''))));
+      h += `<div class="bet ${e.risk}"${settled&&!['pending','unknown'].includes(settled.tone)?' data-outcome="'+settled.tone+'"':''} data-bd="${esc(bkey)}" data-pk="${esc(e.key || '')}" data-ps="${e.sub}"><div class="bet-top"${e.key&&!e.off?pickHeadingAttrs(m.id,e.key,sb?sb.name:''):''}><b>${esc(betTitle(m, e))}</b>${w ? `<span class="bet-who">→ ${esc(w)}</span>` : ''}<span class="bet-odd">${odd !== undefined && odd !== null ? 'кэф ' + esc(odd) : ''}</span><span class="bet-risk">${RISK[e.risk]}</span></div><div class="bet-why">${esc(b.reason || '')}</div>${probLine(m, e)}${betConditionHtml(m,e.key||b.market,sb?sb.name:'')}<div class="bet-actions">${e.key&&!e.off?pickNavButton(m.id,e.key,sb?sb.name:'')+'<button type="button" class="cf-btn ghost" data-pick-table="1">Показать в таблице</button>':compactFb(m)}${pickDetailButton()}</div>${b.value === false ? '<div class="why">ℹ️ Ценности нет: это просто самый разумный вариант</div>' : ''}<div class="tap-hint">${e.key && !e.off ? 'Одно нажатие на название исхода — открыть матч. Подробное обоснование — отдельная кнопка. Выбор на сайте вручную.' : 'Нажмите на ставку: полное обоснование ›'}</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${confirmCtl(m, i)}</div>`;
     });
   } else if (d && Array.isArray(d.bets)){
     h += `<div class="why">${d.hidden && d.hidden.length && !(d.dropped && d.dropped.length) ? '🎨 Ставок выбранных цветов (' + esc(wantTxt(r.want)) + ') нет. Ниже ставки других цветов: их можно подтвердить вручную или пересчитать с другим выбором.' : d.dropped && d.dropped.length ? '🧐 Критик снял все ставки этого разбора: рекомендовать нечего. Ниже причина. Если всё же хотите поставить, подтвердите ставку вручную.' : esc(d.no_bet_reason || 'ИИ не предложил ставок по этому матчу.')}</div>`;
@@ -3172,10 +3195,48 @@ function pickNavButton(mid,key,sub=''){
   if(!dest)return '<span class="hint">Точная ссылка недоступна</span>';
   return '<a class="cf-btn ghost pick-link" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer">'+(dest.exact&&dest.bridge?'На Фонбет · Chat Bridge':dest.exact?'Открыть на Фонбете':'Открыть матч (рынок недоступен)')+'</a>';
 }
+/* Display only. Never infer a payout or change the stored result from a note. */
+function pickResult(p){
+  if(!p)return null;
+  const isManual=p.manual||p.via==='manual';
+  const warning=!isManual&&['unknown','pending'].includes(p.state)&&/^Фонбет: матч отменён или не состоялся\./.test(p.note||'');
+  if(warning||['cancelled','canceled'].includes(p.state)){
+    return {tone:'cancelled',label:'Матч отменён',reason:'Расчёт ставки ещё не подтверждён.'};
+  }
+  const state=['won','lost','void','pending','unknown'].includes(p.state)?p.state:'unknown';
+  const settled=['won','lost','void'].includes(state);
+  const title={won:'✓ Зашла',lost:'✕ Не зашла',void:'↩ Возврат',pending:'Ожидает результата',unknown:'Итог не получен'};
+  let label=title[state],reason='';
+  if(settled){
+    if(p.manual)reason='Результат отмечен вручную.';
+    else if(p.final){
+      const parts=String(p.final).split(':').map(Number);
+      const o=parts.length===2&&parts.every(Number.isInteger)&&!p.early?outcome(p.market,...parts):null;
+      if(o&&o[1]===.5){
+        if(state==='won')label='✓ Половина выигрыша';
+        if(state==='lost')label='✕ Половина проигрыша';
+      }
+      reason=explainPred(p).replace(/ → (?:✅ ставка зашла|❌ ставка не зашла|↩️ возврат ставки)/,'');
+    }
+    if(!reason)reason=state==='void'?'Ставка рассчитана с возвратом.':'Итог сохранён без счёта.';
+    if(officialResultNeeded(p))label+=' · предварительно';
+  }else if(state==='unknown')reason=p.note||'Для расчёта недостаточно данных.';
+  if(p.virtual)label+=' · без ставки';
+  return {tone:state,label,reason};
+}
+function pickResultHtml(s){
+  if(!s)return '';
+  return '<div class="settle-title">'+esc(s.label)+'</div>'+(s.reason?'<div class="settle-reason">'+esc(s.reason)+'</div>':'');
+}
+function pickResultFrame(rows){
+  const tags=rows.map(({b})=>pickResult(predOf(b))?.tone||'unknown');
+  return tags.length&&tags.every(t=>t===tags[0])?tags[0]:'mixed';
+}
 function quickPickHtml(o,key,sub,desc,odd,prob,detailKey,p){
+  const state=pickResult(p);
   const mid=String(o.mid??o.id),M=p&&!p.virtual&&p.src!=='express'?predMoney(p):null;
-  const amount=M?'<div class="quick-pick-meta">'+esc('Сумма '+rub(M.stake)+(M.pending?' · возможная выплата '+rub(M.potential)+' · чистый итог '+sgnRub(M.potential-M.stake):' · итог '+sgnRub(M.profit)))+'</div>':'';
-  return '<div class="quick-pick"><div class="quick-pick-name">'+esc((sub?sub+' · ':'')+(desc||key))+'</div><div class="quick-pick-meta">'+esc('Исход '+key+' · коэффициент '+reportDecimal(odd)+(Number(prob)>0&&Number(prob)<100?' · прогноз '+reportDecimal(prob,1)+'%':''))+'</div>'+amount+'<div class="bet-actions">'+pickNavButton(mid,key,sub)+'<button type="button" class="cf-btn ghost" data-quick-table="1"'+pickNavAttrs(mid,key,sub)+'>В таблице</button><button type="button" class="cf-btn ghost" data-quick-detail="'+esc(detailKey)+'">Обоснование</button></div></div>';
+  const amount=M&&state?.tone!=='cancelled'&&state?.tone!=='unknown'?'<div class="quick-pick-meta">'+esc('Сумма '+rub(M.stake)+(M.pending?' · возможная выплата '+rub(M.potential)+' · чистый итог '+sgnRub(M.potential-M.stake):' · итог '+sgnRub(M.profit)))+'</div>':'';
+  return '<div class="quick-pick"'+(state?' data-outcome="'+state.tone+'"':'')+'>'+pickResultHtml(state)+'<div class="quick-pick-name">'+esc((sub?sub+' · ':'')+(desc||key))+'</div><div class="quick-pick-meta">'+esc('Исход '+key+' · коэффициент '+reportDecimal(odd)+(Number(prob)>0&&Number(prob)<100?' · прогноз '+reportDecimal(prob,1)+'%':''))+'</div>'+amount+'<div class="bet-actions">'+pickNavButton(mid,key,sub)+'<button type="button" class="cf-btn ghost" data-quick-table="1"'+pickNavAttrs(mid,key,sub)+'>В таблице</button><button type="button" class="cf-btn ghost" data-quick-detail="'+esc(detailKey)+'">Обоснование</button></div></div>';
 }
 function quickLivePicks(m,r){
   const A=r.aid?activeAnalyses().find(a=>a.aid===r.aid):null;
@@ -5978,9 +6039,10 @@ function moneyLine(p){
 function myChips(m){
   const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual)); if (!mine.length) return '';
   return `<div class="my-chips">` + mine.slice(0, 4).map(p => {
-    const M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : '⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
-    const tail = p.src === 'express' ? (p.state === 'pending' ? '' : ' ' + ({ won: '✅', lost: '❌', void: '↩️' }[p.state] || '')) : !M ? '' : M.pending ? ` · ${rub(M.stake)} → ${rub(M.potential)}` : ` · ${rub(M.stake)} → ${M.profit > 0.004 ? '✅ ' + sgnRub(M.profit) : M.profit < -0.004 ? '❌ ' + sgnRub(M.profit) : '↩️'}`;
-    return `<span class="my-chip ${p.state === 'won' ? 'won' : p.state === 'lost' ? 'lost' : ''}">${esc(lbl + tail)}</span>`;
+    const result=pickResult(p), M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : '⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
+    const pending=result.tone==='pending';
+    const tail = !M||p.src==='express'||result.tone==='cancelled'||result.tone==='unknown'?'':pending?' · '+rub(M.stake)+' → '+rub(M.potential):' · '+sgnRub(M.profit);
+    return '<span class="my-chip" data-outcome="'+result.tone+'">'+esc(lbl+' · '+result.label+tail)+'</span>';
   }).join('') + `</div>`;
 }
 function initStakes(){
@@ -6733,8 +6795,8 @@ function refreshMatchModal(){
 /* Карточка матча, которого уже нет в линии: сохранённые данные, ход матча и мои ставки */
 function savedMatchHtml(mid){
   mid = String(mid);
-  const all = preds.filter(p => p.mid === mid), mine = all.filter(p => p.src === 'express' || !p.virtual);
-  const base = all[0], A = analyses.filter(a => a.mid === mid).slice(-1)[0];
+  const all = activePreds().filter(p => p.mid === mid), mine = all.filter(p => p.src === 'express' || !p.virtual);
+  const base = all[0], A = activeAnalyses().filter(a => a.mid === mid).slice(-1)[0];
   if (!base && !A) return '<div class="status-msg">Данных по этому матчу нет.</div>';
   const t1 = base ? base.t1 : A.t1, t2 = base ? base.t2 : A.t2, league = base ? base.league : A.league, icon = base ? base.icon : A.icon;
   const ms = (base && base.ms) || (A && A.ms);
@@ -7350,7 +7412,7 @@ function savedMatchAnalyses(mid){
   const list=activeAnalyses().filter(a=>String(a.mid)===String(mid));
   const confirmed=list.filter(a=>a.bets.some(b=>isMine(b)));
   const selected=confirmed.length?confirmed:list.slice(-1);
-  const attached=new Set(selected.flatMap(a=>a.bets.map(b=>b.pid)));const own=preds.filter(p=>String(p.mid)===String(mid)&&!p.virtual&&!attached.has(p.pid));
+  const attached=new Set(selected.flatMap(a=>a.bets.map(b=>b.pid)));const own=activePreds().filter(p=>String(p.mid)===String(mid)&&!p.virtual&&!attached.has(p.pid));
   return (selected.length||own.length?'<div class="top-sec">📚 Сохранённые анализы и мои ставки</div>':'')+selected.slice().reverse().map(analysisCard).join('')+own.map(p=>legHtml(p)).join('');
 }
 
@@ -7402,6 +7464,7 @@ function cancelBet(aid, i){
 }
 function betStateHtml(A, i, b){
   const p = predOf(b);
+  if(pickResult(p)?.tone==='cancelled')return '<div class="hx-st void">Отмена матча · ожидается расчёт</div>';
   if (!p) return '';
   if (!p.virtual) return `<div class="cf-row"><span class="hx-st ${p.state}">⭐ ${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span>${p.state === 'pending' ? stakeCtl('p:' + p.pid, p.odd, p.stake) + (p.stake ? '' : ' <span class="hx-n">укажите сумму</span>') : moneyLine(p)}${p.state === 'pending' ? `<button class="cf-btn ghost" data-cact="cancel" data-aid="${esc(A.aid)}" data-i="${i}">Отменить</button>` : ''}</div>`;
   if (p.state === 'pending') return (p.off || b.off ? '<div class="hx-n">⚠️ Такой линии сейчас нет у Фонбета: кэф взят от ИИ, реальный может отличаться. Результат программа проверит по счёту матча.</div>' : '') + `<div class="cf-row">${stakeCtl('a:' + A.aid + '|' + i, b.odd)}<button class="cf-btn" data-cact="confirm" data-aid="${esc(A.aid)}" data-i="${i}">✅ Подтвердить ставку</button></div>`;
@@ -7465,7 +7528,7 @@ function betForEntry(A, m, i){
 function confirmCtl(m, i){
   const A = analysisFor(m); if (!A) return '';
   const b = betForEntry(A, m, i); if (!b) return '';
-  const idx = A.bets.indexOf(b), p = predOf(b), ex = p ? explainPred(p) : '';
+  const idx = A.bets.indexOf(b), p = predOf(b), ex = pickResult(p)?.reason||'';
   return betStateHtml(A, idx, b) + (ex ? `<div class="why">${esc(ex)}</div>` : '') + (p && p.note ? `<div class="hx-n">${esc(p.note)}</div>` : '');
 }
 function confirmAllCtl(m){
@@ -7496,21 +7559,22 @@ function handleConfirm(b){
 let anView = 'all';
 const isMine = b => { const p = predOf(b); return !!p && !p.virtual; };
 function analysisBetHtml(A, b, i){
-  const p = predOf(b), ex = p ? explainPred(p) : '', bkey = A.aid + '|' + i;
+  const p = predOf(b), result=pickResult(p), ex=result?.reason||'', bkey = A.aid + '|' + i;
   const ctx = { title: (b.sub ? b.sub + ': ' : '') + b.market, who: b.desc, odd: b.odd, prob: b.prob, mkt: b.mkt, reason: b.reason, detail: b.detail, risk: b.risk,
     pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha,
     facts: A.facts, lineups: A.lineups, players: A.players, quality: A.quality, mode: A.mode, prov: A.prov, model: A.model, sources: A.sources, t1: A.t1, t2: A.t2 };
-  return `<div class="bet ${b.risk}" data-bd="${esc(bkey)}"><div class="bet-top"${!b.off?pickHeadingAttrs(A.mid,b.market,b.sub||''):''}><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${b.analysisOdd!=null&&b.analysisOdd!==b.odd?`<div class="report-sub">Коэффициент при анализе: ${esc(b.analysisOdd)} · при подтверждении: ${esc(b.odd)}</div>`:''}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}<div class="bet-actions">${compactFb(A)}${!b.off?pickNavButton(A.mid,b.market,b.sub||''):''}${pickDetailButton()}</div><div class="tap-hint">Название исхода — открыть матч. Подробное обоснование — отдельная кнопка.</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
+  return `<div class="bet ${b.risk}" data-outcome="${result?.tone||'unknown'}" data-bd="${esc(bkey)}">${result?pickResultHtml({label:result.label}):''}<div class="bet-top"${!b.off?pickHeadingAttrs(A.mid,b.market,b.sub||''):''}><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${b.analysisOdd!=null&&b.analysisOdd!==b.odd?`<div class="report-sub">Коэффициент при анализе: ${esc(b.analysisOdd)} · при подтверждении: ${esc(b.odd)}</div>`:''}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}<div class="bet-actions">${compactFb(A)}${!b.off?pickNavButton(A.mid,b.market,b.sub||''):''}${pickDetailButton()}</div><div class="tap-hint">Название исхода — открыть матч. Подробное обоснование — отдельная кнопка.</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note && p.note!==ex && result.tone!=='cancelled' ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 /* Если в разборе есть подтверждённые ставки, показываем только их; остальные прогнозы ИИ свёрнуты */
 function analysisCard(A){
   const all = A.bets.map((b, i) => ({ b, i })).filter(x=>!x.b.pid||!trashDeleted('p',x.b.pid)), mine = all.filter(x => isMine(x.b)), hasMine = mine.length > 0;
   const rows = hasMine ? mine : all, others = hasMine ? all.filter(x => !isMine(x.b)) : [];
-  const pending = rows.some(x => { const p = predOf(x.b); return p && p.state === 'pending'; });
+  const pending = rows.some(x => pickResult(predOf(x.b))?.tone==='pending');
   const tl = (A.timeline || []).map(x => `${x.min ? x.min + ' ' : ''}<b>${esc(x.score)}</b>`).join(' → ');
-  let h = `<div class="hx"><div class="hx-head" data-omid="${esc(A.mid)}"><b>${A.icon || ''} ${esc(A.t1)} — ${esc(A.t2)} <span class="open-hint">· открыть ›</span></b><span class="hx-sub" style="margin:0">${hasMine ? `⭐ Мои ставки: ${mine.length} · ` : ''}${fmtDT(A.at)}</span></div>
+  const tone=pickResultFrame(rows);
+  let h = `<div class="hx" data-outcome="${tone}"><div class="hx-head" data-omid="${esc(A.mid)}"><b>${A.icon || ''} ${esc(A.t1)} — ${esc(A.t2)} <span class="open-hint">· открыть ›</span></b><span class="hx-sub" style="margin:0">${hasMine ? `⭐ Мои ставки: ${mine.length} · ` : ''}${fmtDT(A.at)}</span></div>
     <div class="hx-sub">${esc(A.league)}</div>
-    ${matchClockHtml({mid:A.mid,ms:A.ms,sk:A.sk,final:A.final})}
+    ${tone==='cancelled'?'':matchClockHtml({mid:A.mid,ms:A.ms,sk:A.sk,final:A.final})}
     ${quickSavedPicks(A,rows)}`;
   let detail = `<div>${fbBtn(A,true)}${analysisQualityLabel(A)}</div>
     ${aiTagHtml(A)}
@@ -7736,7 +7800,7 @@ async function syncResults(force){
     }
     let cancelled=false;
     Object.entries(found).forEach(([mid,r])=>{if(r.cancelled)open.filter(p=>p.mid===mid&&resultMatchesSaved(p,r,now)).forEach(p=>{p.note='Фонбет: матч отменён или не состоялся. Требуется проверка фактического расчёта.';cancelled=true;});});
-    if(cancelled)saveStore();
+    if(cancelled){saveStore();renderStats();renderAll();}
     applyServerResults(Object.fromEntries(Object.entries(found).filter(([, r]) => r.finished)),'fonbet');chatStudySettle(found,Date.now());
     resOk = ok > 0;
     resInfo = ok ? `итоги с Фонбета проверены ${clock()}: найдено ${Object.keys(found).length} из ${ids.length}${badResults.size?' · противоречивых '+badResults.size:''}` : `итоги с Фонбета недоступны: ${err}`;
@@ -8157,7 +8221,7 @@ function reportLearningHtml(ps){
     (actual||'<div class="why">Пока нет сохранённых прогнозов Chat для адаптации.</div>')+'</div>'+
     '<div class="hint" style="text-align:left">По одному счёту нельзя установить причину ошибки (травма, тактика и т. п.). Модель не гарантирует выигрыш. Результаты не меняют сумму ставок автоматически.</div>';
 }
-function reportStateText(st){return STATE_LBL[st]||STATE_LBL.unknown;}
+function reportStateText(st){return st==='cancelled'?'Матч отменён':STATE_LBL[st]||STATE_LBL.unknown;}
 function reportMoneyText(M){
   if(!M)return 'Сумма не указана';
   if(M.pending)return 'Сумма '+rub(M.stake)+' · итог ожидается';
@@ -8168,7 +8232,7 @@ function reportDate(ts,seconds=false){
   const n=Number(ts),v=seconds&&n<1e12?n*1000:n;
   return Number.isFinite(v)&&v>0&&Number.isFinite(new Date(v).getTime())?fmtDT(v):'не указано';
 }
-function reportCardState(st){return ['won','lost','pending','void','unknown'].includes(st)?st:'unknown';}
+function reportCardState(st){return ['won','lost','pending','void','unknown','cancelled'].includes(st)?st:'unknown';}
 function reportNumber(label,value,cls=''){
   return '<div class="report-number"><small>'+esc(label)+'</small><b class="'+esc(cls)+'">'+esc(value)+'</b></div>';
 }
@@ -8222,27 +8286,28 @@ function toggleReportProbability(e){
   return true;
 }
 function reportPhase(p){const z=matchClockData(p,matchById[String(p.mid)]);return z.live?{phase:'live',label:'● Матч идёт'}:z.kind==='wait'?{phase:'wait',label:z.start>Date.now()?'◷ Ожидает начала':'◷ Ожидает итог / сведения'}:{phase:'unknown',label:z.label==='Матч завершён'?'◷ Ожидает итог':'◷ Итог не подтверждён'};}
-function reportCard(key,state,title,summary,body,phase=null){
+function reportCard(key,state,title,summary,body,phase=null,label=null){
   const st=reportCardState(state),pending=st==='pending'||st==='unknown';
-  return '<details class="report-card" data-result="'+st+'"'+(pending&&phase?' data-phase="'+esc(phase.phase)+'"':'')+' data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(pending&&phase?phase.label:reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
+  return '<details class="report-card" data-result="'+st+'"'+(pending&&phase?' data-phase="'+esc(phase.phase)+'"':'')+' data-report-card="'+esc(key)+'"'+(reportOpenCards.has(key)?' open':'')+'><summary class="report-summary"><div class="report-title"><span>'+esc(title)+'</span><span class="report-status">'+esc(pending&&phase?phase.label:label||reportStateText(st))+'</span></div>'+summary+'<div class="report-expand"><span class="collapsed-label">Подробнее</span><span class="expanded-label">Свернуть</span></div></summary><div class="report-full">'+body+'</div></details>';
 }
 function reportLeg(p,showReason){
-  const why=explainPred(p),prob=reportProbability(p);
+  const result=pickResult(p),why=result.reason,prob=reportProbability(p);
+  const cancelled=result.tone==='cancelled';
   const isLeg=p.src==='express',label=p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
   const recordLabel=p.virtual?'Прогноз сохранён':isLeg?'Записано':'Ставка внесена';
   const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—');
   const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
   const probButton=prob!==null?'<button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+esc(probText)+'">Прогноз '+esc(probText)+' ▾</button>':'';
-  const score=p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div><div class="report-score">'+score+'</div>'+(['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const score=cancelled?'':p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
+  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!cancelled&&!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
-  const phase=['pending','unknown'].includes(p.state)?reportPhase(p):null;
+  const phase=!cancelled&&['pending','unknown'].includes(p.state)?reportPhase(p):null;
   const go=phase&&p.market?'<div class="report-go">'+pickNavButton(p.mid,p.market,p.sub||'')+'</div>':'';
-  const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(why?'<div class="why">'+esc(why)+'</div>':'')+(p.note?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+  const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(!cancelled&&p.note&&p.note!==why?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
     (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
     '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button> '+(!isLeg?'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('p',p.pid))+'">В корзину</button>':'');
-  return reportCard('p:'+p.pid,p.state,p.t1+' — '+p.t2,summary+go,full,phase);
+  return reportCard('p:'+p.pid,result.tone,p.t1+' — '+p.t2,summary+go,full,phase,result.label);
 }
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
@@ -8417,10 +8482,11 @@ function applyScore(mid, a, b, via){
   toast(n ? `Счёт ${a}:${b} применён, проверено ставок: ${n}` : 'Нет ставок, которые можно проверить по счёту');
 }
 function legHtml(p){
-  return `<div class="hx-leg ${p.state}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
+  const outcomeInfo=pickResult(p),cancelled=outcomeInfo.tone==='cancelled';
+  return `<div class="hx-leg ${p.state}" data-outcome="${outcomeInfo.tone}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
     <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}${betConditionHtml(p,p.market,p.sub,p.conditions)}
-    <div class="hx-l">${liveLine(p)} <span class="hx-st ${p.state}">${STATE_LBL[p.state]}${p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
-    ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${p.note ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${explainPred(p) ? `<div class="why">${esc(explainPred(p))}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
+    <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
+    ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${!cancelled && p.note && p.note!==outcomeInfo.reason ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${outcomeInfo.reason ? `<div class="why">${esc(outcomeInfo.reason)}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 function expCard(ex, pm, no){
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean), st = expStatus(ex, pm);

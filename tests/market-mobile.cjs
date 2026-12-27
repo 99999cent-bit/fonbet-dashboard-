@@ -63,6 +63,40 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.selectOption('#asLine','offside-3.5');
   assert.match(await output.innerText(),/Точность не рассчитана/);
   await page.locator('#asPanel>summary').click();
+  // Render the actual history and report functions against local fixture records.
+  const cards=await page.evaluate(()=>{
+   const at=Date.now()-3*864e5;
+   const A={aid:'a-fixture',mid:'601',t1:'Alpha',t2:'Beta',league:'League',sk:'football',ms:at/1000,at,ended:at+7200000,final:'2:0',mode:'chat',prov:'chat',bets:[]};
+   const states=['won','lost','void','unknown','pending','unknown','won','lost'];
+   const markets=['ТБ(0.5)','П2','ТБ(2)','X','П1','ОЗ да','П1','ТМ(1.5)'];
+   const records=states.map((state,i)=>({...A,pid:'r'+i,aid:A.aid,market:markets[i],desc:'Проверка '+i,src:'single',stake:100,odd:1.75,prob:65,manual:false,virtual:i===6,state,via:'fonbet',resultVerified:true,final:i>=3&&i<=5?'':'2:0',risk:i===0?'high':'low',note:i===3?'Фонбет: матч отменён или не состоялся. Требуется проверка фактического расчёта.':''}));
+   A.bets=records.map(p=>({pid:p.pid,market:p.market,desc:p.desc,risk:p.risk,odd:p.odd,prob:p.prob,reason:'Test'}));
+   preds=records;analyses=[A];trashState[trashId('p','r7')]={deleted:true};
+   const state=JSON.stringify(records),box=document.getElementById('fixture');
+   box.innerHTML=analysisCard(A)+records.slice(0,4).map(p=>reportLeg(p,true)).join('');
+   const cells=[...box.querySelectorAll('.quick-pick')];
+   const before=cells.map(c=>[c.dataset.outcome,getComputedStyle(c).backgroundColor,c.innerText,c.offsetHeight>0]);
+   const report=[...box.querySelectorAll('details.report-card')].map(c=>[c.dataset.result,c.open,c.querySelector('summary').innerText,getComputedStyle(c).backgroundColor]);
+   const closed=!box.querySelector('details.history-fold').open;
+   box.querySelector('details.history-fold').open=true;
+   const opened=[...box.querySelectorAll('.bet[data-outcome]')].slice(0,3).map(c=>getComputedStyle(c).backgroundColor);
+   const one=analysisCard({...A,bets:[A.bets[0]]});
+   const partial=pickResult({...records[0],market:'Ф1(0.25)',final:'1:1'});
+   return {before,opened,closed,report,same:state===JSON.stringify(records),partial:partial.label,mixed:box.querySelector('.hx').dataset.outcome,one:one.includes('class="hx" data-outcome="won"')};
+  });
+  assert(cards.same&&cards.one&&cards.closed);
+  assert.equal(cards.mixed,'mixed');
+  assert.deepEqual(cards.before.map(x=>x[0]),['won','lost','void','cancelled','pending','unknown']);
+  assert(cards.before.every(x=>x[3]));
+  assert.match(cards.before[0][2],/Зашла/);assert.match(cards.before[0][2],/всего 2/);
+  assert.match(cards.before[1][2],/Не зашла/);assert.match(cards.before[2][2],/Возврат/);
+  assert.match(cards.before[3][2],/Матч отменён/);assert.doesNotMatch(cards.before[3][2],/возможная выплата/);
+  assert.match(cards.partial,/Половина выигрыша/);
+  const bg=['rgb(16, 61, 44)','rgb(73, 31, 43)','rgb(66, 56, 20)','rgb(66, 56, 20)'];
+  assert.deepEqual(cards.before.slice(0,4).map(x=>x[1]),bg);
+  assert.deepEqual(cards.opened,bg.slice(0,3));assert.deepEqual(cards.report.map(x=>x[3]),bg);
+  assert(cards.report.every(x=>!x[1]));assert.match(cards.report[3][2],/отменён/);
+  console.log('History colors, old records, cancelled vs refund, partial outcome, mixed match, hidden forecasts and trash: OK');
   assert.deepEqual(errors,[]);console.log('Mobile main panel, research grid, live guards and mixed price coverage: OK');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
