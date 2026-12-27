@@ -90,4 +90,4 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  const observed=Object.keys(x.observed).length;
  return {...L.summary(x,end),shots:shots.report(L,rows),source,observed,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
 }
-module.exports={parse,download,runCsv,codes,source};
+module.exports={parse,download,runCsv,codes,source,split};

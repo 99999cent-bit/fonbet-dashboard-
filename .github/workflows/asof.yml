@@ -17,4 +17,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node tests/asof.cjs
       - run: node lab/asof-download.cjs
+      - run: node lab/asof-run.cjs liga
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-liga
+          path: sealed-liga/
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error
