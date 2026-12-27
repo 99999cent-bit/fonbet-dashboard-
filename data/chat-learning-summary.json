@@ -1,13 +1,16 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798322206600,
+  "updatedAt": 1798348897405,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
+    "settled": 0,
+    "matched": 0,
     "n": 0,
     "active": false,
-    "lines": {}
+    "lines": {},
+    "coverage": null
   },
   "adaptive": {
     "v": "bias-temperature-v1",
@@ -290,31 +293,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798322200573,
+      "at": 1798348891924,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 3
     },
     "de.1": {
-      "at": 1798322200573,
+      "at": 1798348891924,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798322200573,
+      "at": 1798348891924,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798322200573,
+      "at": 1798348891924,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798322200573,
+      "at": 1798348891924,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -444,13 +447,16 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798322200573,
+      "updatedAt": 1798348891924,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
+        "settled": 8,
+        "matched": 0,
         "n": 0,
         "active": false,
-        "lines": {}
+        "lines": {},
+        "coverage": 0
       },
       "adaptive": {
         "v": "bias-temperature-v1",
@@ -701,7 +707,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798322200573,
+          "at": 1798348891924,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -764,13 +770,16 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798322206597,
+      "updatedAt": 1798348897402,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 10,
+        "settled": 36,
+        "matched": 0,
         "n": 0,
         "active": false,
-        "lines": {}
+        "lines": {},
+        "coverage": 0
       },
       "adaptive": {
         "v": "bias-temperature-v1",
@@ -1053,48 +1062,48 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798322203804,
+          "at": 1798348895008,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "error",
-          "fixtureError": "fetch failed",
+          "fixtures": "ok",
+          "fixtureError": null,
           "prior": 380
         },
         "de.1": {
-          "at": 1798322204507,
+          "at": 1798348895599,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "error",
-          "fixtureError": "fetch failed",
+          "fixtures": "ok",
+          "fixtureError": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1798322205190,
+          "at": 1798348896193,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "error",
-          "fixtureError": "fetch failed",
+          "fixtures": "ok",
+          "fixtureError": null,
           "prior": 306
         },
         "es.1": {
-          "at": 1798322205902,
+          "at": 1798348896798,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "error",
-          "fixtureError": "fetch failed",
+          "fixtures": "ok",
+          "fixtureError": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1798322206594,
+          "at": 1798348897400,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "fixtures": "error",
-          "fixtureError": "fetch failed",
+          "fixtures": "ok",
+          "fixtureError": null,
           "prior": 380
         }
       },
@@ -1140,6 +1149,9 @@
       },
       "source": "football-data-csv",
       "observed": 46,
+      "scheduleAvailable": true,
+      "attempts": 1,
+      "learningReady": true,
       "coverage": 1,
       "halves": {
         "available": 36,
