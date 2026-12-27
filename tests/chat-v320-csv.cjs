@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),L=require('../scripts/chat-learning.cjs'),{parse,runCsv,codes,source}=require('../scripts/chat-csv.cjs');
+const assert=require('node:assert/strict'),L=require('../scripts/chat-learning.cjs'),{parse,runCsv,codes,source,schedule}=require('../scripts/chat-csv.cjs');
 const head='Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,HTHG,HTAG,B365H\r\n',line='E0,28/12/26,"City, FC",United,2,1,H,0,1,1.9';
 const one=parse(head+line,'E0','2026-27');assert.deepEqual(one,[{date:'2026-12-28',team1:'City, FC',team2:'United',score:{ft:[2,1],ht:[0,1]}}]);
 assert.throws(()=>parse(head+line.replace('28/12','31/02'),'E0','2026-27'));
@@ -15,12 +15,16 @@ const fetcher=async url=>{
  return new Response(head+rows.join('\n'));
 };
 (async()=>{
+ let tries=0;
+ const t=await schedule(async url=>{if(++tries===1)throw new TypeError('fetch failed');return fetcher(url);},async()=>{});
+ assert.equal(t.attempts,2);assert(t.csv.includes('E0'));
+ for(const status of [403,404,429])assert.equal((await schedule(async()=>new Response('',{status}))).attempts,1);
  const st={alternates:{}},run=t=>runCsv(L,st,'2026-27',t,fetcher,()=>t);
- let r=await run(now);assert.equal(r.total,1);assert.equal(r.observed,1);assert.equal(r.coverage,1);assert.equal(r.settled,0);assert.equal(Object.keys(r.sources).length,5);
+ let r=await run(now);assert.equal(r.total,1);assert.equal(r.observed,1);assert(r.scheduleAvailable&&r.learningReady);assert.equal(r.coverage,1);assert.equal(r.settled,0);assert.equal(Object.keys(r.sources).length,5);
  const record=st.alternates[source].rows[0];assert(record.halves&&L.probOK(record.halves.p));const locked=JSON.stringify(record);
  await run(now+1);assert.equal(JSON.stringify(record),locked);
  final=true;assert.equal((await run(now+day)).settled,0);
  offline=true;r=await run(now+day*2);assert.equal(r.settled,1);assert.equal(r.halves.available,1);assert.equal(r.sources['en.1'].fixtures,'error');assert.equal(r.goal80.n,1);assert.deepEqual(record.p,JSON.parse(locked).p);
- assert.equal(r.halves.active,false);assert.equal(st.rows,undefined);assert.equal(Object.keys(codes).length,5);
+ assert.equal(r.halves.active,false);assert.equal(r.attempts,3);assert.equal(r.scheduleAvailable,false);assert.equal(r.learningReady,false);assert.equal(r.sources['en.1'].scheduled,null);assert.equal(st.rows,undefined);assert.equal(Object.keys(codes).length,5);
  console.log('PASS CSV isolation, pre-day capture, no prices, score validation, snapshot immutability, settlement during fixture outage');
 })().catch(e=>{console.error(e);process.exitCode=1;});

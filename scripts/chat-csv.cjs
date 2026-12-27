@@ -44,16 +44,29 @@ function parse(csv,code,season,fixtures=false){
 }
 async function download(file,fetcher){
  const response=await fetcher(origin+file,{signal:AbortSignal.timeout(18000),headers:{'User-Agent':'fonbet-dashboard-research/3.20','Cache-Control':'no-cache'}});
- if(!response.ok)throw Error('CSV HTTP '+response.status);
+ if(!response.ok)throw Object.assign(Error('CSV HTTP '+response.status),{status:response.status});
  const b=await response.arrayBuffer();if(b.byteLength>6000000)throw Error('Unexpected size');
  try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch{return new TextDecoder('windows-1252').decode(b);}
+}
+// One shared schedule request for all leagues. Retry transient transport
+// failures only. Do not retry rate limits, credentials, or an invalid file.
+async function schedule(fetcher,sleep=ms=>new Promise(r=>setTimeout(r,ms))){
+ for(let i=1;i<=3;i++){
+  try{
+   const csv=await download('fixtures.csv',fetcher);
+   if(!csv.trim())throw Error('Empty fixture list');
+   return {csv,attempts:i};
+  }catch(e){
+   if(i===3||!(e instanceof TypeError||['TimeoutError','AbortError'].includes(e.name)||[502,503,504].includes(e.status)))return {error:e.message||'Fixture request failed',attempts:i};
+   await sleep(i*600);
+  }
+ }
 }
 async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  const today=new Date(now).toISOString().slice(0,10),iso=t=>new Date(t).toISOString().slice(0,10);
  const x=st.alternates[source] ||= {...L.fresh(),source,observed:{}};
  if(x.source!==source||x.model!==L.MODEL||x.updatedAt>now||!Array.isArray(x.rows))throw Error('CSV journal incompatible');
- let fixtures,fixtureError;
- try{fixtures=await download('fixtures.csv',fetcher);}catch(e){fixtureError=e.message;}
+ const {csv:fixtures,error:fixtureError,attempts}=await schedule(fetcher);
  for(const [league,code] of Object.entries(codes)){
   try{
    const key=r=>league+'|'+L.lib.chatBlindKey(r);
@@ -78,16 +91,18 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
     r.at=clock();
     if(iso(r.at)!==today||r.at<at){x.rows.splice(start);throw Error('Clock changed during capture');}
    }
-   Object.assign(x.sources[league],{status:ready?'ok':'stale',scheduled:upcoming.length,fixtures:error?'error':'ok',fixtureError:error||null,prior:previous.length});
+   Object.assign(x.sources[league],{status:ready?'ok':'stale',scheduled:error?null:upcoming.length,fixtures:error?'error':'ok',fixtureError:error||null,prior:previous.length});
   }catch(e){x.sources[league]={status:'error',attemptAt:clock(),error:String(e.message).slice(0,140)};}
  }
  const end=clock();x.updatedAt=end;
  const rows=L.scored(x,end);
- if(Object.keys(codes).every(k=>x.sources[k]?.status==='ok'&&x.sources[k]?.fixtures==='ok')){
+ const scheduleAvailable=Object.keys(codes).every(k=>x.sources[k]?.fixtures==='ok');
+ const learningReady=scheduleAvailable&&Object.keys(codes).every(k=>x.sources[k]?.status==='ok');
+ if(learningReady){
   L.advance(x,end);L.lib.chatAdaptiveAdvance(x,rows,end);L.lib.chatRaceAdvance(x,rows,end);
  }
  const alt=rows.map(r=>({...r,p:r.halves?.v==='halves-60-40-v1'&&L.probOK(r.halves.p)?r.halves.p:r.p}));
  const observed=Object.keys(x.observed).length;
- return {...L.summary(x,end),shots:shots.report(L,rows),source,observed,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
+ return {...L.summary(x,end),shots:shots.report(L,rows),source,observed,scheduleAvailable,attempts,learningReady,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
 }
-module.exports={parse,download,runCsv,codes,source};
+module.exports={parse,download,runCsv,codes,source,split,schedule};

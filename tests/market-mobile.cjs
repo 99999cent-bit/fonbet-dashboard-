@@ -4,11 +4,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})});
  try{
   const page=await browser.newPage({viewport:{width:360,height:800},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.error(e)});
   const html=fs.readFileSync('index.html','utf8');
   await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({contentType:'text/html; charset=utf-8',body:html}):r.abort());
   await page.goto('https://dashboard.test/');page.setDefaultTimeout(5000);
   await page.locator('#goalPanel>summary').click();
+  await page.locator('#gmOutput .gm-num').waitFor({state:'visible'});
   assert.match(await page.locator('#gmOutput').innerText(),/93,73%/);
   assert.equal(await page.locator('#gmLine option').count(),62);
   await page.locator('#gmOutput summary').filter({hasText:'по 100'}).click();
@@ -43,6 +44,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(await box.innerText(),/ТБ\(0.5\)/);
   assert(await box.evaluate(e=>e.scrollWidth<=e.clientWidth));
   if(process.env.CAPTURE)await box.screenshot({path:'/tmp/match.png'});
+  await page.locator('#asPanel>summary').click();
+  const output=page.locator('#asOutput');
+  assert.match(await output.innerText(),/569 из 612/);
+  assert.match(await output.innerText(),/52,72%/);
+  assert.match(await output.innerText(),/Davidson/);
+  await page.selectOption('#asLine','HTFT');
+  assert.match(await output.innerText(),/193 верно/);
+  await page.selectOption('#asSource','bl2');
+  assert.match(await output.innerText(),/120 верно/);
+  await page.selectOption('#asSource','csv');
+  await page.selectOption('#asLine','fouls-25.5');
+  assert.match(await output.innerText(),/2021 верно/);
+  assert.match(await output.innerText(),/3041 из 3504/);
+  assert(await page.locator('#asPanel').evaluate(e=>e.scrollWidth<=e.clientWidth));
+  await page.selectOption('#asStage','validation');
+  assert.match(await output.innerText(),/3039 из 3578/);
+  await page.selectOption('#asLine','offside-3.5');
+  assert.match(await output.innerText(),/Точность не рассчитана/);
+  await page.locator('#asPanel>summary').click();
   assert.deepEqual(errors,[]);console.log('Mobile main panel, research grid, live guards and mixed price coverage: OK');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

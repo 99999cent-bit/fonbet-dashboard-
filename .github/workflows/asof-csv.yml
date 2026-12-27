@@ -1,0 +1,29 @@
+name: Event market research
+on:
+  push:
+    branches: [chat-v324-asof-replay]
+    paths: ['lab/asof-csv.cjs', '.github/workflows/asof-csv.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/asof.cjs
+      - run: node lab/asof-csv.cjs
+      - run: node lab/asof-run.cjs csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-csv
+          path: sealed-csv/
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error

@@ -9,7 +9,7 @@ function extract(){
  }
  return new Function(cut('function chatOpenName(','function chatOpenSeason(')+
   cut('function chatPastRows(','function chatJointMarket(')+
-  'return {chatOpenName,chatModelBundle,chatForecastDist,chatJoint,chatJointThree,chatMixDist}')();
+  'return {chatOpenName,chatLeagueFit,chatModelBundle,chatForecastDist,chatJoint,chatJointThree,chatMixDist}')();
 }
 const lib=extract();
 const day=86400000;

@@ -27,5 +27,10 @@ else:
 node = shutil.which("node")
 worker = os.path.abspath("lab/forecast.cjs")
 files = [worker, os.path.abspath("index.html")]
+if sys.argv[1:] == ["asof"]:
+    worker = os.path.abspath("lab/asof-worker.cjs")
+    files += [worker, os.path.abspath("market-math.js"), os.path.abspath("lab/asof-math.cjs")]
+elif sys.argv[1:]:
+    raise RuntimeError("unknown worker")
 os.execve(node, [node, "--permission", *["--allow-fs-read=" + f for f in files], worker],
           {"TZ": "UTC", "LANG": "C", "LAB_OFFLINE": "yes"})
