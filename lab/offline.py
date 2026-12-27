@@ -30,6 +30,10 @@ files = [worker, os.path.abspath("index.html")]
 if sys.argv[1:] == ["asof"]:
     worker = os.path.abspath("lab/asof-worker.cjs")
     files += [worker, os.path.abspath("market-math.js"), os.path.abspath("lab/asof-math.cjs")]
+elif sys.argv[1:] == ["draw"]:
+    worker = os.path.abspath("lab/draw-worker.cjs")
+    files += [worker, *[os.path.abspath(p) for p in (
+        "lab/draw-model.cjs", "lab/asof-worker.cjs", "lab/asof-math.cjs", "market-math.js")]]
 elif sys.argv[1:]:
     raise RuntimeError("unknown worker")
 os.execve(node, [node, "--permission", *["--allow-fs-read=" + f for f in files], worker],
