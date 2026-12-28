@@ -420,6 +420,38 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .report-card[data-result] .report-title{flex-wrap:wrap}
 .report-card[data-result] .report-status{max-width:100%;overflow-wrap:anywhere}
 .report-card[data-result] .report-meta,.report-card[data-result] .report-expand{color:#d2dde8}
+/* Result history: each record has one category and an always visible financial summary. */
+.history-group{margin:14px 0 18px;min-width:0}
+.history-group-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 2px 8px}
+.history-group-heading h3{margin:0;font-size:15px;color:#e5edf5}
+.history-group-heading h3 span{font-size:12px;margin-left:4px;color:#c0ccda}
+.history-group-heading>b{font-size:12px;overflow-wrap:anywhere;color:#d9e3ed}
+.history-group[data-history-category="won"] .history-group-heading>b{color:#68f2a5}
+.history-group[data-history-category="lost"] .history-group-heading>b{color:#ff949d}
+.history-group:is([data-history-category="void"],[data-history-category="cancelled"]) .history-group-heading>b{color:#ffdc67}
+.hx.history-ticket{margin:0 0 8px;padding:0;overflow:hidden;border-radius:10px}
+.history-ticket>summary{list-style:none;padding:11px 12px;cursor:pointer;min-width:0;touch-action:manipulation}
+.history-ticket>summary::-webkit-details-marker{display:none}
+.history-ticket>summary:focus-visible{outline:2px solid #9dccff;outline-offset:-3px}
+.history-ticket-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:5px 10px}
+.history-ticket-top>b{font-size:14px;color:#f2f6fa;overflow-wrap:anywhere}
+.history-ticket-status{font-size:13px;font-weight:800;color:var(--result,#c1d8f3);overflow-wrap:anywhere}
+.history-ticket-pick{font-size:13px;color:#f0f3f6;margin:5px 0 2px;overflow-wrap:anywhere}
+.history-ticket-meta{font-size:12px;color:#c7d2de;line-height:1.55;overflow-wrap:anywhere}
+.history-money,.history-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0 3px}
+.history-money-cell,.history-overview>div{background:rgba(0,0,0,.20);border-radius:6px;padding:7px;min-width:0;overflow-wrap:anywhere}
+.history-money small,.history-overview small{display:block;color:#ced8e3;font-size:11px;line-height:1.3}
+.history-money b,.history-overview b{display:block;font-size:14px;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums}
+.history-money b.good,.history-overview b.good{color:#68f2a5}.history-money b.bad,.history-overview b.bad{color:#ff949d}
+.history-overview{margin-bottom:12px}
+.history-overview>.history-overview-note{grid-column:1/-1;color:#c0cbd7;font-size:12px;background:none;padding:2px}
+.history-no-money{font-size:12px;margin:8px 0 3px;color:#d1dce5}
+.history-ticket-expand{font-size:12px;color:#d2dde8;margin-top:8px;font-weight:650}
+.history-ticket-expand:after{content:' ▾'}.history-ticket[open] .history-ticket-expand:after{content:' ▴'}
+.history-ticket .history-less-label,.history-ticket[open] .history-more-label{display:none}.history-ticket[open] .history-less-label{display:inline}
+.history-ticket-detail{border-top:1px solid rgba(200,215,230,.25);padding:10px;overflow-wrap:anywhere}
+.history-leg-group{margin:10px 0}.history-leg-group h4{margin:0 0 6px;font-size:13px;color:#dce7f1}
+.history-more{width:100%;margin:4px 0}
 </style>
 </head>
 <body>
@@ -1955,10 +1987,11 @@ function onContainerClick(e){
   const hr = e.target.closest('[data-hr]'); if (hr){ histRes = hr.dataset.hr; renderMatches(); return; }
   const ha = e.target.closest('[data-hact]'); if (ha){ handleHistAct(ha); return; }
   if(handlePickTap(e))return;
+  const moreHistory=e.target.closest('[data-history-more]');if(moreHistory){const k=moreHistory.dataset.historyMore;historyLimits[k]=(historyLimits[k]||30)+30;hfRefreshBody();return;}
   const hfr = e.target.closest('[data-hfr]'); if (hfr){ HF.res = hfr.dataset.hfr; renderMatches(); return; }
   const acv = e.target.closest('[data-accv]'); if (acv){ accView = acv.dataset.accv; renderMatches(); return; }
   const acs = e.target.closest('[data-accs]'); if (acs){ accSet = acs.dataset.accs; renderMatches(); return; }
-  const om = e.target.closest('[data-omid]'); if (om && !e.target.closest('button, summary, details, a, input')){ openMatchModal(om.dataset.omid); return; }
+  const om = e.target.closest('[data-omid]'); if (om && !e.target.closest('button, summary, a, input, select, textarea, label')){ openMatchModal(om.dataset.omid); return; }
   const act = e.target.closest('[data-act]');
   if (act){
     if (act.dataset.act === 'more'){ const k = act.dataset.sport; sportLimit[k] = (sportLimit[k] || 40) + 40; renderMatches(); return; }
@@ -6080,13 +6113,13 @@ function hfRange(){
     default: return { from: 0, to: Infinity };
   }
 }
-const evTime = x => x.ms ? x.ms * 1000 : x.at;
+const evTime = x => {const t=Number(x.ms);return t>0?(t>=1e12?t:t*1000):Number(x.at)||0;};
 const dTxt = ts => { const d = new Date(ts); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 function hfText(x){ return `${x.t1} ${x.t2} ${x.league || ''} ${dTxt(evTime(x))} ${x.market || ''}`.toLowerCase(); }
 function hfMatchQ(text){ const q = HF.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(t => text.includes(t)); }
-const hfResOk = st => HF.res === 'all' || (HF.res === 'pending' ? (st === 'pending' || st === 'unknown') : st === HF.res);
+const hfResOk = st => HF.res === 'all' || st === HF.res;
 function hfBar(){
-  const R = [['all', 'Все'], ['won', '✅ Зашли'], ['lost', '❌ Не зашли'], ['pending', '⏳ В игре'], ['void', '↩️ Возврат']];
+  const R = [['all', 'Все'], ...HISTORY_GROUPS];
   const P = [['all', 'Всё время'], ['today', 'Сегодня'], ['yesterday', 'Вчера'], ['tomorrow', 'Завтра'], ['3d', '3 дня'], ['7d', '7 дней'], ['30d', '30 дней'], ['custom', 'Свой период…']];
   return `<div class="hf"><div class="ex-row"><span>📅 Дата матча:</span><select id="hfPer">${P.map(([k, l]) => `<option value="${k}" ${HF.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <input type="date" id="hfFrom" value="${esc(HF.from)}" style="${HF.per === 'custom' ? '' : 'display:none'}"><input type="date" id="hfTo" value="${esc(HF.to)}" style="${HF.per === 'custom' ? '' : 'display:none'}"></div>
@@ -6109,6 +6142,56 @@ function initHf(){
 /* ================= Точность по типам ставок: понятно и с деньгами ================= */
 let accView = 'type', accSet = 'mine';
 const historyPanelOpen=new Set();
+const HISTORY_GROUPS=[['pending','⏳ Ожидают'],['won','✅ Зашли'],['lost','❌ Не зашли'],['void','↩️ Возвраты'],['cancelled','⚠️ Отменены'],['unknown','❓ Итог не получен']];
+const historyLimits=Object.create(null);
+function historyState(p){return pickResult(p)?.tone||'unknown';}
+function historyGroups(rows,stateOf){
+  const groups=new Map(HISTORY_GROUPS.map(([k])=>[k,[]]));
+  for(const row of rows){const key=stateOf(row);(groups.get(key)||groups.get('unknown')).push(row);}
+  return HISTORY_GROUPS.map(([key,title])=>({key,title,rows:groups.get(key)})).filter(g=>g.rows.length);
+}
+function historyMoney(M,tone,stake){
+  const amount=Number(M?.stake??stake);
+  const cell=(label,val,cls='')=>'<div class="history-money-cell"><small>'+esc(label)+'</small><b class="'+cls+'">'+esc(val)+'</b></div>';
+  if(!(amount>0))return '<div class="history-no-money">Сумма не указана</div>';
+  let h=cell('Ставка',rub(amount));
+  if(tone==='cancelled')h+=cell('Расчёт','Не подтверждён');
+  else if(!M||M.pending)h+=cell('Итог','Ожидается');
+  else{
+    h+=cell('Выплата',rub(M.ret));
+    h+=M.profit>0.004?cell('Чистый выигрыш',sgnRub(M.profit),'good'):M.profit<-.004?cell('Проигрыш',sgnRub(M.profit),'bad'):cell('Чистый итог',rub(0));
+  }
+  return '<div class="history-money">'+h+'</div>';
+}
+function historyOverview(rows,stateOf,moneyOf){
+  if(!rows.length)return '';
+  const m=moneySum(rows.filter(r=>stateOf(r)!=='cancelled').map(moneyOf));
+  const unknown=rows.filter(r=>r.kind!=='forecast'&&!(Number(moneyOf(r)?.stake)>0)).length;
+  return '<div class="history-overview">'+
+    '<div><small>Чистый выигрыш</small><b class="good">'+posR(m.wonAmt)+'</b></div>'+
+    '<div><small>Проигрыш</small><b class="bad">'+negR(m.lostAmt)+'</b></div>'+
+    '<div><small>Общий итог</small><b class="'+(m.profit>0?'good':m.profit<0?'bad':'')+'">'+sgnRub(m.profit)+'</b></div>'+
+    (unknown?'<div class="history-overview-note">Без сохранённой суммы: '+unknown+'</div>':'')+'</div>';
+}
+function historySections(rows,stateOf,render,moneyOf,scope,limit){
+  return historyGroups(rows,stateOf).map(g=>{
+    const key=scope+'-'+g.key,n=limit??(historyLimits[key]||30),shown=g.rows.slice(0,n),m=moneySum(g.rows.map(moneyOf));
+    let amount='';
+    if(g.key==='won'&&m.n)amount='Чистый выигрыш '+posR(m.wonAmt);
+    if(g.key==='lost'&&m.n)amount='Проигрыш '+negR(m.lostAmt);
+    if(g.key==='void'&&m.n)amount='Возвращено '+rub(m.ret);
+    if(g.key==='pending'&&m.np)amount='На сумму '+rub(m.inPlay);
+    if(g.key==='cancelled')amount='Расчёт не подтверждён';
+    return '<section class="history-group" data-history-category="'+g.key+'"><div class="history-group-heading"><h3>'+esc(g.title)+' <span>'+g.rows.length+'</span></h3>'+(amount?'<b>'+esc(amount)+'</b>':'')+'</div>'+
+      shown.map(render).join('')+(shown.length<g.rows.length&&limit==null?'<button class="cf-btn ghost history-more" data-history-more="'+key+'">Показать ещё ('+(g.rows.length-shown.length)+')</button>':'')+'</section>';
+  }).join('');
+}
+function historyTicket(key,tone,title,status,meta,money,body){
+  return '<details class="hx history-ticket" data-history-fold="'+esc(key)+'" data-outcome="'+tone+'"'+(historyPanelOpen.has(key)?' open':'')+'>'+
+    '<summary><div class="history-ticket-top"><b>'+esc(title)+'</b><span class="history-ticket-status">'+esc(status)+'</span></div>'+meta+money+
+    '<div class="history-ticket-expand"><span class="history-more-label">Подробнее</span><span class="history-less-label">Свернуть</span></div></summary>'+
+    '<div class="history-ticket-detail">'+body+'</div></details>';
+}
 function historyPanel(key,title,html){return '<details class="man history-fold" data-history-fold="'+esc(key)+'"'+(historyPanelOpen.has(key)?' open':'')+'><summary>'+esc(title)+'</summary>'+html+'</details>';}
 function betType(p){
   if (p.sub){
@@ -7565,30 +7648,30 @@ function analysisBetHtml(A, b, i){
     facts: A.facts, lineups: A.lineups, players: A.players, quality: A.quality, mode: A.mode, prov: A.prov, model: A.model, sources: A.sources, t1: A.t1, t2: A.t2 };
   return `<div class="bet ${b.risk}" data-outcome="${result?.tone||'unknown'}" data-bd="${esc(bkey)}">${result?pickResultHtml({label:result.label}):''}<div class="bet-top"${!b.off?pickHeadingAttrs(A.mid,b.market,b.sub||''):''}><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${b.analysisOdd!=null&&b.analysisOdd!==b.odd?`<div class="report-sub">Коэффициент при анализе: ${esc(b.analysisOdd)} · при подтверждении: ${esc(b.odd)}</div>`:''}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}<div class="bet-actions">${compactFb(A)}${!b.off?pickNavButton(A.mid,b.market,b.sub||''):''}${pickDetailButton()}</div><div class="tap-hint">Название исхода — открыть матч. Подробное обоснование — отдельная кнопка.</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note && p.note!==ex && result.tone!=='cancelled' ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
-/* Если в разборе есть подтверждённые ставки, показываем только их; остальные прогнозы ИИ свёрнуты */
-function analysisCard(A){
-  const all = A.bets.map((b, i) => ({ b, i })).filter(x=>!x.b.pid||!trashDeleted('p',x.b.pid)), mine = all.filter(x => isMine(x.b)), hasMine = mine.length > 0;
-  const rows = hasMine ? mine : all, others = hasMine ? all.filter(x => !isMine(x.b)) : [];
-  const pending = rows.some(x => pickResult(predOf(x.b))?.tone==='pending');
-  const tl = (A.timeline || []).map(x => `${x.min ? x.min + ' ' : ''}<b>${esc(x.score)}</b>`).join(' → ');
-  const tone=pickResultFrame(rows);
-  let h = `<div class="hx" data-outcome="${tone}"><div class="hx-head" data-omid="${esc(A.mid)}"><b>${A.icon || ''} ${esc(A.t1)} — ${esc(A.t2)} <span class="open-hint">· открыть ›</span></b><span class="hx-sub" style="margin:0">${hasMine ? `⭐ Мои ставки: ${mine.length} · ` : ''}${fmtDT(A.at)}</span></div>
-    <div class="hx-sub">${esc(A.league)}</div>
-    ${tone==='cancelled'?'':matchClockHtml({mid:A.mid,ms:A.ms,sk:A.sk,final:A.final})}
-    ${quickSavedPicks(A,rows)}`;
-  let detail = `<div>${fbBtn(A,true)}${analysisQualityLabel(A)}</div>
-    ${aiTagHtml(A)}
-    ${pending ? '<div class="mon">👁 Слежу за матчем автоматически</div>' : ''}
-    ${A.recheck ? `<div class="hx-n">${esc(A.recheck)}</div>` : ''}
-    ${A.summary ? `<div class="ai-sum">${esc(A.summary)}</div>` : ''}
-    ${savedEvidenceHtml(A)}
-    ${A.chatModules ? `<details class="man"><summary>🤖 Подробности четырёх модулей Chat</summary><div class="why"><b>Аналитик команд</b><br>${esc((A.chatModules.teams && A.chatModules.teams.summary) || 'Нет отдельного вывода')}<br><br><b>Аналитик игроков</b><br>${esc((A.chatModules.players && A.chatModules.players.summary) || 'Нет отдельного вывода')}<br><br><b>Независимая математика</b><br>${esc((A.chatModules.math && A.chatModules.math.summary) || 'Нет отдельного вывода')}<br><br><b>Критик</b><br>${esc((A.chatModules.critic && (A.chatModules.critic.notes || A.chatModules.critic.summary)) || 'Нет замечаний')}</div>${A.chatWeights ? `<div class="hint">Веса факторов на момент анализа: ${esc(Object.entries(A.chatWeights).map(([k,v])=>`${CHAT_WEIGHT_LABELS[k]||k} ${v}%`).join(' · '))}</div>` : ''}</details>` : ''}
-    <div class="tl">Ход матча: ${tl}${A.ended ? (A.final ? ` → итог <b>${esc(A.final)}</b> 🏁` : ' → итог не получен') : ''}</div>`;
-  rows.forEach(x => { detail += analysisBetHtml(A, x.b, x.i); });
-  if (others.length) detail += `<details class="man"><summary>Другие прогнозы ИИ в этом разборе (${others.length}): не отслеживаются как мои ставки</summary>${others.map(x => analysisBetHtml(A, x.b, x.i)).join('')}</details>`;
-  const unconf = !hasMine && A.bets.some(b => { const p = predOf(b); return p && p.virtual && p.state === 'pending'; });
-  detail += `<div class="cf-row">${unconf && A.bets.length > 1 ? `<button class="cf-btn" data-cact="all" data-aid="${esc(A.aid)}">✅ Подтвердить все</button>` : ''}<button class="cf-btn ghost" data-cact="open" data-mid="${esc(A.mid)}">📂 Открыть матч</button><button class="cf-btn ghost" data-cact="del" data-aid="${esc(A.aid)}">🗑 Удалить</button></div>`;
-  return h+historyPanel("analysis-extra-"+A.aid,"Подробная информация о матче и анализе",detail)+"</div>";
+/* The unit of history is the confirmed prediction, never the entire match. */
+function analysisCard(A,row){
+  const {p,b,i}=row,result=pickResult(p),tone=result.tone;
+  const meta='<div class="history-ticket-pick">'+esc((p.sub?p.sub+' · ':'')+p.market+(p.desc?' — '+p.desc:''))+'</div>'+
+    '<div class="history-ticket-meta">'+esc((p.league||A?.league||'')+' · '+fmtDT(evTime(p))+' · кэф '+reportDecimal(p.odd)+(p.final&&tone!=='cancelled'?' · счёт '+p.final:''))+'</div>'+
+    (['pending','unknown'].includes(tone)?matchClockHtml(p):'');
+  let detail='';
+  if(A&&b){
+    const tl=(A.timeline||[]).map(x=>esc(x.min?x.min+' ':'')+'<b>'+esc(x.score)+'</b>').join(' → ');
+    detail='<div>'+fbBtn(A,true)+analysisQualityLabel(A)+'</div>'+aiTagHtml(A)+
+      (A.summary?'<div class="ai-sum">'+esc(A.summary)+'</div>':'')+
+      (A.recheck?'<div class="hx-n">'+esc(A.recheck)+'</div>':'')+savedEvidenceHtml(A)+
+      (A.chatModules ? `<details class="man"><summary>🤖 Подробности четырёх модулей Chat</summary><div class="why"><b>Аналитик команд</b><br>${esc((A.chatModules.teams && A.chatModules.teams.summary) || 'Нет отдельного вывода')}<br><br><b>Аналитик игроков</b><br>${esc((A.chatModules.players && A.chatModules.players.summary) || 'Нет отдельного вывода')}<br><br><b>Независимая математика</b><br>${esc((A.chatModules.math && A.chatModules.math.summary) || 'Нет отдельного вывода')}<br><br><b>Критик</b><br>${esc((A.chatModules.critic && (A.chatModules.critic.notes || A.chatModules.critic.summary)) || 'Нет замечаний')}</div>${A.chatWeights ? `<div class="hint">Веса факторов на момент анализа: ${esc(Object.entries(A.chatWeights).map(([k,v])=>`${CHAT_WEIGHT_LABELS[k]||k} ${v}%`).join(' · '))}</div>` : ''}</details>` : '')+
+      (tl?'<div class="tl">Ход матча: '+tl+'</div>':'')+analysisBetHtml(A,b,i);
+  }else detail=legHtml(p);
+  detail+='<div class="cf-row"><button class="cf-btn ghost" data-cact="open" data-mid="'+esc(p.mid)+'">Открыть матч</button><button class="cf-btn ghost" data-hact="delpred" data-pid="'+esc(p.pid)+'">В корзину эту ставку</button></div>';
+  return historyTicket('ticket-p-'+p.pid,tone,p.t1+' — '+p.t2,result.label,meta,historyMoney(predMoney(p),tone,p.stake),detail);
+}
+function singleHistoryRows(LA,rg){
+  const links=new Map();
+  for(const A of LA)A.bets.forEach((b,i)=>{if(b.pid&&!links.has(String(b.pid)))links.set(String(b.pid),{A,b,i});});
+  return activePreds().filter(p=>!p.virtual&&p.src!=='express'&&!p.eid&&evTime(p)>=rg.from&&evTime(p)<=rg.to&&
+    hfMatchQ((hfText(p)+' '+(p.desc||'')).toLowerCase())&&hfResOk(historyState(p))).map(p=>({p,...links.get(String(p.pid))}))
+    .sort((a,b)=>(evTime(b.p)-evTime(a.p))||(Number(b.p.at)-Number(a.p.at)));
 }
 /* как «по числу событий» у экспрессов: короткая таблица по уровню риска с деньгами */
 function riskTable(ps, who){
@@ -7607,12 +7690,11 @@ function anBody(){
     if (!(t >= rg.from && t <= rg.to)) return false;
     return hfMatchQ(hfText(a) + ' ' + a.bets.map(b => ((b.sub ? b.sub + ' ' : '') + b.market + ' ' + (b.desc || '')).toLowerCase()).join(' '));
   });
-  // во вкладку попадают только разборы с подтверждёнными ставками
-  const L = LA.filter(a => a.bets.some(b => { const p = predOf(b); return p && !p.virtual && hfResOk(p.state); }));
+  const conf=singleHistoryRows(activeAnalyses(),rg);
   const aidsA = new Set(LA.map(a => a.aid));
   const singles = activePreds().filter(p => p.src === 'single' && p.aid && aidsA.has(p.aid));
-  const mine = singles.filter(p => !p.virtual && hfResOk(p.state));
-  let h = tallyHtml('Мои ставки (подтверждённые):', tally(mine.map(p => p.state)));
+  const mine = conf.map(r=>r.p);
+  let h = tallyHtml('Мои ставки (подтверждённые):', tally(mine.map(historyState)));
   h += moneyPanel('💰 Деньги по моим ставкам', moneySum(mine.map(predMoney)));
   h += riskTable(mine, 'моих ставок');
   h += historyPanel('mine-accuracy','📊 Точность моих ставок',accuracyHtml(mine,{title:'моих ставок по типам'}));
@@ -7626,11 +7708,10 @@ function anBody(){
   adv += accuracyHtml(singles, { title: 'всех прогнозов ИИ' });
   h += `<details class="man"><summary>🔬 Для продвинутых: все прогнозы ИИ и качество модели (не входят в вашу аналитику)</summary>${adv}${calibrationHtml(singles)}${qualityHtml()}</details>`;
   h += searchBar();
-  h += `<div class="hint">Здесь только подтверждённые ставки. После «⚡ AI Анализ матча» укажите сумму и нажмите «✅ Подтвердить ставку» в карточке матча: ставка появится здесь, программа сама проследит за матчем, проставит результат и посчитает выигрыш.</div>`;
-  const conf = L.slice().reverse();
-  h += `<div class="top-sec">⭐ Мои ставки (${conf.length})</div>`;
-  if (!conf.length) return h + `<div class="status-msg">${analyses.some(a => a.bets.some(isMine)) ? 'По фильтру ничего не найдено.' : 'Подтверждённых ставок пока нет. Откройте матч, нажмите «⚡ AI Анализ матча», затем «✅ Подтвердить ставку».'}</div>`;
-  return h + conf.slice(0, 100).map(analysisCard).join('');
+  h += '<div class="top-sec">⭐ Мои ставки ('+conf.length+')</div>';
+  if (!conf.length) return h+'<div class="status-msg">Нет подтверждённых ставок по выбранному фильтру.</div>';
+  return h+historyOverview(conf,r=>historyState(r.p),r=>predMoney(r.p))+
+    historySections(conf,r=>historyState(r.p),r=>analysisCard(r.A,r),r=>predMoney(r.p),'single');
 }
 function renderAnalyses(){ return hfBar()+trashEntry('analysis') + `<div id="hBody">${anBody()}</div>`; }
 
@@ -7897,14 +7978,28 @@ async function resolveViaSearch(force){
 }
 
 function expStatus(ex, pm){
-  const legs = ex.legs.map(id => pm.get(id)).filter(Boolean);
-  if (!legs.length) return 'unknown';
-  if (legs.some(l => l.state === 'lost')) return 'lost';
+  const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean);
+  if(!legs.length)return 'unknown';
+  const mult=expMult(ex,pm);
+  if(mult!==null)return mult>1+1e-9?'won':mult<1-1e-9?'lost':'void';
   if(legs.length!==ex.legs.length)return 'unknown';
-  if (legs.every(l => l.state === 'void')) return 'void';
-  if (legs.every(l => l.state === 'won' || l.state === 'void')) return 'won';
-  if (legs.some(l => l.state === 'unknown') && !legs.some(l => l.state === 'pending')) return 'unknown';
-  return 'pending';
+  if(legs.some(l=>l.state==='pending'))return 'pending';
+  return 'unknown';
+}
+function expHistoryState(ex,pm){
+  const st=expStatus(ex,pm);
+  if(st!=='pending'&&st!=='unknown')return st;
+  const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean);
+  if(!legs.length||legs.length!==ex.legs.length)return st;
+  const unsettled=legs.filter(l=>predMult(l)===null);
+  return unsettled.length&&unsettled.every(l=>historyState(l)==='cancelled')?'cancelled':st;
+}
+function expHistoryLabel(ex,pm,tone){
+  if(tone==='cancelled')return 'Отмена события · расчёт ожидается';
+  const label={won:'✅ Зашёл',lost:'❌ Не зашёл',void:'↩️ Возврат',pending:'⏳ Ожидает итог',unknown:'⚠️ Итог не получен'}[tone];
+  const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean);
+  // A losing or refunded leg may be preliminary; don't present local calculations as a bookmaker statement.
+  return label+(['won','lost','void'].includes(tone)&&legs.some(l=>['won','lost','void'].includes(l.state)&&officialResultNeeded(l))?' · предварительно':'');
 }
 
 /* ----- период и счётчики вверху ----- */
@@ -7921,30 +8016,30 @@ function readPeriod(){
 }
 const inPer = (ts, pr) => ts >= pr.from && ts <= pr.to;
 function tally(states){
-  const c = { won:0, lost:0, void:0, unknown:0, pending:0 };
+  const c = { won:0, lost:0, void:0, unknown:0, pending:0, cancelled:0 };
   states.forEach(x => { if (c[x] !== undefined) c[x]++; });
   const dec = c.won + c.lost; c.pct = dec ? Math.round(c.won / dec * 100) : null;
   return c;
 }
 function tallyHtml(label, c){
   const lp = c.pct === null ? '' : ` (${100 - c.pct}%)`, wp = c.pct === null ? '' : ` (${c.pct}%)`;
-  return `<div class="st-row"><b>${label}</b> ✅ ${c.won}${wp} · ❌ ${c.lost}${lp}` + (c.void ? ` · ↩️ ${c.void}` : '') + (c.unknown ? ` · ❓ ${c.unknown}` : '') + (c.pending ? ` · ⏳ ${c.pending}` : '') +
+  return `<div class="st-row"><b>${label}</b> ✅ ${c.won}${wp} · ❌ ${c.lost}${lp}` + (c.void ? ` · ↩️ ${c.void}` : '') + (c.cancelled ? ` · ⚠️ отменены ${c.cancelled}` : '') + (c.unknown ? ` · ❓ ${c.unknown}` : '') + (c.pending ? ` · ⏳ ${c.pending}` : '') +
     `</div><div class="st-prog"><span style="width:${c.pct === null ? 0 : c.pct}%"></span></div>`;
 }
 let moneyMode = (() => { try { return localStorage.getItem('fb_mmode') || 'total'; } catch (e){ return 'total'; } })();
 
 let reportMode='real',reportState='all',reportLimit=20;
-const REPORT_STATES={all:'Все',pending:'В игре',won:'Зашли',lost:'Не зашли',void:'Возвраты',unknown:'Без итога'};
+const REPORT_STATES={all:'Все',pending:'В игре',won:'Зашли',lost:'Не зашли',void:'Возвраты',cancelled:'Отменены',unknown:'Без итога'};
 function reportItems(ps,es,period){
   ps=activePreds(ps);es=activeExps(es);
   const pm=new Map(ps.map(p=>[p.pid,p])), rows=[];
   for(const p of ps){
     if(p.src==='express'||!inPer(p.at,period))continue;
-    rows.push({id:p.pid,kind:p.virtual?'forecast':'single',state:p.state||'unknown',at:p.at,p,legs:[p],money:p.virtual?null:predMoney(p)});
+    rows.push({id:p.pid,kind:p.virtual?'forecast':'single',state:historyState(p),at:p.at,p,legs:[p],money:p.virtual?null:predMoney(p)});
   }
   for(const e of es){
     if(!inPer(e.at,period))continue;
-    rows.push({id:e.eid,kind:'express',state:expStatus(e,pm),at:e.at,e,legs:e.legs.map(id=>pm.get(id)).filter(Boolean),money:expMoney(e,pm)});
+    rows.push({id:e.eid,kind:'express',state:expHistoryState(e,pm),at:e.at,e,legs:e.legs.map(id=>pm.get(id)).filter(Boolean),money:expMoney(e,pm)});
   }
   return rows.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
 }
@@ -8299,7 +8394,7 @@ function reportLeg(p,showReason){
   const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
   const probButton=prob!==null?'<button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+esc(probText)+'">Прогноз '+esc(probText)+' ▾</button>':'';
   const score=cancelled?'':p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!cancelled&&!p.virtual&&!isLeg?reportFinance(predMoney(p)):'');
+  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?(cancelled?historyMoney(predMoney(p),'cancelled',p.stake):reportFinance(predMoney(p))):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const phase=!cancelled&&['pending','unknown'].includes(p.state)?reportPhase(p):null;
   const go=phase&&p.market?'<div class="report-go">'+pickNavButton(p.mid,p.market,p.sub||'')+'</div>':'';
@@ -8311,11 +8406,11 @@ function reportLeg(p,showReason){
 }
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
-  const e=row.e,missing=e.legs.length-row.legs.length,t=tally(row.legs.map(p=>p.state));
+  const e=row.e,missing=e.legs.length-row.legs.length,t=tally(row.legs.map(historyState));
   const summary='<div class="report-dates">'+reportDateCell('Экспресс внесён',reportDate(e.at))+reportDateCell('Общий коэффициент',reportDecimal(e.total))+'</div>'+
-    '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+reportFinance(row.money);
-  const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+row.legs.map(p=>reportLeg(p,true)).join('');
-  return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>');
+    '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.cancelled?' · Отменены: '+t.cancelled:'')+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+ (row.state==='cancelled'?historyMoney(row.money,row.state,e.stake):reportFinance(row.money));
+  const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+historyGroups(row.legs,historyState).map(g=>'<section class="history-leg-group"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(p=>reportLeg(p,true)).join('')+'</section>').join('');
+  return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>',null,expHistoryLabel(e,new Map(row.legs.map(p=>[p.pid,p])),row.state));
 }
 function rememberReportCards(el){
   if(!el)return;
@@ -8327,10 +8422,11 @@ function renderPredictionReport(period){
   rememberReportCards(el);
   const rows=reportItems(preds,exps,period),real=rows.filter(x=>x.kind!=='forecast'),virt=rows.filter(x=>x.kind==='forecast');
   const rt=tally(real.map(x=>x.state)),vt=tally(virt.map(x=>x.state)),sc=$('statsSummary');
-  if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.unknown?' · без итога '+rt.unknown:'');
+  if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.void?' · возвраты '+rt.void:'')+(rt.cancelled?' · отменены '+rt.cancelled:'')+(rt.unknown?' · без итога '+rt.unknown:'');
   if(!$('statsBar').open){el.innerHTML='';return;}
   const options=[['real','Мои ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
   const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':x.kind!=='forecast'))&&(reportState==='all'||x.state===reportState));
+  const displayed=historyGroups(shown,x=>x.state).reduce((n,g)=>n+Math.min(g.rows.length,reportLimit),0);
   const selectedPreds=activePreds().filter(p=>inPer(p.at,period));
   el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+trashEntry('all')+'<div class="report-sub">Корзина исключена из текущих итогов и обучения: '+trashPreds.length+' прогнозов/ставок, '+trashExps.length+' экспрессов. Спортивный архив фактических счетов хранится отдельно.</div>'+
     '<div class="report-sub">Подтверждено в приложении: '+real.length+' (включая экспрессы). Без ставки: '+virt.length+'. Это локальный учёт, не выписка букмекерского счёта.</div>'+
@@ -8339,9 +8435,9 @@ function renderPredictionReport(period){
     '<div class="ex-row">'+Object.entries(REPORT_STATES).map(([k,t])=>'<button data-report-state="'+k+'" class="'+(reportState===k?'active':'')+'">'+t+'</button>').join('')+'</div>'+
     '<div class="ex-row"><button data-report-sync="1" '+(resBusy?'disabled':'')+'>'+(resBusy?'Проверяю итоги…':'🔄 Проверить итоги Фонбета')+'</button></div>'+
     (resInfo?'<div class="report-sub">'+esc(resInfo)+'</div>':'')+
-    (shown.length?shown.slice(0,reportLimit).map(reportRow).join(''):'<div class="why">Нет записей по выбранному фильтру.</div>')+
-    (shown.length>reportLimit?'<button class="cf-btn ghost" data-report-more="1">Показать ещё ('+(shown.length-reportLimit)+')</button>':'')+
-    '<div class="report-sub">Показано '+Math.min(shown.length,reportLimit)+' из '+shown.length+'</div>'+
+    (shown.length?historyOverview(shown,x=>x.state,x=>x.money)+historySections(shown,x=>x.state,reportRow,x=>x.money,'report',reportLimit):'<div class="why">Нет записей по выбранному фильтру.</div>')+
+    (shown.length>displayed?'<button class="cf-btn ghost" data-report-more="1">Показать ещё ('+(shown.length-displayed)+')</button>':'')+
+    '<div class="report-sub">Показано '+displayed+' из '+shown.length+'</div>'+
     reportLearningHtml(selectedPreds)+'</section>';
 }
 
@@ -8488,17 +8584,22 @@ function legHtml(p){
     <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
     ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${!cancelled && p.note && p.note!==outcomeInfo.reason ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${outcomeInfo.reason ? `<div class="why">${esc(outcomeInfo.reason)}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
-function expCard(ex, pm, no){
-  const legs = ex.legs.map(id => pm.get(id)).filter(Boolean), st = expStatus(ex, pm);
-  const lost = legs.filter(l => l.state === 'lost');
-  const odds = legs.filter(l => l.state !== 'void').reduce((a, l) => a * (Number(l.odd) || 1), 1);
-  const BADGE = { won:'✅ ЗАШЁЛ', lost:'❌ НЕ ЗАШЁЛ', pending:'⏳ В игре', unknown:'⚠️ Итог не получен', void:'↩️ Возврат' };
-  return `<div class="hx ${st}"><div class="hx-head"><b>Экспресс #${no} · ${legs.length} ${plural(legs.length, 'событие', 'события', 'событий')} · ${fmtDT(ex.at)}</b><span class="hx-badge">${BADGE[st]}</span></div>
-    ${aiTagHtml(ex)}
-    <div class="hx-sub">Общий кэф ≈ ${odds.toFixed(2)}${ex.prob ? ` · шанс по модели ≈ ${(ex.prob * 100).toFixed(1)}%` : ''}${legs.filter(l => l.state === 'won').length ? ` · зашло ${legs.filter(l => l.state === 'won').length} из ${legs.length}` : ''}</div>
-    <div class="cf-row">${(() => { const M = expMoney(ex, pm); if (!M) return st === 'pending' ? stakeCtl('ex:' + ex.eid, odds.toFixed(2), '') + ' <span class="hx-n">укажите сумму</span>' : (['won', 'lost', 'void'].includes(st) ? lateStakeCtl('ex:' + ex.eid, odds.toFixed(2), expMult(ex, pm)) : '<span class="hx-n">сумма не указана</span>'); if (M.pending) return stakeCtl('ex:' + ex.eid, odds.toFixed(2), ex.stake); return `<span class="money ${M.profit > 0 ? 'good' : M.profit < 0 ? 'bad' : ''}">💰 Ставка ${rub(M.stake)} · кэф ${(M.odds || odds).toFixed(2)} · выигрыш при победе ${rub(M.stake * (M.odds || odds))} → ${M.profit > 0.004 ? '✅ получено ' + rub(M.ret) + ' (' + sgnRub(M.profit) + ')' : M.profit < -0.004 ? '❌ потеря ' + sgnRub(M.profit) : '↩️ возврат ' + rub(M.ret)}</span>`; })()}</div>
-    ${lost.length ? `<div class="hx-lost">❌ Не зашло (${lost.length}):<br>${lost.map(l => '• ' + esc(l.t1 + ' — ' + l.t2 + ': ставка ' + l.market + ' (' + (l.desc || '') + '). ' + (explainPred(l) || ''))).join('<br>')}</div>` : ''}
-    ${legs.map(legHtml).join('')}<button class="hx-del" data-hact="delex" data-eid="${esc(ex.eid)}">🗑 Удалить</button></div>`;
+function expCard(ex,pm,no){
+  const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean),tone=expHistoryState(ex,pm),M=expMoney(ex,pm);
+  const odds=Number(ex.total)||legs.reduce((a,l)=>a*(Number(l.odd)||1),1),missing=ex.legs.length-legs.length;
+  const counts=historyGroups(legs,historyState).map(g=>g.title+' '+g.rows.length).join(' · ');
+  const title='Экспресс #'+no+' · '+ex.legs.length+' '+plural(ex.legs.length,'событие','события','событий');
+  const meta='<div class="history-ticket-meta">'+esc(fmtDT(ex.at)+' · общий кэф '+reportDecimal(odds))+'</div>'+
+    '<div class="history-ticket-pick">'+esc(legs.slice(0,2).map(p=>p.t1+' — '+p.t2).join(' / ')+(legs.length>2?' · ещё '+(legs.length-2):''))+'</div>'+
+    (counts?'<div class="history-ticket-meta">'+esc(counts)+'</div>':'')+(missing?'<div class="history-ticket-meta">Недоступно событий: '+missing+'</div>':'');
+  let detail=aiTagHtml(ex)+(ex.summary?'<div class="why">'+esc(ex.summary)+'</div>':'');
+  if(tone!=='cancelled'){
+    if(!M&&['won','lost','void'].includes(tone))detail+='<div class="cf-row">'+lateStakeCtl('ex:'+ex.eid,odds.toFixed(2),expMult(ex,pm))+'</div>';
+    else if(tone==='pending')detail+='<div class="cf-row">'+stakeCtl('ex:'+ex.eid,odds.toFixed(2),ex.stake)+'</div>';
+  }
+  detail+=historyGroups(legs,historyState).map(g=>'<section class="history-leg-group" data-leg-category="'+g.key+'"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(legHtml).join('')+'</section>').join('');
+  detail+='<button class="hx-del" data-hact="delex" data-eid="'+esc(ex.eid)+'">В корзину экспресс</button>';
+  return historyTicket('ticket-e-'+ex.eid,tone,title,expHistoryLabel(ex,pm,tone),meta,historyMoney(M,tone,ex.stake),detail);
 }
 function breakdownHtml(ps){
   const rows = [['🟢 Надёжные', p => p.risk === 'low'], ['🟡 Средний риск', p => p.risk === 'medium'], ['🔴 Рискованные', p => p.risk === 'high'],
@@ -8521,17 +8622,17 @@ function histBody(){
   const exL = activeExps().filter(e => {
     const legs = e.legs.map(id => pm.get(id)).filter(Boolean);
     const t = legs.length ? Math.min(...legs.map(evTime)) : e.at;
-    return t >= rg.from && t <= rg.to && hfMatchQ(legs.map(hfText).join(' ')) && hfResOk(expStatus(e, pm));
+    return t >= rg.from && t <= rg.to && hfMatchQ(legs.map(hfText).join(' ')) && hfResOk(expHistoryState(e, pm));
   });
   const legsAll = []; exL.forEach(e => e.legs.forEach(id => { const p = pm.get(id); if (p) legsAll.push(p); }));
-  let h = tallyHtml('Экспрессы:', tally(exL.map(e => expStatus(e, pm)))) + tallyHtml('События в них:', tally(legsAll.map(p => p.state)));
+  let h = tallyHtml('Экспрессы:', tally(exL.map(e => expHistoryState(e, pm)))) + tallyHtml('События в них:', tally(legsAll.map(historyState)));
   h += moneyPanel('💰 Деньги по экспрессам', moneySum(exL.map(e => expMoney(e, pm))));
   h += sizeHtml(exL, pm)+historyPanel('express-accuracy','📊 Точность событий в экспрессах',accuracyHtml(legsAll,{title:'событий в экспрессах'}));
   h=historyPanel('express-analytics','📈 Аналитика экспрессов',h);
   h += searchBar();
-  h += `<div class="hint">Здесь подтверждённые экспрессы. Разборы отдельных матчей — во вкладке «🔍 Анализ матча». Результаты и выигрыш проставляются автоматически.</div>`;
-  const list = exL.slice().reverse();
-  h += list.length ? list.slice(0, 100).map(e => expCard(e, pm, exps.indexOf(e) + 1)).join('') : `<div class="status-msg">${exps.length ? 'По фильтру экспрессов нет.' : 'Экспрессов нет. Соберите экспресс во вкладке «🎯 Экспресс» и нажмите «✅ Подтвердить экспресс».'}</div>`;
+  const list=exL.slice().sort((a,b)=>Number(b.at)-Number(a.at));
+  h += '<div class="top-sec">Мои экспрессы ('+list.length+')</div>';
+  h += list.length ? historyOverview(list,e=>expHistoryState(e,pm),e=>expMoney(e,pm))+historySections(list,e=>expHistoryState(e,pm),e=>expCard(e,pm,exps.indexOf(e)+1),e=>expMoney(e,pm),'express') : `<div class="status-msg">${exps.length ? 'По фильтру экспрессов нет.' : 'Экспрессов нет. Соберите экспресс во вкладке «🎯 Экспресс» и нажмите «✅ Подтвердить экспресс».'}</div>`;
   return h;
 }
 function renderHistory(){ return hfBar()+trashEntry('express') + `<div id="hBody">${histBody()}</div>`; }
