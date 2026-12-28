@@ -1,0 +1,30 @@
+name: Draw research (isolated holdout)
+on:
+  push:
+    branches: [chat-v325-draw-research]
+    paths: ['lab/draw-*.cjs', '.github/workflows/draw-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/draw-research.cjs
+      - run: node lab/draw-run.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: draw-research
+          path: |
+            sealed-draw/
+            draw-input/
+          retention-days: 14
+          if-no-files-found: warn

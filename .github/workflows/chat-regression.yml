@@ -39,6 +39,7 @@ jobs:
           node tests/market-lab.cjs
           node lab/asof-pack.cjs
           node tests/asof.cjs
+          node tests/draw-research.cjs
           node --check server.js
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
