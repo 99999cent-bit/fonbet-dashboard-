@@ -24,3 +24,16 @@ const known=Array.from({length:160},()=>({known:true,y:1,p,q:[[.2,.6,.2],[.6,.2,
 const later={known:false,y:0,p,q:[[.02,.96,.02],[.9,.05,.05],[.98,.01,.01]]};
 assert.equal(choose([{out:known},{out:[...known,...Array(1000).fill(later)]}]).idx,0);
 console.log('PASS draw offset, deterministic fit, offline child, forbidden fields, dated partitions, late-label exclusion');
+// Incomplete provider data must stay incomplete, not shrink the planned holdout.
+const {parseSeason,summarize}=require('../lab/draw-run.cjs');
+const match={leagueShortcut:'bl3',leagueSeason:2024,matchID:1,matchDateTimeUTC:'2024-08-03T12:00:00Z',team1:{teamId:1},team2:{teamId:2},matchIsFinished:true,matchResults:[{resultTypeID:2,pointsTeam1:1,pointsTeam2:0}],lastUpdateDateTime:'2024-08-03T16:00:00Z'};
+const missing=parseSeason([match], 'bl3',2024);
+assert.equal(missing.inventory.expected,380);assert.equal(missing.inventory.missing,379);
+assert.equal(parseSeason([], 'bl3',2024).inventory.missing,380);
+const unfinished=parseSeason([{...match,matchIsFinished:false}],'bl3',2024);
+assert.equal(unfinished.rows[0].score,null);assert.equal(unfinished.rows[0].at,null);
+assert.throws(()=>parseSeason([match,{...match,matchID:2}],'bl3',2024));
+assert.throws(()=>parseSeason([match],'bl1',2024));
+assert.equal(summarize({total:760,archived:1,out:[{p,f:p,q:[p],y:0}]},[zero]).coverage,1/760);
+assert.equal(summarize({total:760,archived:0,out:[]},[zero]).base.accuracy,null);
+console.log('PASS incomplete archives, no invented outcomes, fixed full-season denominator');
