@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798424791484,
+  "updatedAt": 1798435307872,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -293,31 +293,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798424786450,
+      "at": 1798435302050,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 10
     },
     "de.1": {
-      "at": 1798424786450,
+      "at": 1798435302050,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798424786450,
+      "at": 1798435302050,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798424786450,
+      "at": 1798435302050,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798424786450,
+      "at": 1798435302050,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -447,7 +447,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798424786450,
+      "updatedAt": 1798435302050,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -707,7 +707,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798424786450,
+          "at": 1798435302050,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -770,7 +770,7 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798424791480,
+      "updatedAt": 1798435307870,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 10,
@@ -1062,48 +1062,58 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798424789381,
+          "at": 1798435305410,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
+          "resultAgeDays": 7,
           "fixtures": "ok",
           "fixtureError": null,
+          "fixtureThrough": "2026-12-27",
           "prior": 380
         },
         "de.1": {
-          "at": 1798424789912,
+          "at": 1798435306002,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
+          "resultAgeDays": 8,
           "fixtures": "ok",
           "fixtureError": null,
+          "fixtureThrough": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1798424790421,
+          "at": 1798435306591,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
+          "resultAgeDays": 15,
           "fixtures": "ok",
           "fixtureError": null,
+          "fixtureThrough": null,
           "prior": 306
         },
         "es.1": {
-          "at": 1798424790954,
+          "at": 1798435307252,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
+          "resultAgeDays": 7,
           "fixtures": "ok",
           "fixtureError": null,
+          "fixtureThrough": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1798424791475,
+          "at": 1798435307868,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
+          "resultAgeDays": 8,
           "fixtures": "ok",
           "fixtureError": null,
+          "fixtureThrough": null,
           "prior": 380
         }
       },
@@ -1149,9 +1159,25 @@
       },
       "source": "football-data-csv",
       "observed": 46,
+      "recordedObserved": 46,
+      "unobservedRecords": 0,
       "scheduleAvailable": true,
+      "fixtureFeed": {
+        "state": "no-future-dates",
+        "first": "2026-12-26",
+        "through": "2026-12-27",
+        "futureRows": 0,
+        "rows": 10
+      },
+      "backlog": {
+        "pastDate": 10,
+        "today": 0,
+        "future": 0,
+        "oldestPast": "2026-12-26"
+      },
+      "newVerified": 0,
       "attempts": 1,
-      "learningReady": true,
+      "learningReady": false,
       "coverage": 1,
       "halves": {
         "available": 36,
