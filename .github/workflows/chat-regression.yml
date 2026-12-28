@@ -45,6 +45,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/chat-mobile-smoke.cjs
       - run: node tests/market-mobile.cjs
+      - run: node tests/history-storage-mobile.cjs
       - name: Verify the new public CSV feed on the integration branch
         if: github.ref == 'refs/heads/chat-v320-halves'
         run: node scripts/chat-csv-probe.cjs
