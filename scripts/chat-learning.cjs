@@ -52,7 +52,7 @@ function advance(st,now){
  st.candidate={id:'cal-'+now,t,proposedAt:now,progress:0,evidence:proof([...train,...held]),checks,train:train.length};
  event(st,now,'propose',{id:st.candidate.id,t,train:train.length,checks});
 }
-function ingest(st,league,previous,current,now,runRetro=true,coverage=LEAGUES){
+function ingest(st,league,previous,current,now,runRetro=true,coverage=LEAGUES,allowCalibration=true){
  const today=iso(now),tomorrow=iso(now+DAY),next=iso(now+2*DAY);
  const rows=lib.chatBlindClean(current),by=new Map(rows.map(r=>[lib.chatBlindKey(r),r])),rawScores=new Map();
  for(const r of current){const k=lib.chatBlindKey(r),s=lib.chatBlindScore(r);if(s){const a=rawScores.get(k)||new Set();a.add(s.join(':'));rawScores.set(k,a);}}
@@ -72,7 +72,7 @@ function ingest(st,league,previous,current,now,runRetro=true,coverage=LEAGUES){
   if(r.date<tomorrow||r.date>next||lib.chatBlindScore(r)||rawScores.get(lib.chatBlindKey(r))?.size)continue;
   const key=league+'|'+lib.chatBlindKey(r);if(journal.has(key))continue;
   const p=lib.chatBlindForecastOne(history,{key,date:r.date,h:r.team1,a:r.team2},league);if(p.skip||!probOK(p.p))continue;
-  const ready=coverage.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3),active=st.active&&st.active.activatedAt<now&&ready?st.active:null;
+  const ready=allowCalibration&&coverage.every(l=>st.sources[l]?.status==='ok'&&now-st.sources[l].at<36*3600e3),active=st.active&&st.active.activatedAt<now&&ready?st.active:null;
   const adaptive=ready?lib.chatAdaptiveApproved(lib.chatAdaptiveStatus(st,scored(st,now)),now):null,reference=active?temp(p.p,active.t):p.p,corrected=adaptive?lib.chatAdaptiveApply(p.p,adaptive.params):null;
   const record={key,league,date:r.date,h:r.team1,a:r.team2,model:MODEL,at:now,raw:p.p,p:corrected||reference,calibrationId:corrected?null:active?.id||null,over:p.over,btts:p.btts,mode:p.mode,score:null,meta:p.meta||null,rank:p.rank||null};
   if(corrected){record.adaptiveId=adaptive.id;record.adaptiveReference=reference;}
