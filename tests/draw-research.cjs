@@ -40,3 +40,12 @@ assert.throws(()=>parseSeason([match],'bl1',2024));
 assert.equal(summarize({total:760,archived:1,out:[{p,f:p,q:[p],y:0}]},[zero]).coverage,1/760);
 assert.equal(summarize({total:760,archived:0,out:[]},[zero]).base.accuracy,null);
 console.log('PASS incomplete archives, no invented outcomes, fixed full-season denominator');
+const fs=require('node:fs'),crypto=require('node:crypto'),file='data/asof-draw.json';
+if(fs.existsSync(file)){
+ const bytes=fs.readFileSync(file),r=JSON.parse(bytes);
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'36ee32f2716d20029a23ab94926e3b46f5a786fe686b4a6cdb115a47525afd1b');
+ assert(r.historicalOnly&&!r.active&&!r.historicalGate);
+ const h=r.external.bl3;assert.equal(h.total,760);assert.equal(h.base.n,670);assert.equal(h.base.n,h.candidates[0].n);
+ assert.equal(h.coverage,h.base.n/h.total);assert.equal(h.base.correct,326);assert.equal(h.candidates[0].correct,327);
+ console.log('PASS published research hash and full holdout denominator');
+}
