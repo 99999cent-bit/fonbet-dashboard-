@@ -32,7 +32,10 @@ assert.equal(missing.inventory.expected,380);assert.equal(missing.inventory.miss
 assert.equal(parseSeason([], 'bl3',2024).inventory.missing,380);
 const unfinished=parseSeason([{...match,matchIsFinished:false}],'bl3',2024);
 assert.equal(unfinished.rows[0].score,null);assert.equal(unfinished.rows[0].at,null);
-assert.throws(()=>parseSeason([match,{...match,matchID:2}],'bl3',2024));
+assert.equal(parseSeason([match,{...match,matchID:2}],'bl3',2024).inventory.quarantine.duplicateFixture,2);
+const wrong=parseSeason([match,{...match,matchID:2,matchDateTimeUTC:'2025-09-09T12:00:00Z'}],'bl3',2024);
+assert.equal(wrong.inventory.archived,1);assert.equal(wrong.inventory.quarantine.outsideSeason,1);
+assert.equal(wrong.inventory.missing,379);
 assert.throws(()=>parseSeason([match],'bl1',2024));
 assert.equal(summarize({total:760,archived:1,out:[{p,f:p,q:[p],y:0}]},[zero]).coverage,1/760);
 assert.equal(summarize({total:760,archived:0,out:[]},[zero]).base.accuracy,null);

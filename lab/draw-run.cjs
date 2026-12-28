@@ -11,17 +11,35 @@ const select=(rows,l,stage)=>rows.filter(r=>stage==='final'?r.season>=2024&&r.se
 const expectedSeason=l=>l==='bl3'?380:306;
 function parseSeason(a,l,y){
  assert(Array.isArray(a),'invalid archive '+l+' '+y);
- const expected=expectedSeason(l);
- assert(l==='bl3'?a.length<=expected:a.length===expected,'unexpected season size '+l+' '+y+' '+a.length);
- const rows=a.map(r=>l==='bl3'&&r.matchIsFinished!==true
-   ? {...ligaRow({...r,matchIsFinished:true,matchResults:[]},l,y),at:null,score:null}
-   : ligaRow(r,l,y));
- const keys=rows.map(g=>JSON.stringify([g.team1,g.team2]));
- assert.equal(new Set(keys).size,keys.length,'duplicate home/away fixture '+l+' '+y);
+ const expected=expectedSeason(l),strict=l!=='bl3',quarantine={};
+ assert(strict?a.length===expected:a.length<=2*expected,'unexpected raw season size '+l+' '+y+' '+a.length);
+ const bad=(kind,n=1)=>{if(strict)throw Error(kind+' '+l+' '+y);quarantine[kind]=(quarantine[kind]||0)+n;};
+ let rows=[];
+ for(const r of a){
+  // Validate fixture identity independently of scores; rows filed under the wrong
+  // season cannot contribute either to past form or to the target denominator.
+  const date=String(r?.matchDateTimeUTC||'').slice(0,10);
+  if(r?.leagueShortcut!==l||+r.leagueSeason!==y){bad('wrongLeagueOrSeason');continue;}
+  if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<y+'-07-01'||date>=(y+1)+(strict?'-08-01':'-07-01')){bad('outsideSeason');continue;}
+  try{
+   if(strict)rows.push(ligaRow(r,l,y));
+   else{
+    // Missing or malformed scores are unavailable labels, NOT missing fixtures.
+    const normalized=r.matchIsFinished===true&&Array.isArray(r.matchResults)?r:{...r,matchIsFinished:true,matchResults:[]};
+    const row=ligaRow(normalized,l,y);
+    if(!row.score)row.at=null;
+    rows.push(row);
+   }
+  }catch(e){if(strict)throw e;bad('invalidFixture');}
+ }
+ const cnt=(xs,key)=>{const a=new Map();for(const x of xs){const k=key(x);a.set(k,(a.get(k)||0)+1);}return a;};
+ const pair=g=>JSON.stringify([g.team1,g.team2]),ids=cnt(rows,g=>g.id),pairs=cnt(rows,pair);
+ rows=rows.filter(g=>{if(ids.get(g.id)>1||pairs.get(pair(g))>1){bad('duplicateFixture');return false;}return true;});
  const roster=new Set(rows.flatMap(r=>[r.team1,r.team2]));
- assert(roster.size<=(l==='bl3'?20:18),'unexpected roster size');
- if(l!=='bl3')assert.equal(roster.size,18,'incomplete development roster');
- return {rows,inventory:{expected,archived:rows.length,missing:expected-rows.length,teams:roster.size,finished:rows.filter(r=>r.score).length,datedResults:rows.filter(r=>r.score&&r.at).length}};
+ if(strict)assert.equal(roster.size,18,'incomplete development roster');
+ else if(roster.size>20||rows.length>expected){bad('inconsistentRoster',rows.length);rows=[];}
+ assert.equal(a.length,rows.length+Object.values(quarantine).reduce((a,b)=>a+b,0));
+ return {rows,inventory:{expected,raw:a.length,archived:rows.length,missing:expected-rows.length,teams:roster.size,finished:rows.filter(r=>r.score).length,datedResults:rows.filter(r=>r.score&&r.at).length,quarantine}};
 }
 async function acquire(l,start,end){
  const rows=[],manifest={};
@@ -67,7 +85,7 @@ function readRows(l){
   const b=fs.readFileSync(input+'/'+key+'.json');assert.equal(hash(b),entry.sha256);
   const a=JSON.parse(b);assert.equal(a.length,entry.count);
   const {rows:seasonRows,inventory}=parseSeason(a,l,+key.slice(-4));
-  for(const [k,v] of Object.entries(inventory))assert.equal(entry[k],v,'inventory mismatch '+key);
+  for(const [k,v] of Object.entries(inventory))assert.deepEqual(entry[k],v,'inventory mismatch '+key);
   rows.push(...seasonRows);
  }
  return rows.sort(sort);
@@ -140,14 +158,17 @@ async function run(){
  validation.forEach((m,i)=>verify(m,dev[i],'validation'));
  const lock={...choice,weights:[weights[choice.idx]],cutoff:cut.validation};
  save(root+'/validation.lock',lock);
+ // Keep the exact pre-holdout training and validation locks from the original run.
+ assert.equal(fs.readFileSync(root+'/train.lock.sha256','utf8'),'cad1de52af55546e464c2842f6c26532e934c7ea3abfcd6b1d1a4f004da0d718');
+ assert.equal(fs.readFileSync(root+'/validation.lock.sha256','utf8'),'c672122250de88f6edb9bbb0568327cc450c3b87e7f245e91d82119bbb9a3454');
  // Held-out division is not downloaded until the experiment's selection is sealed.
  console.log('DRAW LOCK',JSON.stringify({n:training.length,lambda:ridge[choice.idx],validationPassed:choice.validationPassed}));
  const third=await acquire('bl3',2022,2025);
  await replay(third,'bl3','final',lock.weights);
  const holdout=evaluate('bl3','final'),report={historicalOnly:true,active:false,source:'OpenLigaDB (ODbL 1.0)',choice,trainN:training.length,leagues:Object.fromEntries(dev.map((l,i)=>[l,{train:summarize(train[i],[]),validation:summarize(validation[i],weights)}])),external:{bl3:summarize(holdout,lock.weights)}};
  const a=report.external.bl3, c=a.candidates[0];
- report.historicalGate=choice.validationPassed&&a.missing===0&&a.labels===a.total&&a.coverage>=.8&&a.base.n>=300&&c.correct>a.base.correct&&c.brier<a.base.brier&&c.logLoss<a.base.logLoss;
  report.sourceInventory=Object.fromEntries([...dev,'bl3'].map(l=>[l,JSON.parse(read(root+'/'+l+'-sources.json'))]));
+ report.historicalGate=choice.validationPassed&&a.missing===0&&a.labels===a.total&&Object.values(report.sourceInventory?.bl3||{}).every(z=>Object.keys(z.quarantine).length===0)&&a.coverage>=.8&&a.base.n>=300&&c.correct>a.base.correct&&c.brier<a.base.brier&&c.logLoss<a.base.logLoss;
  report.seals={design:fs.readFileSync(root+'/design.json.sha256','utf8'),trainLock:fs.readFileSync(root+'/train.lock.sha256','utf8'),validationLock:fs.readFileSync(root+'/validation.lock.sha256','utf8'),predictions:fs.readdirSync(root).filter(p=>p.endsWith('.jsonl.sha256')).map(p=>[p,fs.readFileSync(root+'/'+p,'utf8')])};
  report.external.bl3.bySeason=Object.fromEntries([2024,2025].map(y=>{
   const subset=holdout.out.filter(x=>x.season===y),counts=holdout.seasonCounts[y];
