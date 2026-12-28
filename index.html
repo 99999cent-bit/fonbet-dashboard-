@@ -554,7 +554,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
   <button class="btn-ai-all" id="exBuild" style="background:#b388ff">🎯 Собрать экспресс</button>
   <div id="exResult"></div>
 </div>
-<div id="matchesContainer"><div class="status-msg">Загрузка...</div></div>
+<div id="storageWarning" class="why" role="alert" hidden style="margin:8px;white-space:normal"></div><div id="matchesContainer"><div class="status-msg">Загрузка...</div></div>
 
 <details class="diag"><summary>🛠 Диагностика данных</summary><pre id="diagOut">Пока нет данных.</pre></details>
 
@@ -1107,7 +1107,9 @@ const pad = n => String(n).padStart(2,'0');
 const clock = (t = Date.now()) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
 /* ================= Инициализация ================= */
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
+  if(!await durableInit())return;
+  openOdds=durableJSON('fb_open',{});scoutCache=durableJSON('fb_scout',{});
   const b = localStorage.getItem('fb_backend'); if (b) $('backendUrl').value = b;
   loadAi();
   const iv = localStorage.getItem('fb_interval'); if (iv) $('intervalSelect').value = iv;
@@ -1481,7 +1483,7 @@ async function fetchFeed(signal){
 
 function backgroundTimeout(ms){if(typeof AbortSignal.timeout==='function')return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;}
 function flushBackgroundState(){
-  try{if(saveSoonT){clearTimeout(saveSoonT);saveSoonT=null;saveStore();}saveExpDraft();}catch(e){}
+  try{if(saveSoonT){clearTimeout(saveSoonT);saveSoonT=null;saveStore();}if(histTimer){clearTimeout(histTimer);histTimer=null;durableWrite([['fb_hist',JSON.stringify(hist)]]);}saveExpDraft();}catch(e){}
 }
 function resumeConnection(force=false){
   if(paused||document.hidden||navigator.onLine===false)return;
@@ -1990,6 +1992,7 @@ function onContainerClick(e){
   const ha = e.target.closest('[data-hact]'); if (ha){ handleHistAct(ha); return; }
   if(handlePickTap(e))return;
   const moreHistory=e.target.closest('[data-history-more]');if(moreHistory){const k=moreHistory.dataset.historyMore;historyLimits[k]=(historyLimits[k]||30)+30;hfRefreshBody();return;}
+  if(e.target.closest('[data-hf-waiting]')){Object.assign(HF,{per:'all',from:'',to:'',res:'pending',q:''});renderMatches();return;}
   const hfr = e.target.closest('[data-hfr]'); if (hfr){ HF.res = hfr.dataset.hfr; renderMatches(); return; }
   const acv = e.target.closest('[data-accv]'); if (acv){ accView = acv.dataset.accv; renderMatches(); return; }
   const acs = e.target.closest('[data-accs]'); if (acs){ accSet = acs.dataset.accs; renderMatches(); return; }
@@ -3000,7 +3003,7 @@ function aiBox(m){
 
 /* ----- база итогов: приложение запоминает итоговые счета матчей, которые видело ----- */
 let histTimer = null;
-function saveHistSoon(){ clearTimeout(histTimer); histTimer = setTimeout(() => { if (importLock) return; try { localStorage.setItem('fb_hist', JSON.stringify(hist)); } catch (e){backupStorageWarning();} }, 2000); }
+function saveHistSoon(){ clearTimeout(histTimer); histTimer = setTimeout(() => { if (importLock) return; try { durableWrite([['fb_hist', JSON.stringify(hist)]]); } catch (e){backupStorageWarning(e);} }, 2000); }
 function addResult(mm, a, b){
   if (!mm || isNaN(a) || isNaN(b)) return;
   const id = String(mm.id); if (hist.some(h => h.id === id)) return;
@@ -3488,7 +3491,7 @@ function statsText(name, S, sk){
 }
 
 /* ================= Движение линии: первый увиденный коэффициент и коэффициент перед стартом ================= */
-let openOdds = (() => { try { return JSON.parse(localStorage.getItem('fb_open') || '{}'); } catch (e){ return {}; } })(), openTimer = null;
+let openOdds = {}, openTimer = null;
 function trackOpenOdds(fresh){
   let ch = false; const now = Date.now();
   fresh.forEach(m => {
@@ -3501,7 +3504,7 @@ function trackOpenOdds(fresh){
   openTimer = setTimeout(() => {
     const lim = Date.now() - 4 * 864e5; Object.keys(openOdds).forEach(k => { if (openOdds[k].t < lim) delete openOdds[k]; });
     const ks = Object.keys(openOdds); if (ks.length > 6000) ks.sort((a, b) => openOdds[a].t - openOdds[b].t).slice(0, ks.length - 6000).forEach(k => delete openOdds[k]);
-    try { localStorage.setItem('fb_open', JSON.stringify(openOdds)); } catch (e){}
+    try { durableWrite([['fb_open', JSON.stringify(openOdds)]]); } catch (e){}
   }, 3000);
 }
 function moveList(m){
@@ -3928,12 +3931,12 @@ const CHECK = {
   volley: 'составы и травмы лидеров, форма, личные встречи, отдых, мотивация',
   other: 'составы или участники, травмы, форма, личные встречи, место проведения, мотивация'
 };
-let scoutCache = (() => { try { return JSON.parse(localStorage.getItem('fb_scout') || '{}'); } catch (e){ return {}; } })();
+let scoutCache = {};
 function saveScout(){
   const ks = Object.keys(scoutCache), lim = Date.now() - 2 * 864e5;
   ks.forEach(k => { if (scoutCache[k].at < lim) delete scoutCache[k]; });
   const left = Object.keys(scoutCache); if (left.length > 120) left.sort((a, b) => scoutCache[a].at - scoutCache[b].at).slice(0, left.length - 120).forEach(k => delete scoutCache[k]);
-  try { localStorage.setItem('fb_scout', JSON.stringify(scoutCache)); } catch (e){}
+  try { durableWrite([['fb_scout', JSON.stringify(scoutCache)]]); } catch (e){}
 }
 function scoutTTL(m){ const left = (m.start || 0) * 1000 - Date.now(); return m.status === 'live' ? 30 * 60e3 : left < 3 * 3600e3 ? 45 * 60e3 : 6 * 3600e3; }
 const whenText = m => m.start ? new Date(m.start * 1000).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' МСК' : 'неизвестно';
@@ -5166,9 +5169,9 @@ const CHAT_STUDY_SOURCES=['openfootball','openligadb','footdata','apifb','fonbet
 const CHAT_HYBRID_SOURCE='fonbet-ssis-hybrid',CHAT_STUDY_JOURNALS=[...CHAT_STUDY_SOURCES,CHAT_HYBRID_SOURCE];
 let chatStudy={},chatStudyBusy=false,chatStudyLast=0,chatStudyNote='',chatStudyRetries=new Map();
 function chatStudyLoad(){
-  try{const x=JSON.parse(localStorage.getItem('fb_chat_study_v1')||'{}');chatStudy=Object.fromEntries(CHAT_STUDY_JOURNALS.flatMap(k=>{const s=x[k];return s?.version===1&&s.model===CHAT_LEARN_MODEL&&Array.isArray(s.rows)?[[k,s]]:[];}));}catch(e){chatStudy={};}
+  try{const x=durableJSON('fb_chat_study_v1',{});chatStudy=Object.fromEntries(CHAT_STUDY_JOURNALS.flatMap(k=>{const s=x[k];return s?.version===1&&s.model===CHAT_LEARN_MODEL&&Array.isArray(s.rows)?[[k,s]]:[];}));}catch(e){chatStudy={};}
 }
-function chatStudySave(){try{localStorage.setItem('fb_chat_study_v1',JSON.stringify(chatStudy));if(typeof document!=='undefined')document.getElementById('goalPanel')?.dispatchEvent(new Event('gm-update'));return true;}catch(e){chatStudyNote='Хранилище переполнено: новые прогнозы не сохранены.';return false;}}
+async function chatStudySave(){try{if(!await durableWrite([['fb_chat_study_v1',JSON.stringify(chatStudy)]]))throw Error('Запись не подтверждена');if(typeof document!=='undefined')document.getElementById('goalPanel')?.dispatchEvent(new Event('gm-update'));return true;}catch(e){chatStudyNote='Хранилище переполнено: новые прогнозы не сохранены.';return false;}}
 function chatStudyState(src){return chatStudy[src]||(chatStudy[src]=chatLocalEngine.fresh());}
 function chatStudyRows(){return Object.values(chatStudy).flatMap(s=>s.rows);}
 function chatStudyNeeds(r,now){return !r.conflict&&r.ms*1000<now-20*60e3&&(!r.score||now-r.ms*1000<14*864e5&&now-(r.checkedAt||r.verifiedAt||0)>12*3600e3);}
@@ -5232,7 +5235,7 @@ async function chatStudyTick(fresh,now=Date.now()){
     const eligible=(fresh||[]).filter(m=>m.status==='upcoming'&&!m.synthetic&&!m.blocked&&m.feedAt>=now-90000&&m.feedAt<=now+5000&&Number(m.start)*1000>=now+600000&&Number(m.start)*1000-now<72*3600e3&&chatMatchDay(m)>=today&&CHAT_V32_LEAGUES.has(chatOpenLeague(m)));
     if(eligible.length){
       const journal=chatStudyState(CHAT_HYBRID_SOURCE);
-      if(chatHybridRegisterEligible(journal,eligible,now)&&!chatStudySave())return;
+      if(chatHybridRegisterEligible(journal,eligible,now)&&!(await chatStudySave()))return;
     }
     const candidates=eligible.filter(m=>(!normal.has(String(m.id))||!mixed.has(String(m.id)))&&now-(chatStudyRetries.get(String(m.id))||0)>30*60e3).sort((a,b)=>Number(normal.has(String(a.id)))-Number(normal.has(String(b.id)))||a.start-b.start).slice(0,5);
     const freshMatch=m=>{const current=matchById[m.id],at=Date.now();return current&&current.status==='upcoming'&&!current.blocked&&!current.synthetic&&chatEventIdentity(m)===chatEventIdentity(current)&&Number(m.start)*1000>=at+600000&&Number.isFinite(current.feedAt)&&current.feedAt<=at&&at-current.feedAt<=90000&&chatMatchDay(m)>=chatLocalEngine.iso(at)?{current,at}:null;};
@@ -5250,7 +5253,7 @@ async function chatStudyTick(fresh,now=Date.now()){
               const st=chatStudyState(S.src),c=chatLearnCorrection(current,S,F,at),r={key:'fonbet|'+id,mid:id,league:S.league,date:chatMatchDay(m),ms:Number(m.start),t1:m.team1,t2:m.team2,t1id:m.t1id,t2id:m.t2id,at,model:CHAT_LEARN_MODEL,raw,p:c?.p||raw,calibrationId:c?.id||null,over:F.dist.reduce((n,[x,y,p])=>n+(x+y>2?p:0),0),btts:F.dist.reduce((n,[x,y,p])=>n+(x>0&&y>0?p:0),0),score:null};
               r.captureVersion='same-day-v1';r.feedAt=current.feedAt;
               if(typeof GoalPanel!=='undefined')r.marketV1=GoalPanel.snapshot(current,S,F,at,st);
-              r.meta=chatMetaPredict(S.metaFeatures,r.raw);r.rank=chatRankPredict(S.rankProb,r.raw);r.race=chatRaceSnapshot(c?.race?c.reference:r.p,r.meta,r.rank);if(c?.race&&r.race){r.race.applied=c.id;r.calibrationId=null;}if(c?.adaptive){r.calibrationId=null;r.adaptiveId=c.id;r.adaptiveReference=c.reference;}r.venue=chatVenueSnapshot(r.p,chatVenuePredict(S.venueFeatures,r.raw));r.lab=chatMathCandidate(r.raw,r.over,r.btts);r.paper=chatPaperCapture(current,S,F,r.p,at);st.rows.push(r);if(!chatStudySave()){st.rows.pop();return;}normal.add(id);
+              r.meta=chatMetaPredict(S.metaFeatures,r.raw);r.rank=chatRankPredict(S.rankProb,r.raw);r.race=chatRaceSnapshot(c?.race?c.reference:r.p,r.meta,r.rank);if(c?.race&&r.race){r.race.applied=c.id;r.calibrationId=null;}if(c?.adaptive){r.calibrationId=null;r.adaptiveId=c.id;r.adaptiveReference=c.reference;}r.venue=chatVenueSnapshot(r.p,chatVenuePredict(S.venueFeatures,r.raw));r.lab=chatMathCandidate(r.raw,r.over,r.btts);r.paper=chatPaperCapture(current,S,F,r.p,at);st.rows.push(r);if(!(await chatStudySave())){st.rows.pop();return;}normal.add(id);
             }
           }
         }
@@ -5260,8 +5263,8 @@ async function chatStudyTick(fresh,now=Date.now()){
         try{await ssisFor(m,false);}catch(e){}
         const checked=freshMatch(m);if(!checked)continue;
         const {current,at}=checked,S=chatSsisHybridStats(current,at),D=chatSsisLeagueStats(current,at),r=chatHybridCaptureRow(current,S,D,at);
-        const journal=chatStudyState(CHAT_HYBRID_SOURCE),seen=journal.eligible?.[id];if(seen){seen.attemptedAt=at;seen.status=r?'captured':'unavailable';if(!r&&!chatStudySave())return;}
-        if(r){const st=chatStudyState(CHAT_HYBRID_SOURCE);if(!st.rows.some(x=>String(x.mid)===id)){st.rows.push(r);if(!chatStudySave()){st.rows.pop();return;}mixed.add(id);}}
+        const journal=chatStudyState(CHAT_HYBRID_SOURCE),seen=journal.eligible?.[id];if(seen){seen.attemptedAt=at;seen.status=r?'captured':'unavailable';if(!r&&!(await chatStudySave()))return;}
+        if(r){const st=chatStudyState(CHAT_HYBRID_SOURCE);if(!st.rows.some(x=>String(x.mid)===id)){st.rows.push(r);if(!(await chatStudySave())){st.rows.pop();return;}mixed.add(id);}}
       }
     }
     chatStudyNote='Проверка '+fmtDT(Date.now())+'.';
@@ -5993,8 +5996,8 @@ function expMoney(ex, pm){
   const s = Number(ex.stake); if (!(s > 0)) return null;
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean);
   const ms = legs.map(predMult), odds = legs.reduce((a, l) => a * (Number(l.odd) || 1), 1);
-  if (ms.some(x => x === 0)) return { stake: s, ret: 0, profit: -s, odds };
-  if(legs.length!==ex.legs.length||!legs.length)return {stake:s,pending:true,potential:s*(Number(ex.total)||1),odds:Number(ex.total)||1};
+  if (!ex.recovered&&ms.some(x => x === 0)) return { stake: s, ret: 0, profit: -s, odds };
+  if(ex.recovered||legs.length!==ex.legs.length||!legs.length)return {stake:s,pending:true,potential:s*(Number(ex.total)||1),odds:Number(ex.total)||1};
   if (ms.some(x => x === null)) return { stake: s, pending: true, potential: s * legs.reduce((a, l, i) => a * (ms[i] === null ? (Number(l.odd) || 1) : ms[i]), 1), odds };
   const k = ms.reduce((a, x) => a * x, 1);
   return { stake: s, ret: s * k, profit: s * k - s, odds };
@@ -6048,6 +6051,7 @@ function resTxt(s, k){
   return pr > 0.004 ? ` · ✅ получено ${rub(s * k)} (${sgnRub(pr)})` : pr < -0.004 ? ` · ❌ потеря ${sgnRub(pr)}` : ` · ↩️ возврат ${rub(s)}`;
 }
 function expMult(ex, pm){
+  if(ex.recovered)return null;
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean), ms = legs.map(predMult);
   if (ms.some(x => x === 0)) return 0;
   if(legs.length!==ex.legs.length||!legs.length)return null;
@@ -6460,13 +6464,13 @@ function renderExpressResult(scroll){
     h += `<div class="bet ${l.risk}" data-mid="${esc(l.id)}"><div class="bet-top"${pickHeadingAttrs(l.id,l.market,l.sub||'')}><b>${i + 1}. ${esc(l.market)}</b><span class="bet-who">→ ${esc(l.desc)}</span><span class="bet-odd">кэф ${esc(l.odd)}</span><span class="bet-risk">${RISK[l.risk]}</span></div><div class="ex-leg-match">${esc(l.title)}</div><div class="bet-why">${esc(l.reason)}</div>${betConditionHtml(matchById[String(l.id)]||l,l.market,l.sub||'',l.conditions)}<div class="bet-actions">${compactFb(matchById[String(l.id)]||{mid:l.id,seg:l.seg,alias:l.alias})}${pickNavButton(l.id,l.market,l.sub||'')}</div>${l.p ? `<div class="why">${l.pm ? 'рынок ' + pct(l.pm) + ' → ' : ''}модель ${pct(l.pbase ?? l.p)}${l.pAI !== null && l.pAI !== undefined ? ' · ИИ ' + pct(l.pAI) : ''} → итог <b>${pct(l.p)}</b> · выгода ${(() => { const e = evOf(l.p, l.push || 0, l.odd); return (e >= 0 ? '+' : '') + Math.round(e * 100) + '%'; })()}</div>` : ''}${l.critic ? `<div class="why">🧐 ${esc(l.critic)}</div>` : ''}</div>`;
   });
   if (!r.saved) h += `<div class="cf-row exp-conf">${stakeCtl('exp:new', r.total.toFixed(2))}<button class="cf-btn" id="exConfirm">✅ Подтвердить экспресс</button></div><div class="hint" style="text-align:left">Экспресс попадёт в «📚 Мои экспрессы» и будет отслеживаться только после подтверждения. Коэффициенты фиксируются на момент подтверждения.</div>`;
-  else h += `<div class="ai-sum">✅ Экспресс подтверждён: ставка ${rub(r.stake)}, общий кэф ${r.total.toFixed(2)}, возможный выигрыш ${rub(r.stake * r.total)}. Слежу за ним во вкладке «📚 Мои экспрессы».</div>`;
+  else h += `<div class="ai-sum">${r.unsaved?'⚠️ Запись на устройство не подтверждена — сохраните резервную копию.':'✅ Экспресс подтверждён:'} ставка ${rub(r.stake)}, общий кэф ${r.total.toFixed(2)}, возможный выигрыш ${rub(r.stake * r.total)}. Слежу за ним во вкладке «📚 Мои экспрессы».</div>`;
   h += `<div class="ai-foot">Собрано в ${clock(r.at)} по коэффициентам на этот момент. Перемножение вероятностей предполагает независимость событий. Связанные исходы могут изменить оценку. ИИ не знает исходов, это не гарантия.</div><button class="btn-more" id="exCopy">📋 Копировать экспресс</button></div>`;
   el.innerHTML = h;
   if (scroll !== false && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-function confirmExpress(){
-  const r = expResult; if (!r || r.state !== 'done' || r.saved) return;
+async function confirmExpress(){
+  const r = expResult; if (!r || r.state !== 'done' || r.saved || r.saving || importLock) return;
   const stake = readStake($('exResult').querySelector('.exp-conf'), 'exp:new');
   if (!(stake > 0)){ toast('Введите сумму ставки'); return; }
   const ids=new Set(), changes=[], gone=[];
@@ -6485,12 +6489,14 @@ function confirmExpress(){
   r.total = r.legs.reduce((a, l) => a * l.odd, 1);
   const X = expressMath(r.legs);
   const meta = { prov: r.prov || '', model: r.model || '', mode: r.mode || 'express', scoutProv: r.scoutProv || '', scoutModel: r.scoutModel || '' };
-  const ex = saveExpress(r.legs, r.summary, r.total, meta);
+  r.saving=true;
+  const ex = saveExpress(r.legs, r.summary, r.total, {...meta,deferSave:true});
   Object.assign(ex, meta, { kind: 'express', stake }); if (X){ ex.prob = X.prob; ex.ev = X.ev; r.X = X; }
-  saveStore(); renderStats();
-  r.saved = ex.eid; r.stake = stake; delete stakeDraft['exp:new']; saveExpDraft();
+  // Mark in memory before awaiting the transaction to prevent duplicate tickets.
+  r.saved = ex.eid; r.stake = stake; delete stakeDraft['exp:new'];
+  const ok=await saveStore();delete r.saving;r.unsaved=!ok;renderStats();
   renderExpressResult();
-  toast(`✅ Экспресс подтверждён: ${rub(stake)} по кэф ${r.total.toFixed(2)} → возможный выигрыш ${rub(stake * r.total)}`);
+  toast(ok?`✅ Экспресс сохранён: ${rub(stake)} по кэф ${r.total.toFixed(2)}`:'Экспресс есть в текущей истории, но запись на устройство не подтверждена. Сохраните резервную копию.');
 }
 /* ================= Сборка экспресса: тот же конвейер, что и разбор одного матча =================
    статистика матч-центра Фонбета → модель → (разведка) → аналитик → (второй расчёт + критик) → итог = модель + доля поправки ИИ */
@@ -6645,7 +6651,8 @@ function expFinalLeg(m, x, c){
     title: `${m.sportIcon} ${m.league} · ${m.team1} — ${m.team2} (${m.status === 'live' ? '🔴 ' + m.score : fmtStart(m)})` };
 }
 function saveExpDraft(){
-  try { if (expResult && expResult.state === 'done' && !expResult.saved){for(const l of expResult.legs||[]){const m=matchById[String(l.id)];if(m){l.t1=m.team1;l.t2=m.team2;l.sk=m.sportKey;l.seg=m.seg;l.alias=m.alias;l.conditions=betConditions(m,l.market,l.sub||'');}}localStorage.setItem('fb_expres',JSON.stringify(expResult));}else localStorage.removeItem('fb_expres'); } catch (e){}
+  if(expResult?.saving||expResult?.saved||importLock)return;
+  try { if (expResult && expResult.state === 'done' && !expResult.saved){for(const l of expResult.legs||[]){const m=matchById[String(l.id)];if(m){l.t1=m.team1;l.t2=m.team2;l.sk=m.sportKey;l.seg=m.seg;l.alias=m.alias;l.conditions=betConditions(m,l.market,l.sub||'');}}return durableWrite([['fb_expres',JSON.stringify(expResult)]]);}else return durableWrite([['fb_expres',null]]); } catch (e){}
 }
 /* Dedicated Chat express pipeline; previous provider pipeline remains intact. */
 async function buildChatExpressResult(list,n,auto,allowedRisk,stage,f=readScan()){
@@ -6834,7 +6841,7 @@ function initExpress(){
     expSel.clear(); [...document.querySelectorAll('.ex-cb')].slice(0, 30).forEach(cb => expSel.add(cb.dataset.id)); rerender();
   });
   $('exBuild').addEventListener('click', buildExpress);
-  try { const d = JSON.parse(localStorage.getItem('fb_expres') || 'null'); if (d && d.state === 'done' && !d.saved && Date.now() - d.at < 6 * 3600e3 && Array.isArray(d.legs)){ expResult = d; renderExpressResult(false); } } catch (e){}
+  try { const d = durableJSON('fb_expres',null); if (d && d.state === 'done' && !d.saved && Date.now() - d.at < 6 * 3600e3 && Array.isArray(d.legs)){ expResult = d; renderExpressResult(false); } } catch (e){}
   document.querySelectorAll('#expressPanel [data-risk]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.risk, next = Object.assign({}, expRisk, { [k]: !expRisk[k] });
     if (!Object.values(next).some(Boolean)) return;
@@ -7026,10 +7033,10 @@ function trashPlan(keys,restore,all,ledger,now){
   for(const key of new Set(keys)){const type=key.slice(0,1),id=key.slice(2);if(type==='p')pred(pmap.get(id));if(type==='a')analysis(amap.get(id));if(type==='e')expr(emap.get(id));}
   return {next:trashNormalize(all,next),affected,changed};
 }
-function trashWriteRecords(all){
-  localStorage.setItem('fb_preds',JSON.stringify(all.p));
-  localStorage.setItem('fb_exps',JSON.stringify(all.e));
-  localStorage.setItem('fb_analyses',JSON.stringify(all.a));
+function trashWriteRecords(all,ledger=trashState){
+  const entries=durableEntries(all,ledger);
+  if(expResult?.saved&&all.e.some(e=>e.eid===expResult.saved))entries.push(['fb_expres',null]);
+  return durableWrite(entries);
 }
 function trashApply(keys,restore=false){
   if(importLock||backupBusy){toast('Сначала завершите перенос данных.');return false;}
@@ -7038,8 +7045,7 @@ function trashApply(keys,restore=false){
   const counts={p:0,a:0,e:0};plan.changed.forEach(k=>counts[k[0]]++);
   const message=(restore?'Восстановить':'Переместить в корзину')+' выбранные записи?\nАнализы: '+counts.a+' · прогнозы/ставки и события экспрессов: '+counts.p+' · экспрессы: '+counts.e+'\n'+(restore?'Записи снова будут учитываться в аналитике.':'Записи будут исключены из статистики, денег и обучения. Экспресс переносится целиком. Это не отменяет реальные ставки у букмекера.');
   if(!window.confirm(message))return false;
-  try{trashWriteRecords(all);localStorage.setItem('fb_trash_state',JSON.stringify(plan.next));}
-  catch(e){backupStorageWarning();toast('Операция отменена: не удалось сохранить корзину.');return false;}
+  const saved=trashWriteRecords(all,plan.next);
   trashPartition(all,plan.next);
   invalidateHistoryCaches();
   if(aiCfg.chatAuto){aiCfg.chatWeights={...CHAT_WEIGHT_DEFAULTS};saveAi();}
@@ -7047,7 +7053,7 @@ function trashApply(keys,restore=false){
   if(expResult?.saved&&trashDeleted('e',expResult.saved)){expResult=null;saveExpDraft();renderExpressResult(false);}
   trashUI.selected.clear();renderChatWeights();saveStore();renderStats();renderAll();
   if(restore)Promise.resolve(syncResults(true)).catch(()=>{});
-  toast(restore?'Записи восстановлены.':'Записи перемещены в корзину.');return true;
+  saved.then(ok=>toast(ok?(restore?'Записи восстановлены.':'Записи перемещены в корзину.'):'Изменения только в памяти. Сохраните резервную копию.'));return true;
 }
 function trashDate(v,seconds=false){const n=Number(v),t=seconds&&n<1e12?n*1000:n;return Number.isFinite(t)&&t>0?t:0;}
 function trashRows(all=trashAll(),ledger=trashState){
@@ -7109,9 +7115,122 @@ function handleTrashChange(e){
   else if(['kind','dateBy','from','to'].includes(b.dataset.trashField)){trashUI[b.dataset.trashField]=b.value;trashUI.selected.clear();trashUI.limit=50;renderMatches();}
 }
 
+/* Personal history is not a cache. Move it out of the small localStorage quota.
+   A single transaction commits all related keys; an old copy is removed only after commit.
+   Per-key compare-and-swap prevents a stale tab from overwriting another tab's changes. */
+const DURABLE_KEYS=new Set(['fb_preds','fb_exps','fb_analyses','fb_trash_state','fb_track','fb_hist','fb_expres','fb_open','fb_scout','fb_chat_study_v1']);
+const DURABLE_MARK='fb_storage_v1';
+let durableDB=null,durableValues=new Map(),durableTail=Promise.resolve(),durableFailure='',durableReady=false;
+function durableRead(k){return durableDB?(durableValues.get(k)??null):localStorage.getItem(k);}
+function durableJSON(k,d){try{return JSON.parse(durableRead(k))??d;}catch(e){return d;}}
+function durableMessage(msg,boot=false){
+  durableFailure=msg;
+  const el=document.getElementById('storageWarning');if(el){el.hidden=false;el.textContent=msg;}
+  const note=document.getElementById('expNote');if(note)note.textContent=msg;
+  if(boot){const host=document.getElementById('matchesContainer');if(host)host.textContent='История не загружена. '+msg;}
+}
+function durableOpen(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('fbPersonalHistory',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('records');
+    req.onsuccess=()=>{req.result.onversionchange=()=>req.result.close();resolve(req.result);};
+    req.onerror=()=>reject(req.error||Error('Не удалось открыть хранилище'));
+    req.onblocked=()=>reject(Error('Хранилище занято другой вкладкой'));
+  });
+}
+function durableReadAll(db){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('records','readonly'),st=tx.objectStore('records'),req=st.openCursor(),values=new Map();
+    req.onsuccess=()=>{const row=req.result;if(row){values.set(row.key,row.value);row.continue();}};
+    tx.oncomplete=()=>resolve(values);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Не удалось прочитать историю'));
+  });
+}
+function durableTransaction(db,changes,expected){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('records','readwrite'),st=tx.objectStore('records');let conflict=false;
+    for(const [k,v] of changes){
+      const req=st.get(k);
+      req.onsuccess=()=>{
+        if((req.result??null)!==(expected.get(k)??null)){conflict=true;tx.abort();return;}
+        if(v===null)st.delete(k);else st.put(v,k);
+      };
+    }
+    tx.oncomplete=resolve;
+    tx.onerror=tx.onabort=()=>reject(conflict?Error('Историю изменила другая вкладка. Сначала сохраните резервную копию, затем откройте одну вкладку.'):tx.error||Error('Запись истории отменена'));
+  });
+}
+async function durableInit(){
+  let foundStored=false;
+  try{
+    if(!window.indexedDB)throw Error('IndexedDB недоступна');
+    const legacy=new Map();for(const k of DURABLE_KEYS){const v=localStorage.getItem(k);if(v!==null)legacy.set(k,v);}
+    const db=await durableOpen(),stored=await durableReadAll(db),changes=new Map();foundStored=stored.size>0;
+    // Interrupted migration may leave identical copies. Never silently replace a divergent copy.
+    for(const [k,v] of legacy){
+      if(stored.has(k)&&stored.get(k)!==v){db.close();throw Error('Найдены разные копии истории (старое окно программы). Не очищайте данные; сохраните резервную копию из открытого старого окна.');}
+      if(!stored.has(k))changes.set(k,v);
+    }
+    if(changes.size)await durableTransaction(db,changes,stored);
+    for(const [k,v] of changes)stored.set(k,v);
+    durableDB=db;durableValues=stored;
+    // The marker makes a failed subsequent IndexedDB open fail closed, not start with an empty history.
+    // If localStorage is already full, free only exact copies that have just been durably committed.
+    try{
+      try{localStorage.setItem(DURABLE_MARK,'1');}
+      catch(e){
+        // Only a committed, byte-identical copy can be removed to make room.
+        const first=[...legacy].sort((a,b)=>b[1].length-a[1].length).find(([k,v])=>localStorage.getItem(k)===v);
+        if(first){localStorage.removeItem(first[0]);try{localStorage.setItem(DURABLE_MARK,'1');}catch(x){try{localStorage.setItem(first[0],first[1]);}catch(y){}throw x;}}
+        else throw e;
+      }
+      for(const [k,v] of legacy)if(localStorage.getItem(k)===v)localStorage.removeItem(k);
+    }catch(e){durableMessage('История перенесена, но прежнее хранилище недоступно. Не очищайте данные сайта.');}
+    durableReady=true;return true;
+  }catch(e){
+    // No fallback to a blank screen with empty records after successful migration.
+    let migrated=false;try{migrated=localStorage.getItem(DURABLE_MARK)==='1';}catch(x){migrated=true;}
+    if(migrated||foundStored||String(e.message).includes('разные копии')){durableMessage('Не удалось открыть сохранённую историю: '+e.message+' Не очищайте память сайта. Закройте лишние вкладки и обновите страницу.',true);return false;}
+    durableReady=true;durableMessage('Расширенное хранилище недоступно. История остаётся в прежней памяти браузера; сохраните резервную копию.');return true;
+  }
+}
+function durableWrite(entries){
+  const values=new Map(entries);
+  const task=async()=>{
+    try{
+      if(durableDB){
+        // If a still-open old version uses localStorage, stop rather than discard its copy.
+        for(const k of values.keys()){const old=localStorage.getItem(k);if(old!==null&&old!==(durableValues.get(k)??null))throw Error('Обнаружена запись старой вкладки; сохраните резервную копию и закройте её.');}
+        const changes=new Map([...values].filter(([k,v])=>v!==(durableValues.get(k)??null)));
+        if(changes.size)await durableTransaction(durableDB,changes,durableValues);
+        for(const [k,v] of changes){if(v===null)durableValues.delete(k);else durableValues.set(k,v);}
+      }else{
+        const before=new Map([...values.keys()].map(k=>[k,localStorage.getItem(k)]));
+        try{for(const [k,v] of values){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}}
+        catch(e){for(const [k,v] of before)try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(x){}throw e;}
+      }
+      return true;
+    }catch(e){backupStorageWarning(e);return false;}
+  };
+  const result=durableTail.then(task);durableTail=result.catch(()=>false);return result;
+}
+function durableEntries(all,ledger=trashState){
+  return [['fb_preds',JSON.stringify(all.p)],['fb_exps',JSON.stringify(all.e)],['fb_analyses',JSON.stringify(all.a)],['fb_track',JSON.stringify(track)],['fb_trash_state',JSON.stringify(ledger)]];
+}
+function recoverExpressRecords(ps,es){
+  const byId=new Map(es.map(e=>[String(e.eid),e])),groups=new Map();
+  for(const p of ps)if(p.eid&&p.pid&&p.src==='express'){
+    const id=String(p.eid);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(p);
+  }
+  for(const [eid,legs] of groups){
+    if(byId.has(eid))continue;
+    // A previous quota failure could save legs but not the ticket. Preserve what is known; no guessed stake or settlement.
+    es.push({eid,at:Math.min(...legs.map(p=>Number(p.at)||Date.now())),legs:legs.map(p=>p.pid),recovered:true});
+  }
+}
 function loadStore(){
-  const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e){ return d; } };
+  const get = durableJSON;
   preds = get('fb_preds', []); exps = get('fb_exps', []); track = get('fb_track', {}); analyses = get('fb_analyses', []); hist = get('fb_hist', []);
+  recoverExpressRecords(preds,exps);
   try{trashPartition({p:preds,a:analyses,e:exps},get('fb_trash_state',{}));invalidateHistoryCaches();}catch(e){toast('Не удалось прочитать корзину: '+e.message);}
 }
 /* ----- перенос данных между устройствами ----- */
@@ -7119,12 +7238,12 @@ function loadStore(){
 const KEY_ITEMS=/^fb_(ai_keys|ai_idx|ai_info|keys|key_idx|gemini)$/;
 const MERGE_ID={fb_preds:'pid',fb_exps:'eid',fb_analyses:'aid',fb_hist:'id'};
 let backupBusy=false,backupWarnAt=0;
-function backupStorageWarning(){
-  if(Date.now()-backupWarnAt<60000)return;backupWarnAt=Date.now();
-  const msg='Память браузера заполнена или недоступна. Сохраните полную резервную копию сейчас, не закрывая страницу.';
-  const el=$('expNote');if(el)el.textContent=msg;toast(msg);
+function backupStorageWarning(error){
+  const msg='Не удалось сохранить данные браузера: '+(error?.message||'память заполнена или недоступна')+'. Сохраните полную резервную копию сейчас, не закрывая страницу.';
+  durableMessage(msg);
+  if(Date.now()-backupWarnAt<60000)return;backupWarnAt=Date.now();toast(msg);
 }
-function backupKey(k,withKeys){return /^fb_[a-zA-Z0-9_]+$/.test(k)&&k!=='fb_devid'&&(withKeys||!KEY_ITEMS.test(k));}
+function backupKey(k,withKeys){return /^fb_[a-zA-Z0-9_]+$/.test(k)&&k!=='fb_devid'&&k!==DURABLE_MARK&&(withKeys||!KEY_ITEMS.test(k));}
 function backupPreferences(){
   const fields={};for(const id of ['dateMode','dateCustom','dateEnd','timeFrom','timeTo','searchInput','stPeriod','stFrom','stTo'])fields[id]=$(id).value;
   return {fields,expScope,expN,expRisk:{...expRisk},expSel:[...expSel],stakeDraft:{...stakeDraft},currentSport,HF:{...HF},reportMode,reportState};
@@ -7152,6 +7271,7 @@ function backupChoose(key,a,b){
     const timeline=new Map();for(const x of [...(a.timeline||[]),...(b.timeline||[])])timeline.set(JSON.stringify(x),x);
     return {...other,...winner,snapshot:winner.snapshot||other.snapshot||null,bets:[...bets.values()],timeline:[...timeline.values()].sort((x,y)=>(x.t||0)-(y.t||0))};
   }
+  if(key==='fb_exps'&&!!a.recovered!==!!b.recovered){const full=a.recovered?b:a;return {...full};}
   if(key==='fb_exps')return {...b,...a,stake:Number(a.stake)>0?a.stake:b.stake,legs:[...new Set([...(a.legs||[]),...(b.legs||[])])]};
   return {...b,...a};
 }
@@ -7178,11 +7298,12 @@ function backupSnapshot(withKeys){
   const data=Object.create(null);
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(backupKey(k,withKeys))data[k]=localStorage.getItem(k);}
   // Read directly from memory, including changes waiting for debounced storage writes.
-  const all=trashAll();const current={fb_preds:all.p,fb_exps:all.e,fb_analyses:all.a,fb_trash_state:trashState,fb_track:track,fb_hist:hist,fb_ai:aiCfg,fb_open:openOdds,fb_scout:scoutCache,fb_afb_used:afbUsed,fb_transfer_ui:backupPreferences()};
+  const all=trashAll();const current={fb_chat_study_v1:{...durableJSON('fb_chat_study_v1',{}),...chatStudy},fb_preds:all.p,fb_exps:all.e,fb_analyses:all.a,fb_trash_state:trashState,fb_track:track,fb_hist:hist,fb_ai:aiCfg,fb_open:openOdds,fb_scout:scoutCache,fb_afb_used:afbUsed,fb_transfer_ui:backupPreferences()};
   current.fb_scan_filters={sports:[...scanSports],types:[...expTypes],policy:$('scanPolicy').value,min:$('scanMin').value,limit:$('scanLimit').value,topN:$('scanTopN').value};
   for(const [k,id] of [['fb_backend','backendUrl'],['fb_tracker','trackerUrl'],['fb_interval','intervalSelect'],['fb_src','srcMode'],['fb_anmode','anMode'],['fb_arc_days','arcDays'],['fb_stake_def','stakeDef']])data[k]=$(id).value;
   data.fb_detail=$('detailChk').checked?'1':'0';
   if(withKeys){current.fb_ai_keys=aiKeys;current.fb_ai_idx=aiIdx;}
+  if(durableRead('fb_expres')!==null)data.fb_expres=durableRead('fb_expres');
   if(expResult&&expResult.state==='done'&&!expResult.saved)current.fb_expres=expResult;
   else if(expResult&&expResult.saved)delete data.fb_expres;
   for(const [k,v] of Object.entries(current))data[k]=JSON.stringify(v);
@@ -7249,10 +7370,13 @@ async function importAll(file){
     if(!window.confirm('Восстановить резервную копию от '+String(j.at||'').slice(0,10)+'? История объединится без дублирования идентификаторов, настройки из файла загрузятся. '+(j.keys?'Ключи из файла заменят текущие.':'Текущие ключи сохранятся.')+(j.v===1?' Старый формат: спортивный архив отсутствует.':'')))return;
     importLock=true;
     const {plan,incoming}=backupPlan(j);
-    rollback=new Map([...plan.keys()].map(k=>[k,localStorage.getItem(k)]));
+    await durableTail;
+    const heavy=[...plan].filter(([k])=>DURABLE_KEYS.has(k)),small=[...plan].filter(([k])=>!DURABLE_KEYS.has(k));
+    rollback=new Map(small.map(([k])=>[k,localStorage.getItem(k)]));
     applied=true;
-    for(const [k,v] of plan)localStorage.setItem(k,v);
+    for(const [k,v] of small)localStorage.setItem(k,v);
     await backupWriteArchive(incoming);
+    if(heavy.length&&!await durableWrite(heavy))throw Error('Не удалось сохранить историю из копии');
     success=true;note.textContent='Восстановлено разделов: '+plan.size+', дней архива из файла: '+incoming.length+'. Перезапуск…';
     setTimeout(()=>location.reload(),600);
   }catch(e){
@@ -7319,12 +7443,9 @@ function notifyChanges(){
 }
 let importLock = false;
 function saveStore(){
-  if (importLock) return;
+  if (importLock) return Promise.resolve(false);
   try { notifyChanges(); } catch (e){}
-  try {
-    trashWriteRecords(trashAll());
-    localStorage.setItem('fb_track', JSON.stringify(track));
-  } catch (e){backupStorageWarning();}
+  try{const r=expResult;return trashWriteRecords(trashAll()).then(ok=>{if(ok&&r?.saved&&r.unsaved){r.unsaved=false;if(expResult===r)renderExpressResult(false);}return ok;});}catch(e){backupStorageWarning(e);return Promise.resolve(false);}
 }
 function snap(m){
   const [a, b] = String(m.score).split(':').map(x => parseInt(x, 10));
@@ -7359,7 +7480,7 @@ function saveExpress(legs, summary, total, meta){
       aiProv: meta.prov, aiModel: meta.model, aiMode: meta.mode, sProv: meta.scoutProv, sModel: meta.scoutModel });
     p.eid = ex.eid; p.snapshot=l.snapshot||null;p.analysisOdd=l.analysisOdd??l.odd; preds.push(p); ex.legs.push(p.pid);
   });
-  exps.push(ex); saveStore(); renderStats();
+  exps.push(ex); if(!meta.deferSave){saveStore(); renderStats();}
   return ex;
 }
 function recordSingle(m){
@@ -7430,7 +7551,7 @@ function settleMatch(mid, how){
   const t = track[mid]; if (!t) return;
   const stale = how === 'gone' || !Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b<0;
   preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
-    if (stale){ p.state = 'unknown'; p.note = 'Матч исчез из ленты или счёт недоступен. Ожидается официальный результат Фонбета.'; }
+    if (stale){ if(Number(p.ms)>0&&(Number(p.ms)<1e12?Number(p.ms)*1000:Number(p.ms))>Date.now())return; p.state = 'unknown'; p.note = 'Матч исчез из ленты или счёт недоступен. Ожидается официальный результат Фонбета.'; }
     else {
       p.state = evalPred(p, t);
       const sc = p.sub ? t.subs[normName(p.sub)] : t;
@@ -7458,6 +7579,8 @@ function backfillMonitoring(byId){
 function updateTracking(fresh, healthy){
   const byId = {}; fresh.forEach(m => byId[String(m.id)] = m);
   backfillMonitoring(byId); fbFill(byId);
+  // Recover the monitoring state for a previously missing match which is back in the line.
+  for(const p of preds){const m=byId[p.mid];if(p.state==='unknown'&&!p.final&&!p.manual&&/^Матч исчез из ленты/.test(p.note||'')&&m&&['upcoming','live'].includes(m.status)){p.state='pending';p.note='';}}
   const pend = new Set([...preds.filter(p => p.state === 'pending').map(p => p.mid),...activeAnalyses().filter(a=>!a.ended&&a.snapshot?.evaluation).map(a=>a.mid)]);
   Object.keys(track).forEach(k => { if (!pend.has(k)) delete track[k]; });
   if (!pend.size){ saveStore(); return; }
@@ -7987,13 +8110,20 @@ async function resolveViaSearch(force){
   if (force) toast(ok ? `🔎 Итоги найдены: ${ok}` : 'Итоги пока не найдены');
 }
 
+function expressLegWaiting(p,now=Date.now()){
+  const tone=historyState(p);if(tone==='cancelled')return false;
+  if(tone==='pending')return true;
+  if(tone!=='unknown'||p.final)return false;
+  const m=matchById[String(p.mid)],start=Number(m?.start||p.ms||0);
+  return m?.status==='live'||m?.status==='upcoming'||(!m&&start>0&&(start<1e12?start*1000:start)>now);
+}
 function expStatus(ex, pm){
   const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean);
   if(!legs.length)return 'unknown';
   const mult=expMult(ex,pm);
   if(mult!==null)return mult>1+1e-9?'won':mult<1-1e-9?'lost':'void';
-  if(legs.length!==ex.legs.length)return 'unknown';
-  if(legs.some(l=>l.state==='pending'))return 'pending';
+  if(legs.some(l=>expressLegWaiting(l)))return 'pending';
+  if(legs.length!==ex.legs.length||ex.recovered)return 'unknown';
   return 'unknown';
 }
 function expHistoryState(ex,pm){
@@ -8416,10 +8546,10 @@ function reportLeg(p,showReason){
 }
 function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
-  const e=row.e,missing=e.legs.length-row.legs.length,t=tally(row.legs.map(historyState));
+  const e=row.e,missing=e.legs.length-row.legs.length,legState=p=>expressLegWaiting(p)?'pending':historyState(p),t=tally(row.legs.map(legState));
   const summary='<div class="report-dates">'+reportDateCell('Экспресс внесён',reportDate(e.at))+reportDateCell('Общий коэффициент',reportDecimal(e.total))+'</div>'+
     '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.cancelled?' · Отменены: '+t.cancelled:'')+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+ (row.state==='cancelled'?historyMoney(row.money,row.state,e.stake):reportFinance(row.money));
-  const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+historyGroups(row.legs,historyState).map(g=>'<section class="history-leg-group"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(p=>reportLeg(p,true)).join('')+'</section>').join('');
+  const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(e.recovered?'<div class="report-sub">Восстановлены только сохранившиеся события, полный состав и сумма не подтверждены.</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+historyGroups(row.legs,legState).map(g=>'<section class="history-leg-group"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(p=>reportLeg(p,true)).join('')+'</section>').join('');
   return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>',null,expHistoryLabel(e,new Map(row.legs.map(p=>[p.pid,p])),row.state));
 }
 function rememberReportCards(el){
@@ -8472,7 +8602,7 @@ function initStats(){
   loadStore();
   renderChatWeights();
   preds.forEach(p => { if (p.src === 'single' && !p.aid && p.virtual===undefined && !(Number(p.stake)>0)) p.virtual = true; });
-  if (!localStorage.getItem('fb_srchfix')){ preds.forEach(p => { p.srchN = 0; p.srchAt = 0; }); localStorage.setItem('fb_srchfix', '1'); }
+  if (!localStorage.getItem('fb_srchfix')){ preds.forEach(p => { p.srchN = 0; p.srchAt = 0; }); try{localStorage.setItem('fb_srchfix', '1');}catch(e){backupStorageWarning(e);} }
   $('stPeriod').addEventListener('change', () => { const c = $('stPeriod').value === 'custom'; $('stFrom').style.display = c ? '' : 'none'; $('stTo').style.display = c ? '' : 'none'; renderStats(); renderMatches(); });
   ['stFrom', 'stTo'].forEach(id => $(id).addEventListener('input', () => { renderStats(); renderMatches(); }));
   $('statsBar').addEventListener('toggle',e=>{if(e.target===$('statsBar')){if($('statsBar').open)renderStats();return;}const card=e.target;if(card.matches?.('details[data-report-card]')&&card.isConnected){const btn=card.querySelector(':scope > summary [data-report-prob]');if(btn)btn.setAttribute('aria-expanded',String(card.open));}},true);
@@ -8588,7 +8718,7 @@ function applyScore(mid, a, b, via){
   toast(n ? `Счёт ${a}:${b} применён, проверено ставок: ${n}` : 'Нет ставок, которые можно проверить по счёту');
 }
 function legHtml(p){
-  const outcomeInfo=pickResult(p),cancelled=outcomeInfo.tone==='cancelled';
+  const base=pickResult(p),outcomeInfo=expressLegWaiting(p)&&base.tone==='unknown'?{...base,tone:'pending',label:'Ожидает сведения / начала'}:base,cancelled=outcomeInfo.tone==='cancelled';
   return `<div class="hx-leg ${p.state}" data-outcome="${outcomeInfo.tone}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
     <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}${betConditionHtml(p,p.market,p.sub,p.conditions)}
     <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
@@ -8596,18 +8726,19 @@ function legHtml(p){
 }
 function expCard(ex,pm,no){
   const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean),tone=expHistoryState(ex,pm),M=expMoney(ex,pm);
-  const odds=Number(ex.total)||legs.reduce((a,l)=>a*(Number(l.odd)||1),1),missing=ex.legs.length-legs.length;
-  const counts=historyGroups(legs,historyState).map(g=>g.title+' '+g.rows.length).join(' · ');
+  const odds=ex.recovered?null:Number(ex.total)||legs.reduce((a,l)=>a*(Number(l.odd)||1),1),missing=ex.legs.length-legs.length;
+  const legState=p=>expressLegWaiting(p)?'pending':historyState(p);
+  const counts=historyGroups(legs,legState).map(g=>g.title+' '+g.rows.length).join(' · ');
   const title='Экспресс #'+no+' · '+ex.legs.length+' '+plural(ex.legs.length,'событие','события','событий');
   const meta='<div class="history-ticket-meta">'+esc(fmtDT(ex.at)+' · общий кэф '+reportDecimal(odds))+'</div>'+
     '<div class="history-ticket-pick">'+esc(legs.slice(0,2).map(p=>p.t1+' — '+p.t2).join(' / ')+(legs.length>2?' · ещё '+(legs.length-2):''))+'</div>'+
-    (counts?'<div class="history-ticket-meta">'+esc(counts)+'</div>':'')+(missing?'<div class="history-ticket-meta">Недоступно событий: '+missing+'</div>':'');
+    (counts?'<div class="history-ticket-meta">'+esc(counts)+'</div>':'')+(ex.recovered?'<div class="history-ticket-meta">Восстановлены сохранившиеся события. Полный состав и сумма не подтверждены.</div>':'')+(missing?'<div class="history-ticket-meta">Недоступно событий: '+missing+'</div>':'');
   let detail=aiTagHtml(ex)+(ex.summary?'<div class="why">'+esc(ex.summary)+'</div>':'');
-  if(tone!=='cancelled'){
+  if(tone!=='cancelled'&&!ex.recovered&&!missing){
     if(!M&&['won','lost','void'].includes(tone))detail+='<div class="cf-row">'+lateStakeCtl('ex:'+ex.eid,odds.toFixed(2),expMult(ex,pm))+'</div>';
     else if(tone==='pending')detail+='<div class="cf-row">'+stakeCtl('ex:'+ex.eid,odds.toFixed(2),ex.stake)+'</div>';
   }
-  detail+=historyGroups(legs,historyState).map(g=>'<section class="history-leg-group" data-leg-category="'+g.key+'"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(legHtml).join('')+'</section>').join('');
+  detail+=historyGroups(legs,legState).map(g=>'<section class="history-leg-group" data-leg-category="'+g.key+'"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(legHtml).join('')+'</section>').join('');
   detail+='<button class="hx-del" data-hact="delex" data-eid="'+esc(ex.eid)+'">В корзину экспресс</button>';
   return historyTicket('ticket-e-'+ex.eid,tone,title,expHistoryLabel(ex,pm,tone),meta,historyMoney(M,tone,ex.stake),detail);
 }
@@ -8631,8 +8762,8 @@ function histBody(){
   const rg = hfRange(), pm = new Map(activePreds().map(p => [p.pid, p]));
   const exL = activeExps().filter(e => {
     const legs = e.legs.map(id => pm.get(id)).filter(Boolean);
-    const t = legs.length ? Math.min(...legs.map(evTime)) : e.at;
-    return t >= rg.from && t <= rg.to && hfMatchQ(legs.map(hfText).join(' ')) && hfResOk(expHistoryState(e, pm));
+    const ts=legs.length?legs.map(evTime):[e.at];
+    return ts.some(t=>t>=rg.from&&t<=rg.to) && hfMatchQ(legs.map(hfText).join(' ')) && hfResOk(expHistoryState(e, pm));
   });
   const legsAll = []; exL.forEach(e => e.legs.forEach(id => { const p = pm.get(id); if (p) legsAll.push(p); }));
   let h = tallyHtml('Экспрессы:', tally(exL.map(e => expHistoryState(e, pm)))) + tallyHtml('События в них:', tally(legsAll.map(historyState)));
@@ -8641,7 +8772,8 @@ function histBody(){
   h=historyPanel('express-analytics','📈 Аналитика экспрессов',h);
   h += searchBar();
   const list=exL.slice().sort((a,b)=>Number(b.at)-Number(a.at));
-  h += '<div class="top-sec">Мои экспрессы ('+list.length+')</div>';
+  const waiting=activeExps().filter(e=>expHistoryState(e,pm)==='pending').length;
+  h += '<div class="top-sec">Мои экспрессы ('+list.length+')</div><div class="ex-row"><button data-hf-waiting="1">⏳ Все ожидающие ('+waiting+')</button></div>';
   h += list.length ? historyOverview(list,e=>expHistoryState(e,pm),e=>expMoney(e,pm))+historySections(list,e=>expHistoryState(e,pm),e=>expCard(e,pm,exps.indexOf(e)+1),e=>expMoney(e,pm),'express') : `<div class="status-msg">${exps.length ? 'По фильтру экспрессов нет.' : 'Экспрессов нет. Соберите экспресс во вкладке «🎯 Экспресс» и нажмите «✅ Подтвердить экспресс».'}</div>`;
   return h;
 }
