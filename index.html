@@ -1991,7 +1991,7 @@ function onContainerClick(e){
   const hfr = e.target.closest('[data-hfr]'); if (hfr){ HF.res = hfr.dataset.hfr; renderMatches(); return; }
   const acv = e.target.closest('[data-accv]'); if (acv){ accView = acv.dataset.accv; renderMatches(); return; }
   const acs = e.target.closest('[data-accs]'); if (acs){ accSet = acs.dataset.accs; renderMatches(); return; }
-  const om = e.target.closest('[data-omid]'); if (om && !e.target.closest('button, summary, details, a, input')){ openMatchModal(om.dataset.omid); return; }
+  const om = e.target.closest('[data-omid]'); if (om && !e.target.closest('button, summary, a, input, select, textarea, label')){ openMatchModal(om.dataset.omid); return; }
   const act = e.target.closest('[data-act]');
   if (act){
     if (act.dataset.act === 'more'){ const k = act.dataset.sport; sportLimit[k] = (sportLimit[k] || 40) + 40; renderMatches(); return; }
@@ -6113,7 +6113,7 @@ function hfRange(){
     default: return { from: 0, to: Infinity };
   }
 }
-const evTime = x => x.ms ? x.ms * 1000 : x.at;
+const evTime = x => {const t=Number(x.ms);return t>0?(t>=1e12?t:t*1000):Number(x.at)||0;};
 const dTxt = ts => { const d = new Date(ts); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 function hfText(x){ return `${x.t1} ${x.t2} ${x.league || ''} ${dTxt(evTime(x))} ${x.market || ''}`.toLowerCase(); }
 function hfMatchQ(text){ const q = HF.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(t => text.includes(t)); }
@@ -6166,7 +6166,7 @@ function historyMoney(M,tone,stake){
 function historyOverview(rows,stateOf,moneyOf){
   if(!rows.length)return '';
   const m=moneySum(rows.filter(r=>stateOf(r)!=='cancelled').map(moneyOf));
-  const unknown=rows.filter(r=>!(Number(moneyOf(r)?.stake)>0)).length;
+  const unknown=rows.filter(r=>r.kind!=='forecast'&&!(Number(moneyOf(r)?.stake)>0)).length;
   return '<div class="history-overview">'+
     '<div><small>Чистый выигрыш</small><b class="good">'+posR(m.wonAmt)+'</b></div>'+
     '<div><small>Проигрыш</small><b class="bad">'+negR(m.lostAmt)+'</b></div>'+
@@ -7660,6 +7660,7 @@ function analysisCard(A,row){
     detail='<div>'+fbBtn(A,true)+analysisQualityLabel(A)+'</div>'+aiTagHtml(A)+
       (A.summary?'<div class="ai-sum">'+esc(A.summary)+'</div>':'')+
       (A.recheck?'<div class="hx-n">'+esc(A.recheck)+'</div>':'')+savedEvidenceHtml(A)+
+      (A.chatModules ? `<details class="man"><summary>🤖 Подробности четырёх модулей Chat</summary><div class="why"><b>Аналитик команд</b><br>${esc((A.chatModules.teams && A.chatModules.teams.summary) || 'Нет отдельного вывода')}<br><br><b>Аналитик игроков</b><br>${esc((A.chatModules.players && A.chatModules.players.summary) || 'Нет отдельного вывода')}<br><br><b>Независимая математика</b><br>${esc((A.chatModules.math && A.chatModules.math.summary) || 'Нет отдельного вывода')}<br><br><b>Критик</b><br>${esc((A.chatModules.critic && (A.chatModules.critic.notes || A.chatModules.critic.summary)) || 'Нет замечаний')}</div>${A.chatWeights ? `<div class="hint">Веса факторов на момент анализа: ${esc(Object.entries(A.chatWeights).map(([k,v])=>`${CHAT_WEIGHT_LABELS[k]||k} ${v}%`).join(' · '))}</div>` : ''}</details>` : '')+
       (tl?'<div class="tl">Ход матча: '+tl+'</div>':'')+analysisBetHtml(A,b,i);
   }else detail=legHtml(p);
   detail+='<div class="cf-row"><button class="cf-btn ghost" data-cact="open" data-mid="'+esc(p.mid)+'">Открыть матч</button><button class="cf-btn ghost" data-hact="delpred" data-pid="'+esc(p.pid)+'">В корзину эту ставку</button></div>';
@@ -8421,7 +8422,7 @@ function renderPredictionReport(period){
   rememberReportCards(el);
   const rows=reportItems(preds,exps,period),real=rows.filter(x=>x.kind!=='forecast'),virt=rows.filter(x=>x.kind==='forecast');
   const rt=tally(real.map(x=>x.state)),vt=tally(virt.map(x=>x.state)),sc=$('statsSummary');
-  if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.unknown?' · без итога '+rt.unknown:'');
+  if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.void?' · возвраты '+rt.void:'')+(rt.cancelled?' · отменены '+rt.cancelled:'')+(rt.unknown?' · без итога '+rt.unknown:'');
   if(!$('statsBar').open){el.innerHTML='';return;}
   const options=[['real','Мои ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
   const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':x.kind!=='forecast'))&&(reportState==='all'||x.state===reportState));

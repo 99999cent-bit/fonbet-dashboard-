@@ -92,7 +92,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const same=state===JSON.stringify(records);
    // One express card per ticket, and half-loss may be offset by other legs.
    function make(eid,states,stake=100){
-    const legs=states.map((z,i)=>{const [state,odd,market,final,note]=z;return {...records[0],aid:null,eid,pid:eid+'-'+i,src:'express',virtual:false,state,odd,market:market||'П1',final:final||'',note:note||'',stake:0,manual:!market,desc:'Событие '+i,t1:'Команда '+i,t2:'Гость '+i};});
+    const legs=states.map((z,i)=>{const [state,odd,market,final,note]=z;return {...records[0],aid:null,eid,pid:eid+'-'+i,src:'express',virtual:false,state,odd,market:market||'П1',final:final||'',note:note||'',stake:0,manual:!market&&!note,desc:'Событие '+i,t1:'Команда '+i,t2:'Гость '+i};});
     preds.push(...legs);const e={eid,legs:legs.map(p=>p.pid),at:at+exps.length,stake,total:legs.reduce((a,l)=>a*l.odd,1)};exps.push(e);return e;
    }
    exps=[];
@@ -136,6 +136,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.match(cards.expTotals,/\+150\s*₽/);
   assert.deepEqual(cards.inside,['pending','won','lost']);assert.deepEqual(cards.expFiltered,['ticket-e-e-lost']);assert.equal(cards.stillSingle,6);
   assert.equal(cards.report.length,13);assert(cards.report.every(x=>x[0]===x[1]&&!x[2]));
+  await page.evaluate(()=>{document.getElementById('fixture').remove();HF.res='all';currentStatusTab='analyses';renderMatches();});
+  const ticket=page.locator('#matchesContainer [data-history-fold="ticket-p-r0"]');
+  assert.equal(await ticket.evaluate(e=>e.open),false);
+  await ticket.locator('summary').first().click();
+  assert.equal(await ticket.evaluate(e=>e.open),true);
+  await page.locator('#matchesContainer [data-hfr="lost"]').click();
+  assert.equal(await page.locator('#matchesContainer .history-ticket').count(),1);
+  assert.equal(await page.locator('#matchesContainer .history-ticket').getAttribute('data-outcome'),'lost');
   console.log('History categories, per-selection rendering, money before expanding, exact express settlement, cancellation, filters and excluded trash: OK');
   assert.deepEqual(errors,[]);console.log('Mobile main panel, research grid, live guards and mixed price coverage: OK');
  }finally{await browser.close();}
