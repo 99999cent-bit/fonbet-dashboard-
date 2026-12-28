@@ -66,12 +66,22 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  const today=new Date(now).toISOString().slice(0,10),iso=t=>new Date(t).toISOString().slice(0,10);
  const x=st.alternates[source] ||= {...L.fresh(),source,observed:{}};
  if(x.source!==source||x.model!==L.MODEL||x.updatedAt>now||!Array.isArray(x.rows))throw Error('CSV journal incompatible');
+ const previouslyVerified=new Set(L.scored(x,now).map(r=>r.key));
  const {csv:fixtures,error:fixtureError,attempts}=await schedule(fetcher);
+ const schedules={},scheduleErrors={};
+ // The horizon is verified from the received file, not guessed from a successful HTTP response.
+ for(const [league,code] of Object.entries(codes)){
+  try{if(!fixtures)throw Error(fixtureError||'Fixture request failed');schedules[league]=parse(fixtures,code,season,true);}
+  catch(e){scheduleErrors[league]=e.message;schedules[league]=[];}
+ }
+ const allDates=Object.values(schedules).flat().map(r=>r.date).sort();
+ const futureDates=allDates.filter(d=>d>today),scheduleValid=Object.keys(scheduleErrors).length===0;
+ const fixtureFeed={state:!scheduleValid?'unavailable':futureDates.length?'future-listed':'no-future-dates',first:allDates[0]||null,through:allDates.at(-1)||null,futureRows:futureDates.length,rows:allDates.length};
+ const allowCalibration=fixtureFeed.state==='future-listed';
  for(const [league,code] of Object.entries(codes)){
   try{
    const key=r=>league+'|'+L.lib.chatBlindKey(r);
-   let upcoming=[],error=fixtureError;
-   if(fixtures)try{upcoming=parse(fixtures,code,season,true).filter(r=>r.date>today&&r.date<=iso(now+2*864e5));}catch(e){error=e.message;}
+   let upcoming=schedules[league].filter(r=>r.date>today&&r.date<=iso(now+2*864e5)),error=scheduleErrors[league];
    // Count the observed schedule even if downloading a result archive subsequently fails.
    const seenAt=clock();if(iso(seenAt)!==today||seenAt<now)throw Error('Clock crossed UTC boundary');
    for(const r of upcoming)x.observed[key(r)]??={at:seenAt,league,date:r.date};
@@ -83,7 +93,7 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
    const ready=!!last&&Date.parse(today)-Date.parse(last)<=35*864e5&&previous.length>=80;
    const start=x.rows.length;
    if(x.rows.some(r=>r.league===league&&L.season(r.date)===before))L.ingest(x,league,[],previous,at,false);
-   L.ingest(x,league,previous,[...current,...(ready?upcoming:[])],at,false);
+   L.ingest(x,league,previous,[...current,...(ready?upcoming:[])],at,false,undefined,allowCalibration);
    const history=[...previous,...past].filter(r=>r.date<today);
    for(const r of x.rows.slice(start)){
     r.halves=halves(L.lib,history,r,r.raw);
@@ -91,18 +101,25 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
     r.at=clock();
     if(iso(r.at)!==today||r.at<at){x.rows.splice(start);throw Error('Clock changed during capture');}
    }
-   Object.assign(x.sources[league],{status:ready?'ok':'stale',scheduled:error?null:upcoming.length,fixtures:error?'error':'ok',fixtureError:error||null,prior:previous.length});
+   const dates=schedules[league].map(r=>r.date).sort();
+   Object.assign(x.sources[league],{last:last||null,resultAgeDays:last?(Date.parse(today)-Date.parse(last))/864e5:null,status:ready?'ok':'stale',scheduled:error?null:upcoming.length,fixtures:error?'error':'ok',fixtureError:error||null,fixtureThrough:dates.at(-1)||null,prior:previous.length});
   }catch(e){x.sources[league]={status:'error',attemptAt:clock(),error:String(e.message).slice(0,140)};}
  }
  const end=clock();x.updatedAt=end;
  const rows=L.scored(x,end);
  const scheduleAvailable=Object.keys(codes).every(k=>x.sources[k]?.fixtures==='ok');
- const learningReady=scheduleAvailable&&Object.keys(codes).every(k=>x.sources[k]?.status==='ok');
+ const learningReady=scheduleAvailable&&allowCalibration&&Object.keys(codes).every(k=>x.sources[k]?.status==='ok');
  if(learningReady){
   L.advance(x,end);L.lib.chatAdaptiveAdvance(x,rows,end);L.lib.chatRaceAdvance(x,rows,end);
  }
  const alt=rows.map(r=>({...r,p:r.halves?.v==='halves-60-40-v1'&&L.probOK(r.halves.p)?r.halves.p:r.p}));
- const observed=Object.keys(x.observed).length;
- return {...L.summary(x,end),shots:shots.report(L,rows),source,observed,scheduleAvailable,attempts,learningReady,coverage:observed?x.rows.length/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
+ const observedKeys=new Set(Object.keys(x.observed)),observed=observedKeys.size;
+ const recordedKeys=new Set(x.rows.map(r=>r.key)),recordedObserved=[...observedKeys].filter(k=>recordedKeys.has(k)).length;
+ const pending=x.rows.filter(r=>!r.score&&!r.conflict),backlog={pastDate:pending.filter(r=>r.date<today).length,today:pending.filter(r=>r.date===today).length,future:pending.filter(r=>r.date>today).length,oldestPast:pending.filter(r=>r.date<today).map(r=>r.date).sort()[0]||null};
+ const report=L.summary(x,end);
+ // A temporary source problem hides approvals and pauses adoption, not settlement
+ // or the immutable forecasts. The stored approval can be rechecked after recovery.
+ if(!learningReady){report.active=null;report.adaptive.active=null;report.race.active=null;}
+ return {...report,shots:shots.report(L,rows),source,observed,recordedObserved,unobservedRecords:[...recordedKeys].filter(k=>!observedKeys.has(k)).length,scheduleAvailable,fixtureFeed,backlog,newVerified:rows.filter(r=>!previouslyVerified.has(r.key)).length,attempts,learningReady,coverage:observed?recordedObserved/observed:null,halves:{available:rows.filter(r=>L.probOK(r.halves?.p)).length,metrics:L.metrics(alt),goal80:L.lib.chatGoal80(alt),active:false}};
 }
 module.exports={parse,download,runCsv,codes,source,split,schedule};

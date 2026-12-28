@@ -20,11 +20,22 @@ const fetcher=async url=>{
  assert.equal(t.attempts,2);assert(t.csv.includes('E0'));
  for(const status of [403,404,429])assert.equal((await schedule(async()=>new Response('',{status}))).attempts,1);
  const st={alternates:{}},run=t=>runCsv(L,st,'2026-27',t,fetcher,()=>t);
- let r=await run(now);assert.equal(r.total,1);assert.equal(r.observed,1);assert(r.scheduleAvailable&&r.learningReady);assert.equal(r.coverage,1);assert.equal(r.settled,0);assert.equal(Object.keys(r.sources).length,5);
+ let r=await run(now);assert.equal(r.total,1);assert.equal(r.observed,1);assert(r.scheduleAvailable&&r.learningReady);assert.equal(r.coverage,1);assert.equal(r.recordedObserved,1);assert.equal(r.fixtureFeed.state,'future-listed');assert.equal(r.fixtureFeed.through,'2026-12-19');assert.equal(r.backlog.future,1);assert.equal(r.newVerified,0);assert.equal(r.settled,0);assert.equal(Object.keys(r.sources).length,5);
  const record=st.alternates[source].rows[0];assert(record.halves&&L.probOK(record.halves.p));const locked=JSON.stringify(record);
  await run(now+1);assert.equal(JSON.stringify(record),locked);
- final=true;assert.equal((await run(now+day)).settled,0);
+ final=true;r=await run(now+day);assert.equal(r.settled,0);assert.equal(r.backlog.today,1);assert.equal(r.fixtureFeed.state,'no-future-dates');assert(!r.learningReady);
  offline=true;r=await run(now+day*2);assert.equal(r.settled,1);assert.equal(r.halves.available,1);assert.equal(r.sources['en.1'].fixtures,'error');assert.equal(r.goal80.n,1);assert.deepEqual(record.p,JSON.parse(locked).p);
+ assert.equal(r.backlog.pastDate,0);assert.equal(r.newVerified,1);assert.equal(r.fixtureFeed.state,'unavailable');
  assert.equal(r.halves.active,false);assert.equal(r.attempts,3);assert.equal(r.scheduleAvailable,false);assert.equal(r.learningReady,false);assert.equal(r.sources['en.1'].scheduled,null);assert.equal(st.rows,undefined);assert.equal(Object.keys(codes).length,5);
+ // The server can return a valid CSV with no future dates. Report uncertainty,
+ // pause adoption, and do not inflate coverage with a legacy unobserved record.
+ offline=false;st.alternates[source].rows.push({...record,key:'en.1|legacy',date:'2026-12-30',score:null});
+ r=await run(now+day*3);
+ assert(r.scheduleAvailable&&!r.learningReady);assert.equal(r.fixtureFeed.state,'no-future-dates');assert.equal(r.fixtureFeed.futureRows,0);
+ assert.equal(r.coverage,1);assert.equal(r.recordedObserved,1);assert.equal(r.unobservedRecords,1);
+ assert.equal(r.newVerified,0);assert.equal(r.backlog.future,1);
+ assert.equal(r.active,null);assert.equal(r.adaptive.active,null);assert.equal(r.race.active,null);
+ assert.deepEqual(record.p,JSON.parse(locked).p);
+ console.log('PASS source inventory and age, missing future schedule, unmatched journal records');
  console.log('PASS CSV isolation, pre-day capture, no prices, score validation, snapshot immutability, settlement during fixture outage');
 })().catch(e=>{console.error(e);process.exitCode=1;});
