@@ -107,16 +107,59 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await durableTail;const db=await durableReadAll(durableDB);return [exps.find(e=>e.eid==='legacy-extra').stake,exps.some(e=>e.eid===id),trashExps.length,chatStudy.openfootball.storageFixture,[...db.keys()].some(k=>String(k).startsWith('recovery:')),localStorage.getItem('fb_exps')];
   },failed.id);
   assert.deepEqual(merged,[321,true,1,'preserve',true,null]);
+  // An old migration conflict snapshot can still contain a ticket missing from
+  // every current list. Recover actual saved IDs/legs; respect trash tombstones.
+  await recovered.evaluate(async()=>{
+    await durableTail;
+    const at=Date.now()-864e5,ps=['archive-live','archive-trash'].map((eid,i)=>({...preds.find(p=>p.src==='express'),pid:eid+'-leg',eid,mid:eid,at,state:'pending',final:'',note:''}));
+    const es=ps.map((p,i)=>({eid:p.eid,at,legs:[p.pid],stake:411+i,total:2}));
+    const t={'e:archive-trash':{deleted:true,at:Date.now(),batch:'historic'},'p:archive-trash-leg':{deleted:true,at:Date.now(),batch:'historic'}};
+    const conflicts=Object.fromEntries(Object.entries({fb_preds:ps,fb_exps:es,fb_trash_state:t}).map(([k,v])=>[k,{base:JSON.stringify(v),legacy:k==='fb_trash_state'?'{}':'[]'}]));
+    if(exps.some(e=>e.eid==='archive-live'))throw Error('fixture unexpectedly present');
+    await durableWrite([['recovery:archive-fixture',JSON.stringify({at,conflicts})]]);
+  });
+  await recovered.reload();await recovered.waitForFunction(()=>durableReady&&exps.some(e=>e.eid==='archive-live'));
+  assert.deepEqual(await recovered.evaluate(async()=>{await durableTail;return [archiveRecovered,exps.find(e=>e.eid==='archive-live').stake,trashExps.find(e=>e.eid==='archive-trash').stake,activeExps().some(e=>e.eid==='archive-trash')];}),[2,411,412,false]);
+  // The new receipt is independent of BOTH the large main-history write and
+  // localStorage. Simulate a full reserve, a competing/failed history write,
+  // and a tab close; recover the exact ticket on the next launch.
+  const receiptOnly=await recovered.evaluate(async()=>{
+    await durableTail;
+    const at=Date.now(),legs=[1,2].map(n=>{
+      const m={id:'receipt-match-'+n,start:Math.floor(at/1000)+86400,sport:'Футбол',sportKey:'football',sportIcon:'⚽',league:'League',team1:'Receipt '+n,team2:'Beta '+n,status:'upcoming',feedAt:at,odds:{'П1':n===1?2:1.75},subs:[],score:'0:0'};
+      matchById[m.id]=m;return {id:m.id,market:'П1',title:m.team1+' — '+m.team2,odd:m.odds['П1'],risk:'low',desc:'П1',reason:'Fixture',p:.6};
+    });
+    expResult={state:'done',kind:'express',at,legs,total:3.5,mode:'chat',saved:null,summary:'Receipt fixture'};
+    stakeDraft['exp:new']='680';renderExpressResult(false);await saveExpDraft();
+    reserveWriteRecord=()=>false;durableTransaction=()=>Promise.reject(Error('Simulated competing tab'));
+    await confirmExpress();await durableTail;
+    const id=expResult.saved,stored=await durableReadAll(durableDB),r=readExpressReceipts(stored).records.find(x=>x.e.eid===id);
+    return {id,main:JSON.parse(stored.get('fb_exps')).some(e=>e.eid===id),local:localStorage.getItem(reserveKey(id)),stake:r.e.stake,legs:r.p.length,reserveOnly:expResult.reserveOnly,label:$('exResult').innerText};
+  });
+  assert.equal(receiptOnly.main,false);assert.equal(receiptOnly.local,null);assert.equal(receiptOnly.stake,680);assert.equal(receiptOnly.legs,2);assert(receiptOnly.reserveOnly);assert.match(receiptOnly.label,/Сохранён в резервном журнале/);
+  await recovered.close();
+  const last=await context.newPage();last.on('pageerror',e=>{errors.push(String(e));console.error(e)});await last.goto(origin+'/');
+  await last.waitForFunction(id=>durableReady&&exps.some(e=>e.eid===id),receiptOnly.id);
+  assert.deepEqual(await last.evaluate(async id=>{await durableTail;const db=await durableReadAll(durableDB),r=exps.find(e=>e.eid===id);return [receiptRecovered,r.stake,r.legs.length,JSON.parse(db.get('fb_exps')).filter(e=>e.eid===id).length,trashExps.some(e=>e.eid==='archive-trash')];},receiptOnly.id),[1,680,2,1,true]);
   // The secondary cache must not bring back localStorage exhaustion.
-  assert.equal(await recovered.evaluate(()=>{
+  assert.equal(await last.evaluate(()=>{
     const all=trashAll(),base=reserveBatch(all,trashState)[0],r={...base,e:{...base.e,eid:'budget-only'},p:base.p.map(p=>({...p,eid:'budget-only'}))};
     const ok=reserveWriteRecord(r,{used:RESERVE_BUDGET});return !ok&&localStorage.getItem(reserveKey('budget-only'))===null;
   }),true);
-  await recovered.evaluate(()=>{currentStatusTab='history';Object.assign(HF,{per:'all',res:'all',q:''});renderMatches();});
-  await recovered.locator('[data-express-storage]').click();
-  await recovered.locator('#hBody [role="status"]').filter({hasText:'Основная база:'}).waitFor();
-  assert.match(await recovered.locator('#hBody [role="status"]').innerText(),/резервный журнал:/);
+  await last.evaluate(()=>{currentStatusTab='history';Object.assign(HF,{per:'today',res:'pending',q:'not-present'});renderMatches();});
+  await last.locator('[data-hf-all-express]').click();
+  assert.deepEqual(await last.evaluate(()=>[HF.per,HF.res,HF.q]),['all','all','']);
+  await last.locator('[data-express-storage]').click();
+  await last.locator('#hBody [role="status"]').filter({hasText:'Основная база:'}).waitFor();
+  const diag=await last.locator('#hBody [role="status"]').innerText();assert.match(diag,/резервный журнал:/);assert.match(diag,/независимые квитанции:/);assert.match(diag,/Вчера, .*по дате создания/);
+  const download=last.waitForEvent('download');await last.locator('[data-express-export]').click();const file=await download,out=JSON.parse(fs.readFileSync(await file.path(),'utf8'));
+  assert.equal(out.keys,false);assert(out.expressRecovery.dates);assert.deepEqual(Object.keys(out.data).sort(),['fb_exps','fb_preds','fb_trash_state']);
+  assert(JSON.parse(out.data.fb_exps).some(e=>e.eid===receiptOnly.id&&e.stake===680));assert(JSON.parse(out.data.fb_trash_state)['e:archive-trash'].deleted);
+  // A genuinely saved old draft must not vanish just because it is over six hours old.
+  await last.evaluate(async()=>{const p=preds.find(p=>p.eid==='archive-live');expResult={state:'done',kind:'express',at:Date.now()-24*3600e3,legs:[{id:p.mid,title:'Old draft',market:p.market,odd:2,risk:'low',desc:'Draft',reason:'Fixture'}],total:2,mode:'chat',saved:null};await saveExpDraft();});
+  await last.reload();await last.waitForFunction(()=>durableReady&&expResult?.state==='done'&&expResult.legs[0]?.title==='Old draft');
+  assert.equal(await last.evaluate(()=>!!expResult.saved),false);
   assert.deepEqual(errors,[]);
-  console.log('History persistence: real localStorage quota, migration, pending and recovered express, backup, reload, atomic multi-tab conflict, real confirm failure, tab close, reserve restoration and legacy conflict: OK');
+  console.log('History persistence: quota, migration, pending, tab close, atomic conflict, independent receipt, archived-copy recovery, old draft, diagnostic dates and portable express export: OK');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
