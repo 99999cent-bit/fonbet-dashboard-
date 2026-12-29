@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798509685592,
+  "updatedAt": 1798521431596,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -293,31 +293,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798509680415,
+      "at": 1798521423806,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 7
     },
     "de.1": {
-      "at": 1798509680415,
+      "at": 1798521423806,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798509680415,
+      "at": 1798521423806,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798509680415,
+      "at": 1798521423806,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798509680415,
+      "at": 1798521423806,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -447,7 +447,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798509680415,
+      "updatedAt": 1798521423806,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -707,7 +707,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798509680415,
+          "at": 1798521423806,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -770,7 +770,7 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798509685554,
+      "updatedAt": 1798521431555,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 10,
@@ -2809,7 +2809,7 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798509683337,
+          "at": 1798521427902,
           "last": "2026-12-27",
           "status": "ok",
           "scheduled": 0,
@@ -2820,7 +2820,7 @@
           "prior": 380
         },
         "de.1": {
-          "at": 1798509683883,
+          "at": 1798521428793,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -2831,7 +2831,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1798509684424,
+          "at": 1798521429695,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -2842,7 +2842,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1798509684980,
+          "at": 1798521430626,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
@@ -2853,7 +2853,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1798509685551,
+          "at": 1798521431550,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -2926,6 +2926,59 @@
       "attempts": 1,
       "learningReady": false,
       "coverage": 1,
+      "resultCoverage": {
+        "kind": "published-results-current-season-v1",
+        "since": "2026-12-19",
+        "through": "2026-12-28",
+        "complete": true,
+        "byLeague": {
+          "en.1": {
+            "status": "available",
+            "published": 20,
+            "verified": 20,
+            "observed": 20,
+            "missing": 0,
+            "coverage": 1
+          },
+          "de.1": {
+            "status": "available",
+            "published": 8,
+            "verified": 8,
+            "observed": 8,
+            "missing": 0,
+            "coverage": 1
+          },
+          "fr.1": {
+            "status": "available",
+            "published": 0,
+            "verified": 0,
+            "observed": 0,
+            "missing": 0,
+            "coverage": null
+          },
+          "es.1": {
+            "status": "available",
+            "published": 10,
+            "verified": 10,
+            "observed": 10,
+            "missing": 0,
+            "coverage": 1
+          },
+          "it.1": {
+            "status": "available",
+            "published": 8,
+            "verified": 8,
+            "observed": 8,
+            "missing": 0,
+            "coverage": 1
+          }
+        },
+        "published": 46,
+        "verified": 46,
+        "observed": 46,
+        "missing": 0,
+        "coverage": 1
+      },
       "halves": {
         "available": 46,
         "metrics": {
