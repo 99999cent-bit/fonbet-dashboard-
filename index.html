@@ -7200,12 +7200,21 @@ function reserveReadAll(){
   catch(e){reserveIssue='Резервный журнал недоступен: '+e.message;}
   return {records,bad};
 }
-function reserveWriteRecord(r){
+// Limit only the redundant local cache, never the main history: leave space for preferences and other apps on this origin.
+const RESERVE_BUDGET=1500000;
+function reserveBudget(){
+  let used=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(RESERVE_PREFIX)&&k!==RESERVE_MANIFEST)used+=k.length+(localStorage.getItem(k)?.length||0);}
+  return {used};
+}
+function reserveWriteRecord(r,budget=null){
   if(!r)return false;
   try{
-    const key=reserveKey(r.e.eid),raw=JSON.stringify(r);
+    const key=reserveKey(r.e.eid),raw=JSON.stringify(r),previous=localStorage.getItem(key);
+    if(previous===raw)return true;
+    const b=budget||reserveBudget(),delta=key.length+raw.length-(previous===null?0:key.length+previous.length);
+    if(delta>0&&b.used+delta>RESERVE_BUDGET){reserveIssue='Достигнут лимит резервного журнала. Основная история не удаляется; сохраните полную резервную копию.';return false;}
     // Each ticket and its legs are written together in one synchronous operation.
-    if(localStorage.getItem(key)!==raw)localStorage.setItem(key,raw);
+    localStorage.setItem(key,raw);b.used+=delta;
     return localStorage.getItem(key)===raw;
   }catch(e){reserveIssue='Резервная запись недоступна: '+(e.message||e);return false;}
 }
@@ -7214,9 +7223,9 @@ function reserveBatch(all,ledger){
   return all.e.map(e=>reserveRecord(e,pm,ledger)).filter(Boolean);
 }
 function reserveCommitBatch(batch,count){
-  let ok=0;for(const r of batch)if(reserveWriteRecord(r))ok++;
+  let ok=0,budget=null;try{budget=reserveBudget();}catch(e){reserveIssue='Резервный журнал недоступен.';}for(const r of batch)if(reserveWriteRecord(r,budget))ok++;
   try{const old=JSON.parse(localStorage.getItem(RESERVE_MANIFEST)||'null');if(!old||count>Number(old.count))localStorage.setItem(RESERVE_MANIFEST,JSON.stringify({count:Math.max(Number(old?.count)||0,count),at:Date.now()}));}catch(e){reserveIssue='Не удалось сохранить контрольное число экспрессов.';}
-  if(ok!==batch.length)reserveIssue='Не все экспрессы записались в резервный журнал. Основная база проверяется отдельно.';
+  if(ok!==batch.length&&!reserveIssue)reserveIssue='Не все экспрессы записались в резервный журнал. Основная база проверяется отдельно.';
   return ok;
 }
 function reserveRecover(ps,es,ledger,reserves=reserveReadAll().records){
@@ -8930,7 +8939,7 @@ async function diagnoseExpressStorage(){
     const ids=new Set(trashAll().e.map(e=>String(e.eid))),missing=new Set([...main,...legacy,...reserve.records.map(r=>r.e)].map(e=>String(e.eid)).filter(id=>!ids.has(id)));
     const manifest=JSON.parse(localStorage.getItem(RESERVE_MANIFEST)||'null'),draft=durableJSON('fb_expres',null);
     let persistent='неизвестно';try{if(navigator.storage?.persisted)persistent=await navigator.storage.persisted()?'разрешено':'не подтверждено';}catch(e){}
-    expressDiagText='Основная база: '+(durableDB?main.length+' экспрессов':'недоступна')+' · старая память: '+legacy.length+' · резервный журнал: '+reserve.records.length+' · в истории: '+exps.length+' · в корзине: '+trashExps.length+'.'+(manifest?.count?' Ранее зафиксировано: '+manifest.count+'.':'')+(reserveRecovered?' Восстановлено при запуске: '+reserveRecovered+'.':'')+(missing.size?' Найдено записей вне текущего списка: '+missing.size+'. Сохраните резервную копию и обновите страницу — программа проверит их при запуске.':'')+(draft?' Есть сохранённый черновик (не считается подтверждённым экспрессом).':'')+(reserve.bad.length?' Повреждённых записей резерва: '+reserve.bad.length+'.':'')+' Защита от автоматического вытеснения: '+persistent+'. '+(reserveIssue||'')+(durableFailure?' '+durableFailure:'');
+    expressDiagText='Основная база: '+(durableDB?main.length+' экспрессов':'недоступна')+' · старая память: '+legacy.length+' · резервный журнал: '+reserve.records.length+' · в истории: '+exps.length+' · в корзине: '+trashExps.length+'.'+(expressUnwritten.size?' Не сохранено: '+expressUnwritten.size+'.':'')+(expressReserveOnly.size?' Только в резерве: '+expressReserveOnly.size+'.':'')+(manifest?.count?' Ранее зафиксировано: '+manifest.count+'.':'')+(reserveRecovered?' Восстановлено при запуске: '+reserveRecovered+'.':'')+(missing.size?' Найдено записей вне текущего списка: '+missing.size+'. Сохраните резервную копию и обновите страницу — программа проверит их при запуске.':'')+(draft?' Есть сохранённый черновик (не считается подтверждённым экспрессом).':'')+(reserve.bad.length?' Повреждённых записей резерва: '+reserve.bad.length+'.':'')+' Защита от автоматического вытеснения: '+persistent+'. '+(reserveIssue||'')+(durableFailure?' '+durableFailure:'');
   }catch(e){expressDiagText='Проверка хранилища: '+e.message+'. Не очищайте данные браузера.';}
   finally{expressDiagBusy=false;hfRefreshBody();}
 }

@@ -107,6 +107,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await durableTail;const db=await durableReadAll(durableDB);return [exps.find(e=>e.eid==='legacy-extra').stake,exps.some(e=>e.eid===id),trashExps.length,chatStudy.openfootball.storageFixture,[...db.keys()].some(k=>String(k).startsWith('recovery:')),localStorage.getItem('fb_exps')];
   },failed.id);
   assert.deepEqual(merged,[321,true,1,'preserve',true,null]);
+  // The secondary cache must not bring back localStorage exhaustion.
+  assert.equal(await recovered.evaluate(()=>{
+    const all=trashAll(),base=reserveBatch(all,trashState)[0],r={...base,e:{...base.e,eid:'budget-only'},p:base.p.map(p=>({...p,eid:'budget-only'}))};
+    const ok=reserveWriteRecord(r,{used:RESERVE_BUDGET});return !ok&&localStorage.getItem(reserveKey('budget-only'))===null;
+  }),true);
   await recovered.evaluate(()=>{currentStatusTab='history';Object.assign(HF,{per:'all',res:'all',q:''});renderMatches();});
   await recovered.locator('[data-express-storage]').click();
   await recovered.locator('#hBody [role="status"]').filter({hasText:'Основная база:'}).waitFor();
