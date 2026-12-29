@@ -443,6 +443,10 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .history-money small,.history-overview small{display:block;color:#ced8e3;font-size:11px;line-height:1.3}
 .history-money b,.history-overview b{display:block;font-size:14px;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums}
 .history-money b.good,.history-overview b.good{color:#68f2a5}.history-money b.bad,.history-overview b.bad{color:#ff949d}
+.ticket-projection{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border-top:1px dashed rgba(160,177,197,.45);padding-top:6px;margin-top:3px;min-width:0}
+.ticket-projection-note{grid-column:1/-1;color:var(--muted,#b9c9d8);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.history-money .ticket-projection b,.report-card .ticket-projection b{color:#d8e6f4}
+.ticket-projection .report-number{background:rgba(0,0,0,.14);padding:7px;border-radius:6px}
 .history-overview{margin-bottom:12px}
 .history-overview>.history-overview-note{grid-column:1/-1;color:#c0cbd7;font-size:12px;background:none;padding:2px}
 .history-no-money{font-size:12px;margin:8px 0 3px;color:#d1dce5}
@@ -3273,7 +3277,8 @@ function pickResultFrame(rows){
 function quickPickHtml(o,key,sub,desc,odd,prob,detailKey,p){
   const state=pickResult(p);
   const mid=String(o.mid??o.id),M=p&&!p.virtual&&p.src!=='express'?predMoney(p):null;
-  const amount=M&&state?.tone!=='cancelled'&&state?.tone!=='unknown'?'<div class="quick-pick-meta">'+esc('Сумма '+rub(M.stake)+(M.pending?' · возможная выплата '+rub(M.potential)+' · чистый итог '+sgnRub(M.potential-M.stake):' · итог '+sgnRub(M.profit)))+'</div>':'';
+  const projection=ticketWinProjection(M,state?.tone);
+  const amount=M&&state?.tone!=='cancelled'&&state?.tone!=='unknown'?'<div class="quick-pick-meta">'+esc('Сумма '+rub(M.stake)+(M.pending?' · итог ожидается':' · итог '+sgnRub(M.profit))+(projection?' · '+(state.tone==='lost'?'при победе было бы ':'возможная выплата ')+rub(projection.payout)+' · чистый итог '+sgnRub(projection.net)+' (не начислено)':''))+'</div>':'';
   return '<div class="quick-pick"'+(state?' data-outcome="'+state.tone+'"':'')+'>'+pickResultHtml(state)+'<div class="quick-pick-name">'+esc((sub?sub+' · ':'')+(desc||key))+'</div><div class="quick-pick-meta">'+esc('Исход '+key+' · коэффициент '+reportDecimal(odd)+(Number(prob)>0&&Number(prob)<100?' · прогноз '+reportDecimal(prob,1)+'%':''))+'</div>'+amount+'<div class="bet-actions">'+pickNavButton(mid,key,sub)+'<button type="button" class="cf-btn ghost" data-quick-table="1"'+pickNavAttrs(mid,key,sub)+'>В таблице</button><button type="button" class="cf-btn ghost" data-quick-detail="'+esc(detailKey)+'">Обоснование</button></div></div>';
 }
 function quickLivePicks(m,r){
@@ -5985,22 +5990,39 @@ function predMult(p){
   }
   return p.state === 'won' ? odd : p.state === 'void' ? 1 : 0;
 }
+/* Conditional full-win payout, based solely on the saved stake and coefficient.
+   These fields are display-only: they do not enter the actual profit, loss or learning totals. */
+function ticketOdds(x){const n=Number(x);return Number.isFinite(n)&&n>1?n:null;}
+function ticketPayout(stake,mult){
+  const n=Number(stake),v=n*mult;
+  return Number.isFinite(n)&&n>0&&mult!=null&&Number.isFinite(mult)&&mult>=0&&Number.isFinite(v)?v:null;
+}
 function predMoney(p){
   if(!activePred(p))return null;
   const s = Number(p.stake); if (!(s > 0)) return null;
-  const k = predMult(p);
-  return k === null ? { stake: s, pending: true, potential: s * (Number(p.odd) || 1), odd: Number(p.odd) || 1 } : { stake: s, ret: s * k, profit: s * k - s, odd: Number(p.odd) || 1 };
+  const k = predMult(p),fullWin=ticketPayout(s,ticketOdds(p.odd));
+  return k === null ? { stake: s, pending: true, potential: s * (Number(p.odd) || 1), odd: Number(p.odd) || 1, fullWin, possibleWin:fullWin } : { stake: s, ret: s * k, profit: s * k - s, odd: Number(p.odd) || 1, fullWin };
 }
 function expMoney(ex, pm){
   if(!activeExpress(ex))return null;
   const s = Number(ex.stake); if (!(s > 0)) return null;
   const legs = ex.legs.map(id => pm.get(id)).filter(Boolean);
   const ms = legs.map(predMult), odds = legs.reduce((a, l) => a * (Number(l.odd) || 1), 1);
-  if (!ex.recovered&&ms.some(x => x === 0)) return { stake: s, ret: 0, profit: -s, odds };
-  if(ex.recovered||legs.length!==ex.legs.length||!legs.length)return {stake:s,pending:true,potential:s*(Number(ex.total)||1),odds:Number(ex.total)||1};
-  if (ms.some(x => x === null)) return { stake: s, pending: true, potential: s * legs.reduce((a, l, i) => a * (ms[i] === null ? (Number(l.odd) || 1) : ms[i]), 1), odds };
+  const complete=!ex.recovered&&legs.length===ex.legs.length&&legs.length>0;
+  // A fixed original combined price remains a valid hypothetical even if a leg later disappears.
+  const fixed=ex.recovered?null:(ticketOdds(ex.total)??(complete&&legs.every(l=>ticketOdds(l.odd)!==null)?ticketOdds(odds):null));
+  const fullWin=ticketPayout(s,fixed);
+  if (!ex.recovered&&ms.some(x => x === 0)) return { stake: s, ret: 0, profit: -s, odds, fullWin };
+  if(!complete)return {stake:s,pending:true,potential:s*(Number(ex.total)||1),odds:Number(ex.total)||1,fullWin,possibleWin:fullWin,originalOnly:true};
+  if (ms.some(x => x === null)){
+    // Apply known full/partial settlements and refunds; only unresolved legs are assumed to win.
+    const multipliers=legs.map((l,i)=>ms[i]===null?ticketOdds(l.odd):ms[i]);
+    const valid=multipliers.every((v,i)=>v!==null&&Number.isFinite(v)&&v>=0&&(ms[i]===null||legs[i].state!=='won'||ticketOdds(legs[i].odd)!==null));
+    const adjusted=valid?ticketPayout(s,multipliers.reduce((a,v)=>a*v,1)):null;
+    return { stake:s,pending:true,potential:s*legs.reduce((a,l,i)=>a*(ms[i]===null?(Number(l.odd)||1):ms[i]),1),odds,fullWin,possibleWin:adjusted??fullWin,originalOnly:adjusted===null };
+  }
   const k = ms.reduce((a, x) => a * x, 1);
-  return { stake: s, ret: s * k, profit: s * k - s, odds };
+  return { stake: s, ret: s * k, profit: s * k - s, odds, fullWin };
 }
 function moneySum(list){
   const o = { staked: 0, ret: 0, inPlay: 0, potential: 0, n: 0, np: 0, wonAmt: 0, lostAmt: 0, nWon: 0, nLost: 0, nVoid: 0, maxWin: 0, maxLoss: 0, oddSum: 0 };
@@ -6087,8 +6109,8 @@ function myChips(m){
   const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual)); if (!mine.length) return '';
   return `<div class="my-chips">` + mine.slice(0, 4).map(p => {
     const result=pickResult(p), M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : '⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
-    const pending=result.tone==='pending';
-    const tail = !M||p.src==='express'||result.tone==='cancelled'||result.tone==='unknown'?'':pending?' · '+rub(M.stake)+' → '+rub(M.potential):' · '+sgnRub(M.profit);
+    const pending=result.tone==='pending',q=ticketWinProjection(M,result.tone);
+    const tail = !M||p.src==='express'||result.tone==='cancelled'||result.tone==='unknown'?'':(pending?' · '+rub(M.stake):' · итог '+sgnRub(M.profit))+(q?' · '+(pending?'возможная выплата ':'при победе было бы ')+rub(q.payout)+' ('+sgnRub(q.net)+' чистыми)':'');
     return '<span class="my-chip" data-outcome="'+result.tone+'">'+esc(lbl+' · '+result.label+tail)+'</span>';
   }).join('') + `</div>`;
 }
@@ -6164,6 +6186,23 @@ function historyGroups(rows,stateOf){
   for(const row of rows){const key=stateOf(row);(groups.get(key)||groups.get('unknown')).push(row);}
   return HISTORY_GROUPS.map(([key,title])=>({key,title,rows:groups.get(key)})).filter(g=>g.rows.length);
 }
+function ticketWinProjection(M,tone){
+  if(!M||!['pending','lost'].includes(tone))return null;
+  const amount=Number(M.stake),payout=tone==='lost'?M.fullWin:M.possibleWin;
+  if(!Number.isFinite(amount)||amount<=0||payout==null||!Number.isFinite(payout)||payout<0)return null;
+  return {payout,net:payout-amount,originalOnly:tone==='pending'&&M.originalOnly===true};
+}
+function ticketProjectionHtml(M,tone,cell){
+  if(!['pending','lost'].includes(tone))return '';
+  const q=ticketWinProjection(M,tone);
+  if(!q)return '<div class="ticket-projection-note">Сумма при победе не рассчитана: нет сохранённого коэффициента или данных событий.</div>';
+  const lost=tone==='lost',positive=q.net>=0;
+  const payoutLabel=lost?'Выплата при победе':q.originalOnly?'Выплата по исходному кэфу':'Возможная выплата';
+  const netLabel=lost?'Чистый выигрыш при победе':q.originalOnly?'Чистый итог по исходному кэфу':positive?'Возможный чистый выигрыш':'Возможный чистый итог';
+  return '<div class="ticket-projection" data-ticket-projection="'+(lost?'hypothetical':'pending')+'">'+
+    cell(payoutLabel,rub(q.payout))+cell(netLabel,sgnRub(q.net))+
+    '<div class="ticket-projection-note">'+(lost?'Если бы все выбранные исходы выиграли полностью. Не начислено.':q.originalOnly?'Первоначальный расчёт; часть данных о событиях недоступна. Не начислено.':'При полной победе оставшихся исходов, с учётом уже рассчитанных. Не начислено.')+'</div></div>';
+}
 function historyMoney(M,tone,stake){
   const amount=Number(M?.stake??stake);
   const cell=(label,val,cls='')=>'<div class="history-money-cell"><small>'+esc(label)+'</small><b class="'+cls+'">'+esc(val)+'</b></div>';
@@ -6175,7 +6214,7 @@ function historyMoney(M,tone,stake){
     h+=cell('Выплата',rub(M.ret));
     h+=M.profit>0.004?cell('Чистый выигрыш',sgnRub(M.profit),'good'):M.profit<-.004?cell('Проигрыш',sgnRub(M.profit),'bad'):cell('Чистый итог',rub(0));
   }
-  return '<div class="history-money">'+h+'</div>';
+  return '<div class="history-money">'+h+ticketProjectionHtml(M,tone,cell)+'</div>';
 }
 function historyOverview(rows,stateOf,moneyOf){
   if(!rows.length)return '';
@@ -8475,15 +8514,12 @@ function reportDecimal(x,maximum=2){
   if(x==null||x===''||!Number.isFinite(Number(x)))return '—';
   return Number(x).toLocaleString('ru-RU',{maximumFractionDigits:maximum,useGrouping:false});
 }
-function reportFinance(M){
+function reportFinance(M,tone){
   if(!M)return '<div class="report-meta">Сумма не указана</div>';
-  const sum=Number(M.stake),potential=Number(M.potential),odds=Number(M.odd??M.odds);
-  const known=M.potential!=null&&Number.isFinite(potential)&&potential>=0&&Number.isFinite(odds)&&odds>1&&Number.isFinite(sum)&&sum>0;
   let h=reportNumber('Сумма ставки',rub(M.stake));
-  if(M.pending){
-    h+=known?reportNumber('Возможная выплата',rub(potential))+reportNumber('Возможный чистый итог',sgnRub(potential-sum))+'<div class="report-potential-note">При полном выигрыше оставшихся исходов. Пока не начислено.</div>':'<div class="report-potential-note">Итог ожидается · возможная выплата не определена.</div>';
-  }else h+=reportNumber('Выплата',rub(M.ret))+reportNumber('Чистый итог',sgnRub(M.profit),'report-gain');
-  return '<div class="report-finance">'+h+'</div>';
+  if(M.pending)h+=reportNumber('Итог','Ожидается');
+  else h+=reportNumber('Выплата',rub(M.ret))+reportNumber('Чистый итог',sgnRub(M.profit),'report-gain');
+  return '<div class="report-finance">'+h+ticketProjectionHtml(M,tone,reportNumber)+'</div>';
 }
 function reportDateCell(label,value){return '<div class="report-date-cell"><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>';}
 function reportProbability(p){
@@ -8534,7 +8570,7 @@ function reportLeg(p,showReason){
   const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
   const probButton=prob!==null?'<button type="button" class="report-prob-btn" data-report-prob="1" aria-expanded="'+String(reportOpenCards.has('p:'+p.pid))+'" aria-label="Раскрыть обоснование прогноза '+esc(probText)+'">Прогноз '+esc(probText)+' ▾</button>':'';
   const score=cancelled?'':p.final?'<span>'+esc(p.early?'Зафиксированный счёт: ':'Итоговый счёт: ')+'</span><b>'+esc(p.final)+'</b>'+(p.early?' (ранний расчёт)':''):'Итоговый счёт пока не получен';
-  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?(cancelled?historyMoney(predMoney(p),'cancelled',p.stake):reportFinance(predMoney(p))):'');
+  const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?(cancelled?historyMoney(predMoney(p),'cancelled',p.stake):reportFinance(predMoney(p),result.tone)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const phase=!cancelled&&['pending','unknown'].includes(p.state)?reportPhase(p):null;
   const go=phase&&p.market?'<div class="report-go">'+pickNavButton(p.mid,p.market,p.sub||'')+'</div>':'';
@@ -8548,7 +8584,7 @@ function reportRow(row){
   if(row.kind!=='express')return reportLeg(row.p,true);
   const e=row.e,missing=e.legs.length-row.legs.length,legState=p=>expressLegWaiting(p)?'pending':historyState(p),t=tally(row.legs.map(legState));
   const summary='<div class="report-dates">'+reportDateCell('Экспресс внесён',reportDate(e.at))+reportDateCell('Общий коэффициент',reportDecimal(e.total))+'</div>'+
-    '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.cancelled?' · Отменены: '+t.cancelled:'')+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+ (row.state==='cancelled'?historyMoney(row.money,row.state,e.stake):reportFinance(row.money));
+    '<div class="report-pick">'+esc('Зашли: '+t.won+' · Не зашли: '+t.lost+' · В игре: '+t.pending+' · Возврат: '+t.void+(t.cancelled?' · Отменены: '+t.cancelled:'')+(t.unknown?' · Без итога: '+t.unknown:''))+'</div>'+ (row.state==='cancelled'?historyMoney(row.money,row.state,e.stake):reportFinance(row.money,row.state));
   const body=(e.summary?'<div class="why">'+esc(e.summary)+'</div>':'')+(e.recovered?'<div class="report-sub">Восстановлены только сохранившиеся события, полный состав и сумма не подтверждены.</div>':'')+(missing?'<div class="report-sub">Не хватает записей событий: '+missing+'</div>':'')+historyGroups(row.legs,legState).map(g=>'<section class="history-leg-group"><h4>'+esc(g.title)+' ('+g.rows.length+')</h4>'+g.rows.map(p=>reportLeg(p,true)).join('')+'</section>').join('');
   return reportCard('e:'+e.eid,row.state,'Экспресс · '+e.legs.length+' событий',summary,body+'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('e',e.eid))+'">В корзину</button>',null,expHistoryLabel(e,new Map(row.legs.map(p=>[p.pid,p])),row.state));
 }
