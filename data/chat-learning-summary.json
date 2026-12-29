@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798528603624,
+  "updatedAt": 1798574542463,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -293,31 +293,31 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798528595835,
+      "at": 1798574536064,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 7
     },
     "de.1": {
-      "at": 1798528595835,
+      "at": 1798574536064,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798528595835,
+      "at": 1798574536064,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798528595835,
+      "at": 1798574536064,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798528595835,
+      "at": 1798574536064,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -447,7 +447,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798528595835,
+      "updatedAt": 1798574536064,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -707,7 +707,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798528595835,
+          "at": 1798574536064,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -770,10 +770,10 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798528603578,
+      "updatedAt": 1798574542443,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
-        "recorded": 10,
+        "recorded": 17,
         "settled": 46,
         "matched": 0,
         "n": 10,
@@ -2745,9 +2745,9 @@
           "active": false
         }
       },
-      "total": 46,
+      "total": 53,
       "settled": 46,
-      "pending": 0,
+      "pending": 7,
       "conflicts": 0,
       "metrics": {
         "n": 46,
@@ -2809,18 +2809,18 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798528600034,
+          "at": 1798574539646,
           "last": "2026-12-27",
           "status": "ok",
-          "scheduled": 0,
+          "scheduled": 7,
           "resultAgeDays": 2,
           "fixtures": "ok",
           "fixtureError": null,
-          "fixtureThrough": "2026-12-27",
+          "fixtureThrough": "2026-12-30",
           "prior": 380
         },
         "de.1": {
-          "at": 1798528600912,
+          "at": 1798574540532,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -2831,7 +2831,7 @@
           "prior": 306
         },
         "fr.1": {
-          "at": 1798528601789,
+          "at": 1798574541149,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
@@ -2842,7 +2842,7 @@
           "prior": 306
         },
         "es.1": {
-          "at": 1798528602696,
+          "at": 1798574541798,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
@@ -2853,7 +2853,7 @@
           "prior": 380
         },
         "it.1": {
-          "at": 1798528603575,
+          "at": 1798574542441,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
@@ -2905,26 +2905,26 @@
         }
       },
       "source": "football-data-csv",
-      "observed": 46,
-      "recordedObserved": 46,
+      "observed": 53,
+      "recordedObserved": 53,
       "unobservedRecords": 0,
       "scheduleAvailable": true,
       "fixtureFeed": {
-        "state": "no-future-dates",
-        "first": "2026-12-26",
-        "through": "2026-12-27",
-        "futureRows": 0,
+        "state": "future-listed",
+        "first": "2026-12-29",
+        "through": "2026-12-30",
+        "futureRows": 7,
         "rows": 10
       },
       "backlog": {
         "pastDate": 0,
         "today": 0,
-        "future": 0,
+        "future": 7,
         "oldestPast": null
       },
       "newVerified": 0,
       "attempts": 1,
-      "learningReady": false,
+      "learningReady": true,
       "coverage": 1,
       "resultCoverage": {
         "kind": "published-results-current-season-v1",
