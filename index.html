@@ -1996,6 +1996,7 @@ function onContainerClick(e){
   const ha = e.target.closest('[data-hact]'); if (ha){ handleHistAct(ha); return; }
   if(handlePickTap(e))return;
   const moreHistory=e.target.closest('[data-history-more]');if(moreHistory){const k=moreHistory.dataset.historyMore;historyLimits[k]=(historyLimits[k]||30)+30;hfRefreshBody();return;}
+  if(e.target.closest('[data-express-storage]')){diagnoseExpressStorage();return;}
   if(e.target.closest('[data-hf-waiting]')){Object.assign(HF,{per:'all',from:'',to:'',res:'pending',q:''});renderMatches();return;}
   const hfr = e.target.closest('[data-hfr]'); if (hfr){ HF.res = hfr.dataset.hfr; renderMatches(); return; }
   const acv = e.target.closest('[data-accv]'); if (acv){ accView = acv.dataset.accv; renderMatches(); return; }
@@ -6503,7 +6504,7 @@ function renderExpressResult(scroll){
     h += `<div class="bet ${l.risk}" data-mid="${esc(l.id)}"><div class="bet-top"${pickHeadingAttrs(l.id,l.market,l.sub||'')}><b>${i + 1}. ${esc(l.market)}</b><span class="bet-who">→ ${esc(l.desc)}</span><span class="bet-odd">кэф ${esc(l.odd)}</span><span class="bet-risk">${RISK[l.risk]}</span></div><div class="ex-leg-match">${esc(l.title)}</div><div class="bet-why">${esc(l.reason)}</div>${betConditionHtml(matchById[String(l.id)]||l,l.market,l.sub||'',l.conditions)}<div class="bet-actions">${compactFb(matchById[String(l.id)]||{mid:l.id,seg:l.seg,alias:l.alias})}${pickNavButton(l.id,l.market,l.sub||'')}</div>${l.p ? `<div class="why">${l.pm ? 'рынок ' + pct(l.pm) + ' → ' : ''}модель ${pct(l.pbase ?? l.p)}${l.pAI !== null && l.pAI !== undefined ? ' · ИИ ' + pct(l.pAI) : ''} → итог <b>${pct(l.p)}</b> · выгода ${(() => { const e = evOf(l.p, l.push || 0, l.odd); return (e >= 0 ? '+' : '') + Math.round(e * 100) + '%'; })()}</div>` : ''}${l.critic ? `<div class="why">🧐 ${esc(l.critic)}</div>` : ''}</div>`;
   });
   if (!r.saved) h += `<div class="cf-row exp-conf">${stakeCtl('exp:new', r.total.toFixed(2))}<button class="cf-btn" id="exConfirm">✅ Подтвердить экспресс</button></div><div class="hint" style="text-align:left">Экспресс попадёт в «📚 Мои экспрессы» и будет отслеживаться только после подтверждения. Коэффициенты фиксируются на момент подтверждения.</div>`;
-  else h += `<div class="ai-sum">${r.unsaved?'⚠️ Запись на устройство не подтверждена — сохраните резервную копию.':'✅ Экспресс подтверждён:'} ставка ${rub(r.stake)}, общий кэф ${r.total.toFixed(2)}, возможный выигрыш ${rub(r.stake * r.total)}. Слежу за ним во вкладке «📚 Мои экспрессы».</div>`;
+  else h += `<div class="ai-sum">${r.saving?'⏳ Сохранение экспресса…':r.unsaved?(r.reserveOnly?'⚠️ Сохранён в резервном журнале. Основная база пока недоступна.':'⚠️ НЕ СОХРАНЁН — не закрывайте страницу. Скачайте резервную копию.'):'✅ Экспресс сохранён:'} ставка ${rub(r.stake)}, общий кэф ${r.total.toFixed(2)}, возможный выигрыш ${rub(r.stake * r.total)}. Слежу за ним во вкладке «📚 Мои экспрессы».</div>`;
   h += `<div class="ai-foot">Собрано в ${clock(r.at)} по коэффициентам на этот момент. Перемножение вероятностей предполагает независимость событий. Связанные исходы могут изменить оценку. ИИ не знает исходов, это не гарантия.</div><button class="btn-more" id="exCopy">📋 Копировать экспресс</button></div>`;
   el.innerHTML = h;
   if (scroll !== false && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -6530,12 +6531,19 @@ async function confirmExpress(){
   const meta = { prov: r.prov || '', model: r.model || '', mode: r.mode || 'express', scoutProv: r.scoutProv || '', scoutModel: r.scoutModel || '' };
   r.saving=true;
   const ex = saveExpress(r.legs, r.summary, r.total, {...meta,deferSave:true});
-  Object.assign(ex, meta, { kind: 'express', stake }); if (X){ ex.prob = X.prob; ex.ev = X.ev; r.X = X; }
+  Object.assign(ex, meta, { kind: 'express', stake, draftAt:r.at }); if (X){ ex.prob = X.prob; ex.ev = X.ev; r.X = X; }
   // Mark in memory before awaiting the transaction to prevent duplicate tickets.
-  r.saved = ex.eid; r.stake = stake; delete stakeDraft['exp:new'];
-  const ok=await saveStore();delete r.saving;r.unsaved=!ok;renderStats();
-  renderExpressResult();
-  toast(ok?`✅ Экспресс сохранён: ${rub(stake)} по кэф ${r.total.toFixed(2)}`:'Экспресс есть в текущей истории, но запись на устройство не подтверждена. Сохраните резервную копию.');
+  r.saved=ex.eid;r.stake=stake;delete stakeDraft['exp:new'];expressSaving.add(String(ex.eid));
+  const reserved=reservePrepareExpress(ex);
+  if(reserved)expressReserveOnly.add(String(ex.eid));else expressUnwritten.add(String(ex.eid));
+  // Browser persistence request is best effort; never assume protection from a manual data clear.
+  try{if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+  renderExpressResult(false);
+  const ok=await saveStore();delete r.saving;expressSaving.delete(String(ex.eid));r.unsaved=!ok;r.reserveOnly=!ok&&reserved;
+  if(!ok){if(reserved){expressReserveOnly.add(String(ex.eid));expressUnwritten.delete(String(ex.eid));}else expressUnwritten.add(String(ex.eid));}
+  renderStats();renderExpressResult();
+  if(currentStatusTab==='history')renderMatches();
+  toast(ok?`✅ Экспресс сохранён: ${rub(stake)} по кэф ${r.total.toFixed(2)}`:reserved?'Экспресс записан в резервный журнал, основная база пока недоступна. При следующем открытии он восстановится.':'Экспресс НЕ сохранён. Не закрывайте страницу, сделайте полную резервную копию.');
 }
 /* ================= Сборка экспресса: тот же конвейер, что и разбор одного матча =================
    статистика матч-центра Фонбета → модель → (разведка) → аналитик → (второй расчёт + критик) → итог = модель + доля поправки ИИ */
@@ -7073,9 +7081,15 @@ function trashPlan(keys,restore,all,ledger,now){
   return {next:trashNormalize(all,next),affected,changed};
 }
 function trashWriteRecords(all,ledger=trashState){
-  const entries=durableEntries(all,ledger);
+  const entries=durableEntries(all,ledger),batch=reserveBatch(all,ledger),ids=all.e.map(e=>String(e.eid));
   if(expResult?.saved&&all.e.some(e=>e.eid===expResult.saved))entries.push(['fb_expres',null]);
-  return durableWrite(entries);
+  return durableWrite(entries).then(ok=>{
+    if(ok){
+      reserveCommitBatch(batch,ids.length);
+      for(const id of ids){expressUnwritten.delete(id);expressReserveOnly.delete(id);expressSaving.delete(id);}
+    }
+    return ok;
+  });
 }
 function trashApply(keys,restore=false){
   if(importLock||backupBusy){toast('Сначала завершите перенос данных.');return false;}
@@ -7159,6 +7173,79 @@ function handleTrashChange(e){
    Per-key compare-and-swap prevents a stale tab from overwriting another tab's changes. */
 const DURABLE_KEYS=new Set(['fb_preds','fb_exps','fb_analyses','fb_trash_state','fb_track','fb_hist','fb_expres','fb_open','fb_scout','fb_chat_study_v1']);
 const DURABLE_MARK='fb_storage_v1';
+const RESERVE_PREFIX='fb_express_reserve_',RESERVE_MANIFEST='fb_express_reserve_manifest';
+let reserveIssue='',reserveRecovered=0,expressDiagText='',expressDiagBusy=false;
+const expressUnwritten=new Set(),expressReserveOnly=new Set(),expressSaving=new Set();
+function reserveKey(id){return RESERVE_PREFIX+encodeURIComponent(String(id));}
+function reserveRecord(e,pmap,ledger){
+  if(!e||!e.eid||e.recovered||!Array.isArray(e.legs)||!e.legs.length)return null;
+  const ids=e.legs.map(String),ps=ids.map(id=>pmap.get(id));
+  if(new Set(ids).size!==ids.length||ps.some(p=>!p||p.src!=='express'||p.eid&&String(p.eid)!==String(e.eid)))return null;
+  // Essential confirmation/settlement fields, deliberately without the large original analysis snapshots.
+  const ticket={...e,legs:ids};delete ticket.snapshot;
+  if(typeof ticket.summary==='string')ticket.summary=ticket.summary.slice(0,2000);
+  const legs=ps.map(p=>{const x={...p,eid:e.eid,pid:String(p.pid)};delete x.snapshot;if(typeof x.reason==='string')x.reason=x.reason.slice(0,1200);return x;});
+  const t={};for(const k of [trashId('e',e.eid),...ids.map(id=>trashId('p',id))])if(ledger[k])t[k]=ledger[k];
+  return {v:1,e:ticket,p:legs,trash:t};
+}
+function reserveParse(raw,key){
+  const r=JSON.parse(raw);
+  if(r?.v!==1||!r.e?.eid||reserveKey(r.e.eid)!==key||!Array.isArray(r.e.legs)||!r.e.legs.length||!Array.isArray(r.p)||r.p.length!==r.e.legs.length)throw Error('Некорректная запись резерва');
+  if(new Set(r.e.legs.map(String)).size!==r.e.legs.length||r.e.legs.some((id,i)=>String(id)!==String(r.p[i]?.pid)||r.p[i]?.src!=='express'||String(r.p[i]?.eid)!==String(r.e.eid)))throw Error('Несовпадение событий экспресса');
+  r.trash=trashReadLedger(r.trash||{});return r;
+}
+function reserveReadAll(){
+  const records=[],bad=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(RESERVE_PREFIX)||k===RESERVE_MANIFEST)continue;try{records.push(reserveParse(localStorage.getItem(k),k));}catch(e){bad.push(k);}}}
+  catch(e){reserveIssue='Резервный журнал недоступен: '+e.message;}
+  return {records,bad};
+}
+function reserveWriteRecord(r){
+  if(!r)return false;
+  try{
+    const key=reserveKey(r.e.eid),raw=JSON.stringify(r);
+    // Each ticket and its legs are written together in one synchronous operation.
+    if(localStorage.getItem(key)!==raw)localStorage.setItem(key,raw);
+    return localStorage.getItem(key)===raw;
+  }catch(e){reserveIssue='Резервная запись недоступна: '+(e.message||e);return false;}
+}
+function reserveBatch(all,ledger){
+  const pm=new Map(all.p.map(p=>[String(p.pid),p]));
+  return all.e.map(e=>reserveRecord(e,pm,ledger)).filter(Boolean);
+}
+function reserveCommitBatch(batch,count){
+  let ok=0;for(const r of batch)if(reserveWriteRecord(r))ok++;
+  try{const old=JSON.parse(localStorage.getItem(RESERVE_MANIFEST)||'null');if(!old||count>Number(old.count))localStorage.setItem(RESERVE_MANIFEST,JSON.stringify({count:Math.max(Number(old?.count)||0,count),at:Date.now()}));}catch(e){reserveIssue='Не удалось сохранить контрольное число экспрессов.';}
+  if(ok!==batch.length)reserveIssue='Не все экспрессы записались в резервный журнал. Основная база проверяется отдельно.';
+  return ok;
+}
+function reserveRecover(ps,es,ledger,reserves=reserveReadAll().records){
+  const pm=new Map(ps.map(p=>[String(p.pid),p])),em=new Map(es.map(e=>[String(e.eid),e]));
+  let restored=0,next=trashReadLedger(ledger);
+  for(const r of reserves){
+    const id=String(r.e.eid),old=em.get(id),items=r.p;
+    // Do not replace current results or move a prediction from another ticket.
+    if(items.some(p=>pm.has(String(p.pid))&&((pm.get(String(p.pid)).eid&&String(pm.get(String(p.pid)).eid)!==id)||pm.get(String(p.pid)).src!=='express')))continue;
+    next=trashMergeLedger(next,r.trash);
+    let changed=false;
+    if(!old||old.recovered){
+      const e={...r.e,reserveRestored:true};
+      if(old){const i=es.indexOf(old);es[i]=e;}else es.push(e);
+      em.set(id,e);changed=true;
+    }
+    const ticket=em.get(id);
+    if(ticket&&!Number(ticket.stake)&&Number(r.e.stake)>0){ticket.stake=r.e.stake;changed=true;}
+    if(ticket&&!Number(ticket.total)&&Number(r.e.total)>1){ticket.total=r.e.total;changed=true;}
+    const accepted=new Set((ticket?.legs||[]).map(String));
+    for(const p of items)if(accepted.has(String(p.pid))&&!pm.has(String(p.pid))){ps.push(p);pm.set(String(p.pid),p);changed=true;}
+    if(changed)restored++;
+  }
+  return {restored,ledger:next};
+}
+function reservePrepareExpress(ex){
+  const all=trashAll(),r=reserveRecord(ex,new Map(all.p.map(p=>[String(p.pid),p])),trashState);
+  return reserveWriteRecord(r);
+}
 let durableDB=null,durableValues=new Map(),durableTail=Promise.resolve(),durableFailure='',durableReady=false;
 function durableRead(k){return durableDB?(durableValues.get(k)??null):localStorage.getItem(k);}
 function durableJSON(k,d){try{return JSON.parse(durableRead(k))??d;}catch(e){return d;}}
@@ -7198,20 +7285,43 @@ function durableTransaction(db,changes,expected){
     tx.onerror=tx.onabort=()=>reject(conflict?Error('Историю изменила другая вкладка. Сначала сохраните резервную копию, затем откройте одну вкладку.'):tx.error||Error('Запись истории отменена'));
   });
 }
+function durableLegacyMerge(k,a,b){
+  const x=JSON.parse(a),y=JSON.parse(b);
+  if(MERGE_ID[k]){
+    if(!Array.isArray(x)||!Array.isArray(y))throw Error('Повреждена прежняя история '+k);
+    return JSON.stringify(backupRecordMap(x,y,MERGE_ID[k],(p,q)=>backupChoose(k,p,q)));
+  }
+  if(k==='fb_trash_state')return JSON.stringify(trashMergeLedger(x,y));
+  if(['fb_track','fb_open','fb_scout'].includes(k)){
+    if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)||Array.isArray(y))return a;
+    const out={...x};for(const [id,v] of Object.entries(y)){if(['__proto__','constructor','prototype'].includes(id))continue;const old=out[id];if(!old||Number(v?.lastSeen||v?.at||v?.t||0)>Number(old?.lastSeen||old?.at||old?.t||0))out[id]=v;}return JSON.stringify(out);
+  }
+  if(k==='fb_expres')return Number(y?.at)>Number(x?.at)?b:a;
+  // Learning proof cannot be combined from divergent journals; exact alternative is archived.
+  return a;
+}
 async function durableInit(){
   let foundStored=false;
   try{
     if(!window.indexedDB)throw Error('IndexedDB недоступна');
     const legacy=new Map();for(const k of DURABLE_KEYS){const v=localStorage.getItem(k);if(v!==null)legacy.set(k,v);}
     const db=await durableOpen(),stored=await durableReadAll(db),changes=new Map();foundStored=stored.size>0;
-    // Interrupted migration may leave identical copies. Never silently replace a divergent copy.
+    const conflicts={};
     for(const [k,v] of legacy){
-      if(stored.has(k)&&stored.get(k)!==v){db.close();throw Error('Найдены разные копии истории (старое окно программы). Не очищайте данные; сохраните резервную копию из открытого старого окна.');}
-      if(!stored.has(k))changes.set(k,v);
+      if(stored.has(k)&&stored.get(k)!==v){
+        conflicts[k]={base:stored.get(k),legacy:v};
+        changes.set(k,durableLegacyMerge(k,stored.get(k),v));
+      }else if(!stored.has(k))changes.set(k,v);
     }
+    // Keep both byte-identical originals before merging; never delete existing copies before commit.
+    if(Object.keys(conflicts).length)changes.set('recovery:'+uid('legacy'),JSON.stringify({at:Date.now(),conflicts}));
+
     if(changes.size)await durableTransaction(db,changes,stored);
     for(const [k,v] of changes)stored.set(k,v);
     durableDB=db;durableValues=stored;
+    if(Object.keys(conflicts).length)durableMessage('Найдены разные копии истории. Сохранившиеся записи объединены по идентификаторам; обе исходные копии оставлены в расширенной резервной копии. Закройте старые вкладки.');
+    const marker=localStorage.getItem(DURABLE_MARK)==='1';
+    if(marker&&!foundStored&&!legacy.size)durableMessage('Прежняя база открылась пустой. Проверяю резервный журнал; не очищайте данные сайта.');
     // The marker makes a failed subsequent IndexedDB open fail closed, not start with an empty history.
     // If localStorage is already full, free only exact copies that have just been durably committed.
     try{
@@ -7269,8 +7379,24 @@ function recoverExpressRecords(ps,es){
 function loadStore(){
   const get = durableJSON;
   preds = get('fb_preds', []); exps = get('fb_exps', []); track = get('fb_track', {}); analyses = get('fb_analyses', []); hist = get('fb_hist', []);
-  recoverExpressRecords(preds,exps);
-  try{trashPartition({p:preds,a:analyses,e:exps},get('fb_trash_state',{}));invalidateHistoryCaches();}catch(e){toast('Не удалось прочитать корзину: '+e.message);}
+  try{
+    const recovered=reserveRecover(preds,exps,get('fb_trash_state',{}));reserveRecovered=recovered.restored;
+    recoverExpressRecords(preds,exps);
+    trashPartition({p:preds,a:analyses,e:exps},recovered.ledger);invalidateHistoryCaches();
+    // A surviving, already confirmed ticket must not reappear as an unconfirmed draft after restart.
+    if(expResult?.state==='done'&&!expResult.saved){
+      const ps=new Map(preds.concat(trashPreds).map(p=>[String(p.pid),p]));
+      const prior=exps.concat(trashExps).find(e=>e.draftAt===expResult.at&&e.legs.length===expResult.legs.length&&e.legs.every((id,i)=>{const p=ps.get(String(id)),l=expResult.legs[i];return p&&String(p.mid)===String(l.id)&&p.market===l.market&&Number(p.odd)===Number(l.odd); }));
+      if(prior){expResult.saved=prior.eid;expResult.stake=prior.stake;renderExpressResult(false);}
+    }
+    if(reserveRecovered)durableMessage('Восстановлено экспрессов из резервного журнала: '+reserveRecovered+'. Основные данные сохранены, подробный снимок анализа может отсутствовать.');
+    // Seed independent reserves for already confirmed tickets, and persist recovered records.
+    const all=trashAll(),batch=reserveBatch(all,trashState);
+    const expected=(()=>{try{return JSON.parse(localStorage.getItem(RESERVE_MANIFEST)||'null')?.count||0;}catch(e){return 0;}})();
+    if(expected>all.e.length)durableMessage('Внимание: ранее было '+expected+' экспрессов, доступно '+all.e.length+'. Не очищайте данные; проверьте резервную копию.');
+    if(reserveRecovered||all.e.some(e=>e.recovered)||expResult?.saved)saveStore();
+    else reserveCommitBatch(batch,Math.max(expected,all.e.length));
+  }catch(e){toast('Не удалось прочитать корзину: '+e.message);durableMessage('Ошибка восстановления истории: '+e.message);}
 }
 /* ----- перенос данных между устройствами ----- */
 /* Version 2 portable backup: memory snapshot + persisted settings + IndexedDB archive. */
@@ -7282,7 +7408,7 @@ function backupStorageWarning(error){
   durableMessage(msg);
   if(Date.now()-backupWarnAt<60000)return;backupWarnAt=Date.now();toast(msg);
 }
-function backupKey(k,withKeys){return /^fb_[a-zA-Z0-9_]+$/.test(k)&&k!=='fb_devid'&&k!==DURABLE_MARK&&(withKeys||!KEY_ITEMS.test(k));}
+function backupKey(k,withKeys){return /^fb_[a-zA-Z0-9_]+$/.test(k)&&k!=='fb_devid'&&k!==DURABLE_MARK&&!k.startsWith(RESERVE_PREFIX)&&(withKeys||!KEY_ITEMS.test(k));}
 function backupPreferences(){
   const fields={};for(const id of ['dateMode','dateCustom','dateEnd','timeFrom','timeTo','searchInput','stPeriod','stFrom','stTo'])fields[id]=$(id).value;
   return {fields,expScope,expN,expRisk:{...expRisk},expSel:[...expSel],stakeDraft:{...stakeDraft},currentSport,HF:{...HF},reportMode,reportState};
@@ -7359,7 +7485,8 @@ async function exportAll(){
     try{archive=backupArchiveMerge(await idbAll(),Object.values(ARC.days));}
     catch(e){archiveComplete=false;archive=backupArchiveMerge([],Object.values(ARC.days));}
     if(!archiveComplete&&!window.confirm('Не удалось прочитать весь архив Фонбета. Сохранить доступную историю и настройки без части спортивного архива?')){note.textContent='Сохранение отменено: архив недоступен.';return;}
-    const out={app:'fonbet-ai-predictor',v:2,at:new Date().toISOString(),keys:withKeys,data,archive,archiveComplete};
+    let recoveryCopies=[];try{if(durableDB)recoveryCopies=[...await durableReadAll(durableDB)].filter(([k])=>String(k).startsWith('recovery:')).map(([id,raw])=>({id,raw}));}catch(e){note.textContent='Основная история доступна, дополнительные прежние копии не прочитаны.';}
+    const out={app:'fonbet-ai-predictor',v:2,at:new Date().toISOString(),keys:withKeys,data,archive,archiveComplete,recoveryCopies};
     const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='fonbet-full-'+out.at.replace(/[:.]/g,'-')+'.json';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
@@ -7484,7 +7611,7 @@ let importLock = false;
 function saveStore(){
   if (importLock) return Promise.resolve(false);
   try { notifyChanges(); } catch (e){}
-  try{const r=expResult;return trashWriteRecords(trashAll()).then(ok=>{if(ok&&r?.saved&&r.unsaved){r.unsaved=false;if(expResult===r)renderExpressResult(false);}return ok;});}catch(e){backupStorageWarning(e);return Promise.resolve(false);}
+  try{const r=expResult;return trashWriteRecords(trashAll()).then(ok=>{if(ok&&r?.saved&&r.unsaved){r.unsaved=false;r.reserveOnly=false;if(expResult===r)renderExpressResult(false);}return ok;});}catch(e){backupStorageWarning(e);return Promise.resolve(false);}
 }
 function snap(m){
   const [a, b] = String(m.score).split(':').map(x => parseInt(x, 10));
@@ -8766,7 +8893,8 @@ function expCard(ex,pm,no){
   const legState=p=>expressLegWaiting(p)?'pending':historyState(p);
   const counts=historyGroups(legs,legState).map(g=>g.title+' '+g.rows.length).join(' · ');
   const title='Экспресс #'+no+' · '+ex.legs.length+' '+plural(ex.legs.length,'событие','события','событий');
-  const meta='<div class="history-ticket-meta">'+esc(fmtDT(ex.at)+' · общий кэф '+reportDecimal(odds))+'</div>'+
+  const storageStatus=expressSaving.has(String(ex.eid))?'Сохранение…':expressUnwritten.has(String(ex.eid))?'НЕ СОХРАНЁН — скачайте резервную копию':expressReserveOnly.has(String(ex.eid))?'Сохранён в резервном журнале':ex.reserveRestored?'Восстановлен из резервного журнала':'';
+  const meta=(storageStatus?'<div class="history-ticket-meta"><b>'+esc(storageStatus)+'</b></div>':'')+'<div class="history-ticket-meta">'+esc(fmtDT(ex.at)+' · общий кэф '+reportDecimal(odds))+'</div>'+
     '<div class="history-ticket-pick">'+esc(legs.slice(0,2).map(p=>p.t1+' — '+p.t2).join(' / ')+(legs.length>2?' · ещё '+(legs.length-2):''))+'</div>'+
     (counts?'<div class="history-ticket-meta">'+esc(counts)+'</div>':'')+(ex.recovered?'<div class="history-ticket-meta">Восстановлены сохранившиеся события. Полный состав и сумма не подтверждены.</div>':'')+(missing?'<div class="history-ticket-meta">Недоступно событий: '+missing+'</div>':'');
   let detail=aiTagHtml(ex)+(ex.summary?'<div class="why">'+esc(ex.summary)+'</div>':'');
@@ -8794,6 +8922,18 @@ function sizeHtml(exL, pm){
   }).join('');
   return rows ? `<div class="bd"><b>Экспрессы по числу событий</b>${rows}</div>` : '';
 }
+async function diagnoseExpressStorage(){
+  if(expressDiagBusy)return;expressDiagBusy=true;expressDiagText='Проверяю основную базу, старую память и резервный журнал…';hfRefreshBody();
+  try{
+    await durableTail;
+    const stored=durableDB?await durableReadAll(durableDB):new Map(),legacy=JSON.parse(localStorage.getItem('fb_exps')||'[]'),main=JSON.parse(stored.get('fb_exps')||'[]'),reserve=reserveReadAll();
+    const ids=new Set(trashAll().e.map(e=>String(e.eid))),missing=new Set([...main,...legacy,...reserve.records.map(r=>r.e)].map(e=>String(e.eid)).filter(id=>!ids.has(id)));
+    const manifest=JSON.parse(localStorage.getItem(RESERVE_MANIFEST)||'null'),draft=durableJSON('fb_expres',null);
+    let persistent='неизвестно';try{if(navigator.storage?.persisted)persistent=await navigator.storage.persisted()?'разрешено':'не подтверждено';}catch(e){}
+    expressDiagText='Основная база: '+(durableDB?main.length+' экспрессов':'недоступна')+' · старая память: '+legacy.length+' · резервный журнал: '+reserve.records.length+' · в истории: '+exps.length+' · в корзине: '+trashExps.length+'.'+(manifest?.count?' Ранее зафиксировано: '+manifest.count+'.':'')+(reserveRecovered?' Восстановлено при запуске: '+reserveRecovered+'.':'')+(missing.size?' Найдено записей вне текущего списка: '+missing.size+'. Сохраните резервную копию и обновите страницу — программа проверит их при запуске.':'')+(draft?' Есть сохранённый черновик (не считается подтверждённым экспрессом).':'')+(reserve.bad.length?' Повреждённых записей резерва: '+reserve.bad.length+'.':'')+' Защита от автоматического вытеснения: '+persistent+'. '+(reserveIssue||'')+(durableFailure?' '+durableFailure:'');
+  }catch(e){expressDiagText='Проверка хранилища: '+e.message+'. Не очищайте данные браузера.';}
+  finally{expressDiagBusy=false;hfRefreshBody();}
+}
 function histBody(){
   const rg = hfRange(), pm = new Map(activePreds().map(p => [p.pid, p]));
   const exL = activeExps().filter(e => {
@@ -8809,7 +8949,7 @@ function histBody(){
   h += searchBar();
   const list=exL.slice().sort((a,b)=>Number(b.at)-Number(a.at));
   const waiting=activeExps().filter(e=>expHistoryState(e,pm)==='pending').length;
-  h += '<div class="top-sec">Мои экспрессы ('+list.length+')</div><div class="ex-row"><button data-hf-waiting="1">⏳ Все ожидающие ('+waiting+')</button></div>';
+  h += '<div class="top-sec">Мои экспрессы ('+list.length+')</div><div class="ex-row"><button data-hf-waiting="1">⏳ Все ожидающие ('+waiting+')</button><button data-express-storage="1">💾 Проверить сохранение</button></div>'+(expressDiagText?'<div class="why" role="status">'+esc(expressDiagText)+'</div>':'');
   h += list.length ? historyOverview(list,e=>expHistoryState(e,pm),e=>expMoney(e,pm))+historySections(list,e=>expHistoryState(e,pm),e=>expCard(e,pm,exps.indexOf(e)+1),e=>expMoney(e,pm),'express') : `<div class="status-msg">${exps.length ? 'По фильтру экспрессов нет.' : 'Экспрессов нет. Соберите экспресс во вкладке «🎯 Экспресс» и нажмите «✅ Подтвердить экспресс».'}</div>`;
   return h;
 }

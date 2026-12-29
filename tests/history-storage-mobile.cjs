@@ -68,7 +68,50 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.equal(conflict,false);
   const actual=await second.evaluate(async()=>{const data=await durableReadAll(durableDB);return [JSON.parse(data.get('fb_exps')).find(e=>e.eid==='new-ticket').stake,JSON.parse(data.get('fb_preds')).some(p=>p.pid==='stale-only'),!$('storageWarning').hidden];});
   assert.deepEqual(actual,[888,false,true]);
+  await second.close();
+  // Actual confirmation path. Fail the main IndexedDB transaction AFTER the synchronous reserve is written.
+  const failed=await page.evaluate(async()=>{
+    await durableTail;
+    const at=Date.now(),legs=[1,2].map((n)=>{
+      const m={id:'reserve-match-'+n,start:Math.floor(at/1000)+86400,sport:'Футбол',sportKey:'football',sportIcon:'⚽',league:'League',team1:'Reserve '+n,team2:'Beta '+n,status:'upcoming',feedAt:at,odds:{'П1':n===1?2:1.75},subs:[],score:'0:0'};
+      matchById[m.id]=m;return {id:m.id,market:'П1',title:m.team1+' — '+m.team2,odd:m.odds['П1'],risk:'low',desc:'П1',reason:'Fixture',p:.6,snapshot:{large:'large original evidence'}};
+    });
+    expResult={state:'done',kind:'express',at,legs,total:3.5,mode:'chat',saved:null,summary:'Fixture'};
+    stakeDraft['exp:new']='540';renderExpressResult(false);await saveExpDraft();
+    durableTransaction=()=>Promise.reject(Error('Simulated abrupt browser write failure'));
+    await confirmExpress();await durableTail;
+    const e=exps.find(e=>e.eid===expResult.saved),r=reserveParse(localStorage.getItem(reserveKey(e.eid)),reserveKey(e.eid)),primary=await durableReadAll(durableDB);
+    return {id:e.eid,stake:r.e.stake,total:r.e.total,count:r.p.length,stillMissing:!JSON.parse(primary.get('fb_exps')).some(x=>x.eid===e.eid),reserveOnly:expResult.reserveOnly,label:$('exResult').innerText,hasSnapshot:!!r.p[0].snapshot};
+  });
+  assert.equal(failed.stake,540);assert.equal(failed.total,3.5);assert.equal(failed.count,2);assert(failed.stillMissing&&failed.reserveOnly&&!failed.hasSnapshot);
+  assert.match(failed.label,/Сохранён в резервном журнале/);
+  // Close the entire tab, not just rerender. History must recover the real saved amount and both IDs.
+  await page.close();
+  const recovered=await context.newPage();recovered.on('pageerror',e=>{errors.push(String(e));console.error(e)});await recovered.goto(origin+'/');
+  await recovered.waitForFunction(id=>durableReady&&exps.some(e=>e.eid===id),failed.id);
+  const check=await recovered.evaluate(async id=>{
+    await durableTail;const e=exps.find(x=>x.eid===id),pm=new Map(preds.map(p=>[p.pid,p])),db=await durableReadAll(durableDB);
+    return [e.stake,e.total,e.legs.length,expHistoryState(e,pm),reserveRecovered,JSON.parse(db.get('fb_exps')).filter(x=>x.eid===id).length,expResult?.saved,trashExps.length];
+  },failed.id);
+  assert.deepEqual(check,[540,3.5,2,'pending',1,1,failed.id,1]);
+  // Old tab wrote a different localStorage copy after migration: preserve both, merge missing ids,
+  // keep active learning journal unchanged and archive the conflicting original values.
+  await recovered.evaluate(()=>{
+    const p={...preds.find(x=>x.src==='express'),pid:'legacy-extra-leg',eid:'legacy-extra',mid:'legacy-extra',state:'pending',final:'',note:''};
+    localStorage.setItem('fb_preds',JSON.stringify([p]));
+    localStorage.setItem('fb_exps',JSON.stringify([{eid:'legacy-extra',at:Date.now(),legs:[p.pid],stake:321,total:2}]));
+    localStorage.setItem('fb_chat_study_v1',JSON.stringify({openfootball:{version:1,model:CHAT_LEARN_MODEL,rows:[],storageFixture:'old-twin'}}));
+  });
+  await recovered.reload();await recovered.waitForFunction(()=>durableReady&&exps.some(e=>e.eid==='legacy-extra'));
+  const merged=await recovered.evaluate(async id=>{
+    await durableTail;const db=await durableReadAll(durableDB);return [exps.find(e=>e.eid==='legacy-extra').stake,exps.some(e=>e.eid===id),trashExps.length,chatStudy.openfootball.storageFixture,[...db.keys()].some(k=>String(k).startsWith('recovery:')),localStorage.getItem('fb_exps')];
+  },failed.id);
+  assert.deepEqual(merged,[321,true,1,'preserve',true,null]);
+  await recovered.evaluate(()=>{currentStatusTab='history';Object.assign(HF,{per:'all',res:'all',q:''});renderMatches();});
+  await recovered.locator('[data-express-storage]').click();
+  await recovered.locator('#hBody [role="status"]').filter({hasText:'Основная база:'}).waitFor();
+  assert.match(await recovered.locator('#hBody [role="status"]').innerText(),/резервный журнал:/);
   assert.deepEqual(errors,[]);
-  console.log('History persistence: real localStorage quota, migration, pending and recovered express, backup, reload, atomic multi-tab conflict: OK');
+  console.log('History persistence: real localStorage quota, migration, pending and recovered express, backup, reload, atomic multi-tab conflict, real confirm failure, tab close, reserve restoration and legacy conflict: OK');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
