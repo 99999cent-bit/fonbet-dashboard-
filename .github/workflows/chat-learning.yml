@@ -10,9 +10,11 @@ on:
       - 'scripts/chat-csv.cjs'
       - 'scripts/chat-halves.cjs'
       - 'scripts/chat-shots.cjs'
+      - 'scripts/chat-provenance.cjs'
       - 'index.html'
       - 'tests/chat-v315-learning.cjs'
       - 'tests/chat-v316-goal80.cjs'
+      - 'tests/chat-provenance.cjs'
       - '.github/workflows/chat-learning.yml'
 permissions:
   contents: write
@@ -28,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -37,6 +40,7 @@ jobs:
       - run: node tests/chat-v316-goal80.cjs
       - run: node tests/chat-v320-csv.cjs
       - run: node tests/chat-v321-shots.cjs
+      - run: node tests/chat-provenance.cjs
       - run: node scripts/chat-learning.cjs
       - name: Save public forecasts and learning report
         run: |

@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -36,6 +38,8 @@ jobs:
           node tests/chat-v319-hybrid.cjs
           node tests/chat-v320-csv.cjs
           node tests/chat-v321-shots.cjs
+          node tests/chat-provenance.cjs
+          node scripts/chat-provenance.cjs --require-clean
           node tests/market-lab.cjs
           node lab/asof-pack.cjs
           node tests/asof.cjs

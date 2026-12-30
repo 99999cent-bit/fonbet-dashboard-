@@ -1,6 +1,6 @@
 /* Public, prospective football lab. No wagers, credentials, or personal data. */
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),forward=require('./market-forward.cjs');
+const fs=require('node:fs'),path=require('node:path'),forward=require('./market-forward.cjs'),provenance=require('./chat-provenance.cjs');
 const ROOT=path.join(__dirname,'..'),MODEL='chat-ensemble-180-360-v1',LEAGUES=['en.1','de.1','fr.1','it.1','es.1'];
 const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const cut=(a,b)=>{const i=HTML.indexOf(a),j=HTML.indexOf(b,i+a.length);if(i<0||j<0)throw Error('Missing model: '+a);return HTML.slice(i,j);};
@@ -126,15 +126,15 @@ async function ligaArchive(s,fetcher=fetch){
  const res=await fetcher(url,{signal:AbortSignal.timeout(20000),headers:{'Cache-Control':'no-cache','User-Agent':'fonbet-dashboard-chat-lab/3.15 (+https://github.com/99999cent-bit/fonbet-dashboard-/issues)'}});
  if(!res.ok)throw Error('OpenLigaDB HTTP '+res.status);return ligaRows(await res.json(),year);
 }
-async function runLiga(st,s,now,fetcher=fetch){
+async function runLiga(st,s,now,fetcher=fetch,integrityReady=true){
  const league='de.1',cov=[league];
  if(!st.alternates)st.alternates={};
  const x=st.alternates.openligadb||(st.alternates.openligadb={...fresh(),source:'openligadb',license:LIGA_LICENSE});
  if(x.version!==1||x.model!==MODEL||x.source!=='openligadb'||!Array.isArray(x.rows)||x.updatedAt>now)throw Error('incompatible OpenLigaDB state');
  try{
    const [current,previous]=await Promise.all([ligaArchive(s,fetcher),ligaArchive(prev(s),fetcher)]);
-   if(x.rows.some(r=>season(r.date)===prev(s)))ingest(x,league,[],previous,now,false,cov);
-   ingest(x,league,previous,current,now,true,cov);
+   if(x.rows.some(r=>season(r.date)===prev(s)))ingest(x,league,[],previous,now,false,cov,integrityReady);
+   ingest(x,league,previous,current,now,true,cov,integrityReady);
    // Frozen calendar window, independent archive; never enters the prospective ledger.
    if(!x.rankRetro){
     const d=lib.chatBlindDataset(previous,current,'2026-12-13'),targets=d.schedule.filter(r=>r.date>='2026-09-21'&&r.date<='2026-12-13'),predictions=targets.map(r=>lib.chatBlindForecastOne(d.history.filter(h=>h.date<r.date),r,league)).filter(r=>!r.skip&&r.rank);
@@ -142,7 +142,7 @@ async function runLiga(st,s,now,fetcher=fetch){
     const paired=JSON.parse(sealed).flatMap(r=>{const f=d.truth.get(r.key);return f?[{raw:r.p,p:r.p,rank:r.rank,y:f[0]>f[1]?0:f[0]===f[1]?1:2}]:[];});
     if(paired.length>=20)x.rankRetro={from:'2026-09-21',until:'2026-12-13',requested:targets.length,seal:digest,...lib.chatRankReport(paired)};
    }
-   advance(x,now);lib.chatAdaptiveAdvance(x,scored(x,now),now);lib.chatRaceAdvance(x,scored(x,now),now);
+   if(integrityReady){advance(x,now);lib.chatAdaptiveAdvance(x,scored(x,now),now);lib.chatRaceAdvance(x,scored(x,now),now);}
  }catch(e){x.sources[league]={...x.sources[league],status:'error',attemptAt:now,error:String(e.message).slice(0,160)};}
  x.updatedAt=now;return {...summary(x,now,cov),source:'openligadb',license:LIGA_LICENSE,rankRetro:x.rankRetro||null};
 }
@@ -150,22 +150,26 @@ async function run(){
  const now=Date.now(),file=path.join(ROOT,'data/chat-learning-state.json'),out=path.join(ROOT,'data/chat-learning-summary.json');
  const st=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):fresh();
  if(st.version!==1||st.model!==MODEL||!Array.isArray(st.rows)||st.updatedAt>now)throw Error('incompatible or future state');
+ const history=provenance.repository(ROOT),prior=provenance.check(history,st,now,scored);
+ const integrity=prior.openfootball.readyForLearning;
  const s=season(iso(now));let success=0;
  for(const league of LEAGUES){
   try{const [current,previous]=await Promise.all([archive(s,league),archive(prev(s),league)]);
    // Finalise previous-season events as well, including postponed fixtures.
    if(st.rows.some(r=>r.league===league&&season(r.date)===prev(s))){
     // Previous-season results may be corrected even after settlement.
-    ingest(st,league,[],previous,now,false);
+    ingest(st,league,[],previous,now,false,LEAGUES,integrity);
    }
-   ingest(st,league,previous,current,now);success++;
+   ingest(st,league,previous,current,now,true,LEAGUES,integrity);success++;
   }catch(e){st.sources[league]={...st.sources[league],status:'error',attemptAt:now,error:String(e.message).slice(0,160)};}
  }
  // Pause adoption when source coverage is incomplete; never infer missing results.
- if(success===LEAGUES.length){advance(st,now);lib.chatAdaptiveAdvance(st,scored(st,now),now);lib.chatRaceAdvance(st,scored(st,now),now);}
- const liga=await runLiga(st,s,now);
- const csv=await require('./chat-csv.cjs').runCsv(module.exports,st,s,Date.now());
+ if(success===LEAGUES.length&&integrity){advance(st,now);lib.chatAdaptiveAdvance(st,scored(st,now),now);lib.chatRaceAdvance(st,scored(st,now),now);}
+ const liga=await runLiga(st,s,now,fetch,prior.openligadb.readyForLearning);
+ const csv=await require('./chat-csv.cjs').runCsv(module.exports,st,s,Date.now(),fetch,Date.now,prior['football-data-csv'].readyForLearning);
  const finished=Date.now();st.updatedAt=finished;const report={...summary(st,finished),alternates:{openligadb:liga,footballDataCsv:csv}};
+ const checked=provenance.check(history,st,finished,scored);
+ provenance.gate(report,checked.openfootball);provenance.gate(liga,checked.openligadb);provenance.gate(csv,checked['football-data-csv']);
  fs.writeFileSync(file,JSON.stringify(st,null,2)+'\n');fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({successfulSources:success,...report}));if(!success)console.error('No archive accessible; safe degraded report saved.');
 }
