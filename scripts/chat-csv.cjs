@@ -90,7 +90,7 @@ async function schedule(fetcher,sleep=ms=>new Promise(r=>setTimeout(r,ms))){
   }
  }
 }
-async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
+async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now,integrityReady=true){
  const today=new Date(now).toISOString().slice(0,10),iso=t=>new Date(t).toISOString().slice(0,10);
  const x=st.alternates[source] ||= {...L.fresh(),source,observed:{}};
  if(x.source!==source||x.model!==L.MODEL||x.updatedAt>now||!Array.isArray(x.rows))throw Error('CSV journal incompatible');
@@ -105,7 +105,7 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
  const allDates=Object.values(schedules).flat().map(r=>r.date).sort();
  const futureDates=allDates.filter(d=>d>today),scheduleValid=Object.keys(scheduleErrors).length===0;
  const fixtureFeed={state:!scheduleValid?'unavailable':futureDates.length?'future-listed':'no-future-dates',first:allDates[0]||null,through:allDates.at(-1)||null,futureRows:futureDates.length,rows:allDates.length};
- const allowCalibration=fixtureFeed.state==='future-listed';
+ const allowCalibration=integrityReady&&fixtureFeed.state==='future-listed';
  for(const [league,code] of Object.entries(codes)){
   try{
    const key=r=>league+'|'+L.lib.chatBlindKey(r);
@@ -121,7 +121,7 @@ async function runCsv(L,st,season,now,fetcher=fetch,clock=Date.now){
    upcoming=upcoming.filter(r=>!results.has(key(r)));
    const ready=!!last&&Date.parse(today)-Date.parse(last)<=35*864e5&&previous.length>=80;
    const start=x.rows.length;
-   if(x.rows.some(r=>r.league===league&&L.season(r.date)===before))L.ingest(x,league,[],previous,at,false);
+   if(x.rows.some(r=>r.league===league&&L.season(r.date)===before))L.ingest(x,league,[],previous,at,false,undefined,allowCalibration);
    L.ingest(x,league,previous,[...current,...(ready?upcoming:[])],at,false,undefined,allowCalibration);
    const history=[...previous,...past].filter(r=>r.date<today);
    for(const r of x.rows.slice(start)){
