@@ -123,34 +123,34 @@
       "requested": 40
     }
   },
-  "updatedAt": 1798574542463,
+  "updatedAt": 1798608010131,
   "sources": {
     "en.1": {
-      "at": 1798574536064,
+      "at": 1798608001379,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 7
+      "scheduled": 1
     },
     "de.1": {
-      "at": 1798574536064,
+      "at": 1798608001379,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798574536064,
+      "at": 1798608001379,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "it.1": {
-      "at": 1798574536064,
+      "at": 1798608001379,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "es.1": {
-      "at": 1798574536064,
+      "at": 1798608001379,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
@@ -590,10 +590,10 @@
           "requested": 40
         }
       },
-      "updatedAt": 1798574536064,
+      "updatedAt": 1798608001379,
       "sources": {
         "de.1": {
-          "at": 1798574536064,
+          "at": 1798608001379,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -7875,58 +7875,58 @@
       "lastAttemptCount": 0,
       "events": [],
       "retro": {},
-      "updatedAt": 1798574542443,
+      "updatedAt": 1798608010102,
       "sources": {
         "en.1": {
-          "at": 1798574539646,
+          "at": 1798608007248,
           "last": "2026-12-27",
           "status": "ok",
-          "scheduled": 7,
-          "resultAgeDays": 2,
+          "scheduled": 0,
+          "resultAgeDays": 3,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": "2026-12-30",
           "prior": 380
         },
         "de.1": {
-          "at": 1798574540532,
+          "at": 1798608008110,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "resultAgeDays": 9,
+          "resultAgeDays": 10,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1798574541149,
+          "at": 1798608008878,
           "last": "2026-12-13",
           "status": "ok",
           "scheduled": 0,
-          "resultAgeDays": 16,
+          "resultAgeDays": 17,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": null,
           "prior": 306
         },
         "es.1": {
-          "at": 1798574541798,
+          "at": 1798608009497,
           "last": "2026-12-21",
           "status": "ok",
           "scheduled": 0,
-          "resultAgeDays": 8,
+          "resultAgeDays": 9,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": null,
           "prior": 380
         },
         "it.1": {
-          "at": 1798574542441,
+          "at": 1798608010098,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "resultAgeDays": 9,
+          "resultAgeDays": 10,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": null,
