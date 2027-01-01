@@ -29,6 +29,7 @@ jobs:
           node tests/chat-v310-blind.cjs
           node tests/chat-v311-learning.cjs
           node tests/chat-v312-hybrid.cjs
+          node tests/chat-selection.cjs
           node tests/chat-v313-lab.cjs
           node tests/chat-v314-paper.cjs
           node tests/chat-v315-learning.cjs
