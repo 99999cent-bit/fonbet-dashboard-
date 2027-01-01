@@ -369,6 +369,14 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .quick-picks{margin:9px 0 12px}.quick-picks-title{font-size:13px;font-weight:700;margin-bottom:6px}.quick-pick{border:1px solid var(--border);border-left:3px solid #79a9e3;border-radius:8px;padding:9px;margin:6px 0;background:rgba(121,169,227,.055)}
 .quick-pick-name{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.quick-pick-meta{font-size:12px;margin:5px 0;color:var(--muted);line-height:1.5}.quick-pick .bet-actions{gap:7px;margin:8px 0 0}.quick-pick .bet-actions .cf-btn{padding:7px 9px;font-size:12px}
 .pick-link{display:inline-flex;align-items:center;text-decoration:none;min-height:32px}
+.pick-link.bridge-open,.quick-pick .pick-link.bridge-open,.report-card .report-go .pick-link.bridge-open{background:#ffcf52;color:#211700;border:2px solid #ffe7a0;border-radius:8px;font-weight:800;min-height:40px;padding:8px 12px;box-shadow:0 0 0 1px #8e6900}
+.manual-entry{margin:8px 0;padding:10px;border:1px solid #7998c4;border-radius:9px;background:var(--card)}
+.manual-entry>summary{cursor:pointer;color:#a8cdfb;font-weight:750;padding:6px 0}
+.manual-form{display:grid;gap:8px;padding:8px 0 2px}
+.manual-form label{display:grid;gap:4px;color:var(--muted);font-size:12px}
+.manual-form select,.manual-form input{width:100%;min-width:0;padding:9px;border-radius:7px;border:1px solid #687c99;background:var(--bg);color:var(--text);font:inherit}
+.manual-form .cf-btn{justify-self:start;min-height:40px}
+.manual-quote{min-height:1.5em;color:var(--text);font-size:13px;overflow-wrap:anywhere}
 .odd-btn[data-pk].pick-low,.odd-btn[data-pk].pick-medium,.odd-btn[data-pk].pick-high{cursor:pointer;touch-action:manipulation}.q-badge.q-neutral{background:rgba(145,160,180,.12);color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.mc-wait .mc-dot{animation:none}}
 .odd-btn.quick-selected{outline:2px solid #79a9e3;cursor:pointer;touch-action:manipulation}
@@ -484,6 +492,7 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
   <button class="tab-btn express" data-tab="express">🎯 Экспресс</button>
   <button class="tab-btn history" data-tab="history">📚 Мои экспрессы</button>
   <button class="tab-btn analyses" data-tab="analyses">🔍 Анализ матча</button>
+  <button class="tab-btn" data-tab="manual">✍ Ручная ставка</button>
   <button class="tab-btn" data-tab="trash">🗑 Корзина / выбор</button>
 </div>
 
@@ -1128,7 +1137,7 @@ window.addEventListener('load', async () => {
   $('backendUrl').addEventListener('change', saveConfig);
   $('modelSelect').addEventListener('change', saveConfig);
   initSettings();
-  initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initHf(); initSettingsTabs();
+  initAiSettings(); updAnHint(); initNotif(); notifyChanges(); initStakes(); initManualBets(); initHf(); initSettingsTabs();
   $('bridgeEnabled').checked=localStorage.getItem('fb_bridge_enabled')==='1';
   document.addEventListener('chatbridge:ready',e=>{const v=String(e.detail||'');if(!/^\d+\.\d+\.\d+$/.test(v))return;$('bridgeStatus').textContent=v==='0.11.4'?'Chat Bridge 0.11.4 подключён в этом браузере.':'Обнаружен Chat Bridge '+v+'. Требуется обновление до 0.11.4.';});
   $('chatDiagButton').addEventListener('click',chatSourcesDiagnostic);
@@ -1523,7 +1532,7 @@ async function loadOdds(restart=false){
     if(feedJob!==job)return;
     lastEmpty=err.name==='EmptyFeed';
     feedFailures++;lastErr=err.name==='AbortError'?('общий таймаут '+FEED_TIMEOUT_MS/1000+' с'):String(err.message||err);
-    if(!parsedMatches.length&&!['history','analyses','trash'].includes(currentStatusTab))$('matchesContainer').innerHTML='<div class="status-msg">'+(lastEmpty?'':'Нет связи: ')+esc(lastErr)+'. Повтор автоматически.</div>';
+    if(!parsedMatches.length&&!['history','analyses','manual','trash'].includes(currentStatusTab))$('matchesContainer').innerHTML='<div class="status-msg">'+(lastEmpty?'':'Нет связи: ')+esc(lastErr)+'. Повтор автоматически.</div>';
   }finally{
     clearTimeout(to);
     if(feedJob===job){feedJob=null;loading=false;scheduleNext();}
@@ -1807,7 +1816,7 @@ function renderMatches(){
   const container = $('matchesContainer');
   dt = readDt();
   $('expressPanel').style.display = currentStatusTab === 'express' ? 'block' : 'none';
-  const isHist = ['history','analyses','trash'].includes(currentStatusTab);
+  const isHist = ['history','analyses','manual','trash'].includes(currentStatusTab);
   $('sportBar').style.display = isHist ? 'none' : '';
   $('scanFilters').style.display=isHist?'none':'';if(!isHist)renderScanSports();
   $('searchInput').style.display = isHist ? 'none' : '';
@@ -1825,6 +1834,7 @@ function renderMatches(){
   if(currentStatusTab==='trash'){container.innerHTML=renderTrashManager();return;}
   if (currentStatusTab === 'history'){ container.innerHTML = renderHistory(); return; }
   if (currentStatusTab === 'analyses'){ container.innerHTML = renderAnalyses(); return; }
+  if (currentStatusTab === 'manual'){ container.innerHTML = renderManualHistory(); return; }
   if (currentStatusTab === 'top'){ container.innerHTML = renderTop(base); return; }
   if (currentStatusTab === 'express'){ const list = expCandidates(); expVisible = list.length; container.innerHTML = renderExpressList(list); updateExInfo(); updateExFilters(); return; }
 
@@ -1929,7 +1939,7 @@ function myBetsBox(m){
   if (!mine.length) return '';
   return `<div class="ai-box"><div class="ai-legend">⭐ Мои ставки на этот матч</div><div class="tl">${liveLine({ mid: String(m.id) })}</div>` + mine.map(p => {
     const result=pickResult(p);
-    return '<div class="bet" data-outcome="'+result.tone+'">'+pickResultHtml(result)+'<div class="bet-top"><b>'+esc((p.src==='express'?'🎯 ':'⭐ ')+(p.sub?p.sub+' · ':'')+p.market)+'</b><span class="bet-who">'+esc(p.desc||'')+'</span><span class="bet-odd">кэф '+esc(p.odd)+'</span></div>'+aiTagHtml(p)+(p.src!=='express'&&!['cancelled','unknown'].includes(result.tone)?moneyLine(p):'')+'</div>';
+    return '<div class="bet" data-outcome="'+result.tone+'">'+pickResultHtml(result)+'<div class="bet-top"><b>'+esc((p.src==='express'?'🎯 ':p.src==='manual'?'✍ ':'⭐ ')+(p.sub?p.sub+' · ':'')+p.market)+'</b><span class="bet-who">'+esc(p.desc||'')+'</span><span class="bet-odd">кэф '+esc(p.odd)+'</span></div>'+aiTagHtml(p)+(p.src!=='express'&&!['cancelled','unknown'].includes(result.tone)?moneyLine(p):'')+'</div>';
   }).join('') + `</div>`;
 }
 
@@ -1976,7 +1986,7 @@ function renderDetails(m,oddsPreview=''){
   }
   if (hasFocus) h += focus ? `<button class="btn-more" data-act="allmk">📋 Показать все рынки</button>` : `<button class="btn-more" data-act="focusmk">⬆️ Только рынки из прогноза</button>`;
   const markets=mkBlock(m.id+'|markets','📋 Таблица коэффициентов и информация о матче',oddsPreview+h,true);
-  return matchClockHtml({mid:String(m.id),ms:m.start,sk:m.sportKey})+'<div class="analysis-result">'+aiBox(m)+'</div>'+ (tvBtn(m)||`<div class="fb-row">${fbBtn(m)}</div>`)+myBetsBox(m)+'<div class="market-fold">'+markets+'</div>';
+  return matchClockHtml({mid:String(m.id),ms:m.start,sk:m.sportKey})+'<div class="analysis-result">'+aiBox(m)+'</div>'+manualEntry(m)+ (tvBtn(m)||`<div class="fb-row">${fbBtn(m)}</div>`)+myBetsBox(m)+'<div class="market-fold">'+markets+'</div>';
 }
 
 function openOnly(card){
@@ -1989,6 +1999,7 @@ function openOnly(card){
 
 function onContainerClick(e){
   if(handleTrashClick(e))return;
+  const browse=e.target.closest('[data-manual-browse]');if(browse){document.querySelector('.tab-btn[data-tab="'+browse.dataset.manualBrowse+'"]')?.click();return;}
   const sa = e.target.closest('[data-sact]'); if (sa){if(sa.dataset.sact==='fonbet')syncResults(true);else resolveViaSearch(true);return;}
   const ca = e.target.closest('[data-cact]'); if (ca){ handleConfirm(ca); return; }
   const av = e.target.closest('[data-av]'); if (av){ anView = av.dataset.av; renderMatches(); return; }
@@ -3103,7 +3114,7 @@ function probHtml(b){
 }
 const probLine = (m, e) => probHtml(e.b);
 function calibrationHtml(ps){
-  const xs = activePreds(ps).filter(p => p.prob && (p.state === 'won' || p.state === 'lost'));
+  const xs = activePreds(ps).filter(p => p.src!=='manual'&&p.prob && (p.state === 'won' || p.state === 'lost'));
   if (xs.length < 5) return '';
   const rows = [[0, 50], [50, 60], [60, 70], [70, 80], [80, 101]].map(([lo, hi]) => {
     const g = xs.filter(p => p.prob >= lo && p.prob < hi); if (!g.length) return '';
@@ -3118,6 +3129,7 @@ const modeLabel = m => MODE_LBL[m] || (m ? String(m) : '');
 /* пометка: каким ИИ, какой моделью и в каком режиме сделан прогноз */
 function aiTagHtml(o){
   if (!o) return '';
+  if(o.src==='manual')return '<div class="ai-tag">✍ Ручная ставка · без аналитики</div>';
   const parts = [], mode = o.mode || o.aiMode, prov = o.prov || o.aiProv, model = o.model || o.aiModel, sp = o.scoutProv || o.sProv, sm = o.scoutModel || o.sModel;
   if (mode) parts.push('Режим: ' + modeLabel(mode));
   if (prov) parts.push(`ИИ: ${aiName(prov)}${model ? ' · модель ' + model : ''}`);
@@ -3203,7 +3215,7 @@ function pickDestination(mid,key,sub=''){
 // A saved express leg is a separate navigation target. Re-check the current
 // event and market; never substitute a different leg or overwrite its snapshot.
 function expressLegDestination(p){
-  if(!p||p.src!=='express'||!expressLegWaiting(p)||!p.market||!/^\d{1,18}$/.test(String(p.mid)))return null;
+  if(!p||!['express','manual'].includes(p.src)||!expressLegWaiting(p)||!p.market||!/^\d{1,18}$/.test(String(p.mid)))return null;
   const m=matchById[String(p.mid)],enabled=localStorage.getItem('fb_bridge_enabled')==='1';
   if(m){
     if(!normName(p.t1)||!normName(p.t2)||normName(p.t1)!==normName(m.team1)||normName(p.t2)!==normName(m.team2)||
@@ -3224,8 +3236,9 @@ function expressLegDestination(p){
   return source.seg&&source.alias?{url:fbUrl(source),exact:false,bridge:false}:null;
 }
 function savedExpressLeg(pid){
-  const p=activePreds().find(x=>String(x.pid)===String(pid)&&x.src==='express');
-  return p&&activeExps().some(e=>String(e.eid)===String(p.eid)&&e.legs.some(id=>String(id)===String(p.pid)))?p:null;
+  const p=activePreds().find(x=>String(x.pid)===String(pid)&&['express','manual'].includes(x.src));
+  if(p?.src==='manual'&&!p.eid)return p;
+  return p&&p.src==='express'&&activeExps().some(e=>String(e.eid)===String(p.eid)&&e.legs.some(id=>String(id)===String(p.pid)))?p:null;
 }
 function sendBridge(dest){if(dest?.bridge&&dest.payload)document.dispatchEvent(new CustomEvent('chatbridge:handoff',{detail:JSON.stringify(dest.payload)}));else document.dispatchEvent(new CustomEvent('chatbridge:clear'));}
 function openSelectedMatch(mid,key,subName=''){
@@ -3282,14 +3295,14 @@ function pickNavButton(mid,key,sub=''){
   if(!key)return '';
   const dest=pickDestination(mid,key,sub);
   if(!dest)return '<span class="hint">Точная ссылка недоступна</span>';
-  return '<a class="cf-btn ghost pick-link" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer">'+(dest.exact&&dest.bridge?'На Фонбет · Chat Bridge':dest.exact?'Открыть на Фонбете':'Открыть матч (рынок недоступен)')+'</a>';
+  return '<a class="cf-btn ghost pick-link'+(dest.exact&&dest.bridge?' bridge-open':'')+'" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer">'+(dest.exact&&dest.bridge?'На Фонбет · Chat Bridge':dest.exact?'Открыть на Фонбете':'Открыть матч (рынок недоступен)')+'</a>';
 }
 function savedExpressLegButton(p){
   if(!expressLegWaiting(p))return '';
   const dest=expressLegDestination(p);
   if(!dest)return '<span class="hint">Точная ссылка на событие недоступна</span>';
   const label=dest.exact?(dest.bridge?'На Фонбет · Chat Bridge':'Открыть матч · Bridge выключен'):'Открыть матч (рынок недоступен)';
-  return '<a class="cf-btn ghost pick-link" data-pick-nav="1" data-pick-pid="'+esc(p.pid)+'"'+pickNavAttrs(p.mid,p.market,p.sub||'')+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label+': '+p.t1+' — '+p.t2+' · '+(p.sub?p.sub+' · ':'')+p.market)+'">'+esc(label)+'</a>';
+  return '<a class="cf-btn ghost pick-link'+(dest.exact&&dest.bridge?' bridge-open':'')+'" data-pick-nav="1" data-pick-pid="'+esc(p.pid)+'"'+pickNavAttrs(p.mid,p.market,p.sub||'')+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label+': '+p.t1+' — '+p.t2+' · '+(p.sub?p.sub+' · ':'')+p.market)+'">'+esc(label)+'</a>';
 }
 /* Display only. Never infer a payout or change the stored result from a note. */
 function pickResult(p){
@@ -6169,11 +6182,79 @@ function moneyLine(p){
 function myChips(m){
   const mine = activePreds().filter(p => p.mid === String(m.id) && (p.src === 'express' || !p.virtual)); if (!mine.length) return '';
   return `<div class="my-chips">` + mine.slice(0, 4).map(p => {
-    const result=pickResult(p), M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : '⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
+    const result=pickResult(p), M = predMoney(p), lbl = (p.src === 'express' ? '🎯 ' : p.src==='manual'?'✍ ':'⭐ ') + (p.sub ? p.sub + ': ' : '') + p.market;
     const pending=result.tone==='pending',q=ticketWinProjection(M,result.tone);
     const tail = !M||p.src==='express'||result.tone==='cancelled'||result.tone==='unknown'?'':(pending?' · '+rub(M.stake):' · итог '+sgnRub(M.profit))+(q?' · '+(pending?'возможная выплата ':'при победе было бы ')+rub(q.payout)+' ('+sgnRub(q.net)+' чистыми)':'');
     return '<span class="my-chip" data-outcome="'+result.tone+'">'+esc(lbl+' · '+result.label+tail)+'</span>';
   }).join('') + `</div>`;
+}
+/* Manual records are local bookkeeping, not model predictions or bookmaker orders. */
+const manualDrafts=new Map(),manualSaving=new Set(),manualUnsaved=new Set();
+function manualMarketRows(m){
+  if(!m||m.synthetic||m.blocked||!['live','upcoming'].includes(m.status))return [];
+  const rows=[],subs=m.subs||[];
+  const collect=(o,sub='')=>{
+    for(const [key,quote] of Object.entries(o.odds||{})){
+      const odd=Number(quote);
+      if(!Number.isFinite(odd)||odd<=1||evalPred({market:key},{a:1,b:0})==='unknown')continue;
+      rows.push({value:JSON.stringify([sub,key]),key,sub,eid:String(o.id??m.id),odd,desc:sub?describeSub(m,o,key):describeBet(m,key)});
+    }
+  };
+  collect(m);
+  for(const sb of subs)if(sb.name&&subs.filter(x=>normName(x.name)===normName(sb.name)).length===1)collect(sb,sb.name);
+  return rows;
+}
+function manualDraft(mid){
+  const k=String(mid);if(!manualDrafts.has(k))manualDrafts.set(k,{choice:'',amount:'500',odd:null,eid:'',identity:''});return manualDrafts.get(k);
+}
+function manualEntry(m){
+  if(!m||!['live','upcoming'].includes(m.status)||m.synthetic)return '';
+  const mid=String(m.id),key='manual-entry-'+mid,open=historyPanelOpen.has(key);
+  return '<details class="manual-entry" data-manual-entry-mid="'+esc(mid)+'" data-history-fold="'+esc(key)+'"'+(open?' open':'')+'><summary>✍ Ручная ставка · без аналитики</summary>'+(open?manualEntryContent(m):'')+'</details>';
+}
+function manualEntryContent(m){
+  if(!m)return '<div class="hint">Событие недоступно.</div>';
+  const mid=String(m.id),d=manualDraft(mid),rs=manualMarketRows(m),r=rs.find(x=>x.value===d.choice);
+  const groups=new Map();
+  rs.forEach(x=>{const k=x.sub||'Основной рынок';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
+  const options=[...groups].map(([k,xs])=>'<optgroup label="'+esc(k)+'">'+xs.map(x=>'<option value="'+esc(x.value)+'"'+(x.value===d.choice?' selected':'')+'>'+esc(x.key+' — '+x.desc+' · '+x.odd)+'</option>').join('')+'</optgroup>').join('');
+  const amount=Number(d.amount),changed=r&&d.odd!==null&&r.odd!==d.odd;
+  return '<div class="manual-form" data-manual-form="'+esc(mid)+'"><label>Исход<select data-manual-choice><option value="">Выберите исход вручную</option>'+options+'</select></label>'+
+    '<label>Сумма, ₽<input type="number" inputmode="decimal" min="1" step="0.01" data-manual-amount value="'+esc(d.amount)+'"></label>'+
+    '<div class="manual-quote" role="status">'+esc(r?(changed?'Коэффициент изменился: '+d.odd+' → '+r.odd+'. Проверьте перед сохранением.':'Коэффициент '+r.odd+(amount>0?' · возможная выплата '+rub(amount*r.odd):'')):rs.length?'Выберите исход.':'Нет доступных распознанных рынков.')+'</div>'+
+    '<button type="button" class="cf-btn" data-cact="manualsave" data-mid="'+esc(mid)+'"'+(!r||manualSaving.has(mid)?' disabled':'')+'>Сохранить ручную ставку</button>'+
+    '<div class="hint" style="text-align:left">Только запись в программе (не оформление у букмекера). Итоги проверяются по доступным данным Фонбета. Нераспознанные рынки не включены.</div></div>';
+}
+function paintManualForm(form,selectChanged=false){
+  const mid=form.dataset.manualForm,m=matchById[mid],d=manualDraft(mid);
+  d.amount=form.querySelector('[data-manual-amount]').value;
+  const choice=form.querySelector('[data-manual-choice]').value,r=manualMarketRows(m).find(x=>x.value===choice);
+  if(selectChanged||d.choice!==choice){d.choice=choice;d.odd=r?.odd??null;d.eid=r?.eid||'';d.identity=m?chatEventIdentity(m):'';}
+  const quote=form.querySelector('.manual-quote'),amount=Number(d.amount);
+  quote.textContent=r?(d.odd!==r.odd?'Коэффициент изменился: '+d.odd+' → '+r.odd+'. Проверьте перед сохранением.':'Коэффициент '+r.odd+(amount>0&&Number.isFinite(amount*r.odd)?' · возможная выплата '+rub(amount*r.odd):'')):'Выберите доступный исход.';
+  form.querySelector('[data-cact="manualsave"]').disabled=!r||manualSaving.has(mid);
+  return {mid,m,d,r,amount};
+}
+async function saveManualBet(button){
+  const form=button.closest('[data-manual-form]');if(!form||importLock)return;
+  const {mid,m,d,r,amount}=paintManualForm(form);
+  if(manualSaving.has(mid))return;
+  if(!r||!m||d.identity!==chatEventIdentity(m)||d.eid!==r.eid){toast('Событие или исход изменились. Выберите снова.');return;}
+  if(!Number.isFinite(amount)||amount<1||!Number.isFinite(amount*r.odd)||Math.abs(amount*100-Math.round(amount*100))>1e-6){toast('Укажите корректную сумму в рублях (до двух знаков после запятой).');return;}
+  if(d.odd!==r.odd){d.odd=r.odd;paintManualForm(form);toast('Коэффициент обновлён. Проверьте и нажмите сохранить ещё раз.');return;}
+  manualSaving.add(mid);button.disabled=true;
+  const p=makePred(m,{src:'manual',market:r.key,key:r.key,sub:r.sub,odd:r.odd,risk:'',desc:r.desc,reason:'Выбрано вручную, без аналитики'});
+  p.stake=amount;p.virtual=false;
+  preds.push(p);manualUnsaved.add(p.pid);manualDrafts.delete(mid);
+  const ok=await saveStore();
+  if(ok)manualUnsaved.delete(p.pid);
+  manualSaving.delete(mid);
+  renderStats();renderAll();toast(ok?'Ручная ставка сохранена в журнале.':'Запись пока только в памяти. Скачайте резервную копию или повторите сохранение.');
+}
+function initManualBets(){
+  document.addEventListener('toggle',e=>{const el=e.target;if(!el.matches?.('.manual-entry')||!el.isConnected)return;if(el.open){historyPanelOpen.add(el.dataset.historyFold);if(!el.querySelector('[data-manual-form]'))el.insertAdjacentHTML('beforeend',manualEntryContent(matchById[el.dataset.manualEntryMid]));}else historyPanelOpen.delete(el.dataset.historyFold);},true);
+  document.addEventListener('change',e=>{const form=e.target.closest?.('[data-manual-form]');if(form&&e.target.matches('[data-manual-choice]'))paintManualForm(form,true);});
+  document.addEventListener('input',e=>{const form=e.target.closest?.('[data-manual-form]');if(form&&e.target.matches('[data-manual-amount]'))paintManualForm(form);});
 }
 function initStakes(){
   const onInput = e => {
@@ -6223,7 +6304,7 @@ function hfBar(){
     <div class="ex-row"><span>Итог:</span>${R.map(([k, l]) => `<button data-hfr="${k}" class="${HF.res === k ? 'active' : ''}">${l}</button>`).join('')}</div>
     <input type="text" id="hfQ" class="search-box" style="margin:4px 0 8px" placeholder="🔍 Команда, турнир, ставка, дата (18.11) или время (19:30)" value="${esc(HF.q)}"></div>`;
 }
-function hfRefreshBody(){ const b = $('hBody'); if (!b) return; b.innerHTML = currentStatusTab === 'history' ? histBody() : anBody(); }
+function hfRefreshBody(){ const b = $('hBody'); if (!b) return; b.innerHTML = currentStatusTab === 'history' ? histBody() : currentStatusTab==='manual'?manualHistoryBody():anBody(); }
 function initHf(){
   const box = $('matchesContainer');
   box.addEventListener('change',handleTrashChange);
@@ -6364,7 +6445,7 @@ function liveUpdate(){
     if (el.textContent !== t){ el.textContent = t; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   });
 }
-const inputBusy = root => { const ae = document.activeElement; return !!(ae && root && root.contains(ae) && ae.tagName === 'INPUT' && /^(text|number|search|date|tel)$/.test(ae.type)); };
+const inputBusy = root => { const ae = document.activeElement; return !!(ae && root && root.contains(ae) && ((ae.tagName === 'INPUT' && /^(text|number|search|date|tel)$/.test(ae.type))||ae.matches('[data-manual-choice]'))); };
 
 /* ================= Ссылка на событие в Фонбете ================= */
 function fbUrl(o){
@@ -7207,7 +7288,7 @@ function trashRows(all=trashAll(),ledger=trashState){
   const {pmap,expOf}=trashLinks(all),rows=[],eids=new Set(all.e.map(e=>String(e.eid)));
   for(const a of all.a)rows.push({key:trashId('a',a.aid),kind:'analysis',title:a.t1+' — '+a.t2,sub:'Анализ · '+(a.bets||[]).length+' прогнозов',at:a.at,events:[trashDate(a.ms,true)],state:'',deleted:trashDeleted('a',a.aid,ledger)});
   for(const p of all.p){if(eids.has(expOf.get(String(p.pid))))continue;
-    rows.push({key:trashId('p',p.pid),kind:p.virtual?'forecast':'single',title:p.t1+' — '+p.t2,sub:(p.virtual?'Прогноз':'Ставка')+' · '+(p.desc||p.market||'')+(Number(p.stake)>0&&!p.virtual?' · '+rub(p.stake):''),at:p.at,events:[trashDate(p.ms,true)],state:p.state,deleted:trashDeleted('p',p.pid,ledger)});
+    rows.push({key:trashId('p',p.pid),kind:p.src==='manual'?'manual':p.virtual?'forecast':'single',title:p.t1+' — '+p.t2,sub:(p.src==='manual'?'Ручная ставка без аналитики':p.virtual?'Прогноз':'Ставка')+' · '+(p.desc||p.market||'')+(Number(p.stake)>0&&!p.virtual?' · '+rub(p.stake):''),at:p.at,events:[trashDate(p.ms,true)],state:p.state,deleted:trashDeleted('p',p.pid,ledger)});
   }
   for(const e of all.e){const legs=(e.legs||[]).map(id=>pmap.get(String(id))).filter(Boolean);rows.push({key:trashId('e',e.eid),kind:'express',title:'Экспресс · '+(e.legs||[]).length+' событий',sub:legs.map(p=>p.t1+' — '+p.t2).join('; ')+(Number(e.stake)>0?' · '+rub(e.stake):''),at:e.at,events:legs.map(p=>trashDate(p.ms,true)),state:expStatus(e,pmap),deleted:trashDeleted('e',e.eid,ledger)});}
   return rows.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
@@ -7224,7 +7305,7 @@ function renderTrashManager(){
   const count=trashUI.selected.size,deleted=rows.filter(r=>r.deleted).length,bin=trashUI.mode==='trash';
   const opt=(key,title,val)=>'<option value="'+esc(key)+'"'+(key===val?' selected':'')+'>'+esc(title)+'</option>';
   return '<section class="trash-box"><h3>🗑 Управление историей</h3><div class="ex-row"><button data-trash-action="active" class="'+(!bin?'active':'')+'">Активные записи</button><button data-trash-action="bin" class="'+(bin?'active':'')+'">Корзина ('+deleted+')</button></div>'+
-    '<div class="ex-row"><label>Тип: <select data-trash-field="kind">'+[['all','Все записи'],['analysis','Анализы матчей'],['single','Одиночные ставки'],['forecast','Прогнозы без ставки'],['express','Экспрессы']].map(([k,t])=>opt(k,t,trashUI.kind)).join('')+'</select></label></div>'+
+    '<div class="ex-row"><label>Тип: <select data-trash-field="kind">'+[['all','Все записи'],['analysis','Анализы матчей'],['single','Одиночные ставки'],['manual','Ручные ставки'],['forecast','Прогнозы без ставки'],['express','Экспрессы']].map(([k,t])=>opt(k,t,trashUI.kind)).join('')+'</select></label></div>'+
     '<div class="ex-row"><label>Дата: <select data-trash-field="dateBy">'+opt('record','Сохранения / ставки',trashUI.dateBy)+opt('event','Матча (любого в экспрессе)',trashUI.dateBy)+'</select></label><label>С <input type="date" data-trash-field="from" value="'+esc(trashUI.from)+'"></label><label>По <input type="date" data-trash-field="to" value="'+esc(trashUI.to)+'"></label><button data-trash-action="dates">Все даты</button></div>'+
     (trashUI.from&&trashUI.to&&trashUI.from>trashUI.to?'<div class="bad">Дата начала позже даты окончания.</div>':'')+
     '<div class="hint" style="text-align:left">'+(bin?'Эти записи не входят в аналитику, деньги и обучение.':'Удаление анализа переносит связанные прогнозы и ставки. Экспресс удаляется целиком. Удаление в программе не отменяет ставку у букмекера.')+'</div>'+
@@ -7243,7 +7324,7 @@ function handleTrashClick(e){
   if(a==='open'){
     const kind=b.dataset.trashKind||'all';
     if(b.closest('#statsBar')){const rg=readPeriod();trashOpen('active',kind,{dateBy:'record',from:rg.from>0?ymd(new Date(rg.from)):'',to:Number.isFinite(rg.to)?ymd(new Date(rg.to)):''});}
-    else if(currentStatusTab==='history'||currentStatusTab==='analyses'){const rg=hfRange();trashOpen('active',kind,{dateBy:'event',from:rg.from>0?ymd(new Date(rg.from)):'',to:Number.isFinite(rg.to)?ymd(new Date(rg.to)):''});}
+    else if(['history','analyses','manual'].includes(currentStatusTab)){const rg=hfRange();trashOpen('active',kind,{dateBy:'event',from:rg.from>0?ymd(new Date(rg.from)):'',to:Number.isFinite(rg.to)?ymd(new Date(rg.to)):''});}
     else trashOpen('active',kind);return true;
   }
   if(a==='bin'&&(currentStatusTab!=='trash'||b.closest('#statsBar'))){trashOpen('trash');return true;}
@@ -7875,6 +7956,7 @@ function settleMatch(mid, how){
   const stale = how === 'gone' || !Number.isInteger(t.a)||!Number.isInteger(t.b)||t.a<0||t.b<0;
   preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
     if (stale){ if(Number(p.ms)>0&&(Number(p.ms)<1e12?Number(p.ms)*1000:Number(p.ms))>Date.now())return; p.state = 'unknown'; p.note = 'Матч исчез из ленты или счёт недоступен. Ожидается официальный результат Фонбета.'; }
+    else if(p.src==='manual'){p.state='unknown';p.note='Матч завершён. Ожидается официальный итог Фонбета.';}
     else {
       p.state = evalPred(p, t);
       const sc = p.sub ? t.subs[normName(p.sub)] : t;
@@ -7919,7 +8001,7 @@ function updateTracking(fresh, healthy){
         if (!last || last.score !== m.score){ a.timeline.push({ t: Date.now(), min: m.status === 'live' ? fmtTimer(m, false) : '', score: m.score }); if (a.timeline.length > 40) a.timeline.shift(); }
       });
       preds.filter(p => p.mid === mid && p.state === 'pending').forEach(p => {
-        if(m.scoreKnown!==true||m.status!=='live'||p.manual||p.via==='manual')return;
+        if(p.src==='manual'||m.scoreKnown!==true||m.status!=='live'||p.manual||p.via==='manual')return;
         const r = evalEarly(p, t); if (!r) return;
         const sc = p.sub ? t.subs[normName(p.sub)] : t;
         p.state = r; p.early = true; p.final = `${sc.a}:${sc.b}`; p.settledAt = Date.now();
@@ -8077,6 +8159,8 @@ function confirmAllCtl(m){
 }
 function handleConfirm(b){
   const c = b.dataset.cact, aid = b.dataset.aid;
+  if(c==='manualsave'){saveManualBet(b);return;}
+  if(c==='manualretry'){saveStore().then(ok=>{if(ok)manualUnsaved.delete(b.dataset.pid);renderAll();toast(ok?'Запись сохранена.':'Сохранение недоступно. Скачайте резервную копию.');});return;}
   if (c === 'confirm') confirmBet(aid, Number(b.dataset.i), false, readStake(b.closest('.cf-row'), 'a:' + aid + '|' + b.dataset.i));
   else if (c === 'all') confirmAll(aid);
   else if (c === 'force') forceBet(b.dataset.mid, b.dataset.kind, Number(b.dataset.i), readStake(b.closest('.cf-row'), 'f:' + b.dataset.mid + '|' + b.dataset.kind + '|' + b.dataset.i));
@@ -8102,7 +8186,7 @@ function analysisBetHtml(A, b, i){
   const ctx = { title: (b.sub ? b.sub + ': ' : '') + b.market, who: b.desc, odd: b.odd, prob: b.prob, mkt: b.mkt, reason: b.reason, detail: b.detail, risk: b.risk,
     pm: b.pm, pmod: b.pmod, pAI: b.pAI, pbase: b.pbase, pf: b.pf, ev: b.ev, kelly: b.kelly, adj: b.adj, critic: b.critic, alpha: b.alpha,
     facts: A.facts, lineups: A.lineups, players: A.players, quality: A.quality, mode: A.mode, prov: A.prov, model: A.model, sources: A.sources, t1: A.t1, t2: A.t2 };
-  return `<div class="bet ${b.risk}" data-outcome="${result?.tone||'unknown'}" data-bd="${esc(bkey)}">${result?pickResultHtml({label:result.label}):''}<div class="bet-top"${!b.off?pickHeadingAttrs(A.mid,b.market,b.sub||''):''}><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${b.analysisOdd!=null&&b.analysisOdd!==b.odd?`<div class="report-sub">Коэффициент при анализе: ${esc(b.analysisOdd)} · при подтверждении: ${esc(b.odd)}</div>`:''}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}<div class="bet-actions">${compactFb(A)}${!b.off?pickNavButton(A.mid,b.market,b.sub||''):''}${pickDetailButton()}</div><div class="tap-hint">Название исхода — открыть матч. Подробное обоснование — отдельная кнопка.</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note && p.note!==ex && result.tone!=='cancelled' ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
+  return `<div class="bet ${b.risk}" data-outcome="${result?.tone||'unknown'}" data-bd="${esc(bkey)}">${result?pickResultHtml({label:result.label}):''}<div class="bet-top"${!b.off?pickHeadingAttrs(A.mid,b.market,b.sub||''):''}><b>${esc((b.sub ? b.sub + ': ' : '') + b.market)}</b>${b.desc ? `<span class="bet-who">→ ${esc(b.desc)}</span>` : ''}<span class="bet-odd">кэф ${esc(b.odd || '—')}</span><span class="bet-risk">${RISK[b.risk] || ''}</span></div><div class="bet-why">${esc(b.reason)}</div>${probHtml(b)}${b.analysisOdd!=null&&b.analysisOdd!==b.odd?`<div class="report-sub">Коэффициент при анализе: ${esc(b.analysisOdd)} · при подтверждении: ${esc(b.odd)}</div>`:''}${betConditionHtml(A,b.market,b.sub,b.conditions||p?.conditions)}<div class="bet-actions">${compactFb(A)}${!b.off?pickNavButton(A.mid,b.market,b.sub||''):''}${pickDetailButton()}</div><div class="tap-hint">Название исхода — открыть матч. Подробное обоснование — отдельная кнопка.</div><div class="bet-detail ${betOpen.has(bkey) ? 'open' : ''}">${rationaleHtml(ctx)}</div>${betStateHtml(A, i, b)}${ex ? `<div class="why">${esc(ex)}</div>` : ''}${p && p.note && p.note!==ex && result.tone!=='cancelled' ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${p && p.state !== 'pending' && p.src!=='manual' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 /* The unit of history is the confirmed prediction, never the entire match. */
 function analysisCard(A,row){
@@ -8125,7 +8209,7 @@ function analysisCard(A,row){
 function singleHistoryRows(LA,rg){
   const links=new Map();
   for(const A of LA)A.bets.forEach((b,i)=>{if(b.pid&&!links.has(String(b.pid)))links.set(String(b.pid),{A,b,i});});
-  return activePreds().filter(p=>!p.virtual&&p.src!=='express'&&!p.eid&&evTime(p)>=rg.from&&evTime(p)<=rg.to&&
+  return activePreds().filter(p=>!p.virtual&&!['express','manual'].includes(p.src)&&!p.eid&&evTime(p)>=rg.from&&evTime(p)<=rg.to&&
     hfMatchQ((hfText(p)+' '+(p.desc||'')).toLowerCase())&&hfResOk(historyState(p))).map(p=>({p,...links.get(String(p.pid))}))
     .sort((a,b)=>(evTime(b.p)-evTime(a.p))||(Number(b.p.at)-Number(a.p.at)));
 }
@@ -8226,13 +8310,14 @@ function applyServerResults(res,source='server'){
     const t={a:Number(r.a),b:Number(r.b),subs:{}};
     Object.entries(r.subs||{}).forEach(([name,sc])=>{if(sc&&validResultScore(sc.a,sc.b))t.subs[normName(name)]={n:name,a:Number(sc.a),b:Number(sc.b)};});
     for(const p of activePreds().filter(p=>p.mid===String(mid)&&(official?officialResultNeeded(p):['pending','unknown'].includes(p.state)&&!p.manual&&p.via!=='manual'))){
+      if(p.src==='manual'&&!official)continue;
       if(official&&!resultMatchesSaved(p,r,now)){p.note='Официальный итог найден, но команды или время начала не подтверждены. Требуется проверка.';changed=true;continue;}
       const st=evalPred(p,t);
       if(st==='unknown'){p.note='Источник итогов: для этого рынка нет данных';changed=true;continue;}
       const sc=p.sub?t.subs[normName(p.sub)]:t;
       p.state=st;p.final=sc.a+':'+sc.b;p.via=source;p.early=false;p.note='';p.settledAt=now;
       if(official){p.resultVerified=true;p.verifiedAt=now;}else{delete p.resultVerified;delete p.verifiedAt;}
-      n++;if(!p.sub)histAddPred(p,t.a,t.b,official);
+      n++;if(!p.sub&&p.src!=='manual')histAddPred(p,t.a,t.b,official);
     }
     for(const x of activeAnalyses().filter(x=>x.mid===String(mid)&&(official?(!x.final||officialAnalysisNeeded(x)):!x.final))){
       if(official&&!resultMatchesSaved(x,r,now))continue;
@@ -8350,7 +8435,7 @@ let startupDone = false, searchBusy = false, searchOff = false, geminiDown = nul
 const SEARCH_SPORTS = ['football', 'hockey', 'basket'];
 const sportOfPred = p => p.sk || ({ '⚽': 'football', '🏒': 'hockey', '🏀': 'basket' })[p.icon];
 function eligibleUnknown(force){
-  return preds.filter(p => p.state === 'unknown' && !p.sub && /^(П1|X|П2|1X|X2|12|Ф[12]\(|Т[БМ]\()/.test(String(p.market)) &&
+  return preds.filter(p => p.src!=='manual'&&p.state === 'unknown' && !p.sub && /^(П1|X|П2|1X|X2|12|Ф[12]\(|Т[БМ]\()/.test(String(p.market)) &&
     SEARCH_SPORTS.includes(sportOfPred(p)) && (p.srchN || 0) < 4 && (force || !p.virtual));
 }
 function friendlyGemini(msg, short){
@@ -8389,7 +8474,7 @@ function verifyFound(r, p){
 }
 function applyFound(mid, a, b){
   const t = { a, b, subs: {} };
-  preds.filter(p => p.mid === mid && p.state === 'unknown' && !p.sub).forEach(p => {
+  preds.filter(p => p.src!=='manual'&&p.mid === mid && p.state === 'unknown' && !p.sub).forEach(p => {
     const st = evalPred(p, t); if (st === 'unknown') return;
     if (!p.sub) histAddPred(p, a, b);
     p.state = st; p.final = `${a}:${b}`; p.via = 'search'; p.note = `🔎 Итог найден через поиск в интернете (${aiName(searchProv() || aiCfg.prov)}): ${a}:${b}`; p.settledAt = Date.now();
@@ -8498,7 +8583,7 @@ function reportItems(ps,es,period){
   const pm=new Map(ps.map(p=>[p.pid,p])), rows=[];
   for(const p of ps){
     if(p.src==='express'||!inPer(p.at,period))continue;
-    rows.push({id:p.pid,kind:p.virtual?'forecast':'single',state:historyState(p),at:p.at,p,legs:[p],money:p.virtual?null:predMoney(p)});
+    rows.push({id:p.pid,kind:p.src==='manual'?'manual':p.virtual?'forecast':'single',state:historyState(p),at:p.at,p,legs:[p],money:p.virtual?null:predMoney(p)});
   }
   for(const e of es){
     if(!inPer(e.at,period))continue;
@@ -8509,7 +8594,7 @@ function reportItems(ps,es,period){
 function reportSample(ps){
   const rows=[],seen=new Set();
   for(const p of activePreds(ps).sort((a,b)=>(a.predictedAt||a.at||0)-(b.predictedAt||b.at||0))){
-    if(p.off||p.early||!['won','lost'].includes(p.state)||p.manual||p.via==='manual'||p.aiProv==='chat'&&(p.via!=='fonbet'||p.resultVerified!==true))continue;
+    if(p.src==='manual'||p.off||p.early||!['won','lost'].includes(p.state)||p.manual||p.via==='manual'||p.aiProv==='chat'&&(p.via!=='fonbet'||p.resultVerified!==true))continue;
     const prob=Number(p.pf)>0&&Number(p.pf)<1?Number(p.pf):Number(p.prob)/100;
     if(!(prob>0&&prob<1))continue;
     const line=String(p.market||'').match(/\((-?\d+(?:[.,]\d+)?)\)$/);
@@ -8848,7 +8933,7 @@ function reportCard(key,state,title,summary,body,phase=null,label=null){
 function reportLeg(p,showReason){
   const result=pickResult(p),why=result.reason,prob=reportProbability(p);
   const cancelled=result.tone==='cancelled';
-  const isLeg=p.src==='express',label=p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
+  const isLeg=p.src==='express',isManual=p.src==='manual',label=isManual?'Ручная ставка · без аналитики':p.virtual?'Прогноз без ставки':isLeg?'Событие экспресса':'Подтверждённая ставка';
   const recordLabel=p.virtual?'Прогноз сохранён':isLeg?'Записано':'Ставка внесена';
   const pick=(p.sub?p.sub+': ':'')+(p.desc||p.market||'—');
   const probText=prob!==null?prob.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'';
@@ -8857,10 +8942,10 @@ function reportLeg(p,showReason){
   const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?(cancelled?historyMoney(predMoney(p),'cancelled',p.stake):reportFinance(predMoney(p),result.tone)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const phase=!cancelled&&['pending','unknown'].includes(p.state)?reportPhase(p):null;
-  const go=phase&&p.market?'<div class="report-go">'+(isLeg?savedExpressLegButton(p):pickNavButton(p.mid,p.market,p.sub||''))+'</div>':'';
-  const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(!cancelled&&p.note&&p.note!==why?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
+  const go=phase&&p.market?'<div class="report-go">'+((isLeg||isManual)?savedExpressLegButton(p):pickNavButton(p.mid,p.market,p.sub||''))+'</div>':'';
+  const full=(showReason&&!isManual?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(!cancelled&&p.note&&p.note!==why?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
-    (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
+    (isManual?'<div class="report-sub">Выбрано вручную, без аналитики.</div>':A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
     '<button class="cf-btn ghost" data-report-open="'+esc(p.mid)+'">Открыть матч</button> '+(!isLeg?'<button class="cf-btn ghost trash-danger" data-trash-action="one" data-trash-key="'+esc(trashId('p',p.pid))+'">В корзину</button>':'');
   return reportCard('p:'+p.pid,result.tone,p.t1+' — '+p.t2,summary+go,full,phase,result.label);
 }
@@ -8880,16 +8965,16 @@ function rememberReportCards(el){
 function renderPredictionReport(period){
   const el=$('predictionReport');if(!el)return;
   rememberReportCards(el);
-  const rows=reportItems(preds,exps,period),real=rows.filter(x=>x.kind!=='forecast'),virt=rows.filter(x=>x.kind==='forecast');
+  const rows=reportItems(preds,exps,period),real=rows.filter(x=>['single','express'].includes(x.kind)),virt=rows.filter(x=>x.kind==='forecast'),manual=rows.filter(x=>x.kind==='manual');
   const rt=tally(real.map(x=>x.state)),vt=tally(virt.map(x=>x.state)),sc=$('statsSummary');
   if(sc)sc.textContent='В игре '+rt.pending+' · ✓ '+rt.won+' · ✕ '+rt.lost+(rt.void?' · возвраты '+rt.void:'')+(rt.cancelled?' · отменены '+rt.cancelled:'')+(rt.unknown?' · без итога '+rt.unknown:'');
   if(!$('statsBar').open){el.innerHTML='';return;}
-  const options=[['real','Мои ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
-  const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':x.kind!=='forecast'))&&(reportState==='all'||x.state===reportState));
+  const options=[['real','Мои ставки'],['manual','Ручные ставки'],['forecast','Прогнозы без ставки'],['all','Всё']];
+  const shown=rows.filter(x=>(reportMode==='all'||(reportMode==='forecast'?x.kind==='forecast':reportMode==='manual'?x.kind==='manual':['single','express'].includes(x.kind)))&&(reportState==='all'||x.state===reportState));
   const displayed=historyGroups(shown,x=>x.state).reduce((n,g)=>n+Math.min(g.rows.length,reportLimit),0);
   const selectedPreds=activePreds().filter(p=>inPer(p.at,period));
   el.innerHTML='<section class="report-section"><h3>Журнал ставок и прогнозов</h3>'+trashEntry('all')+'<div class="report-sub">Корзина исключена из текущих итогов и обучения: '+trashPreds.length+' прогнозов/ставок, '+trashExps.length+' экспрессов. Спортивный архив фактических счетов хранится отдельно.</div>'+
-    '<div class="report-sub">Подтверждено в приложении: '+real.length+' (включая экспрессы). Без ставки: '+virt.length+'. Это локальный учёт, не выписка букмекерского счёта.</div>'+
+    '<div class="report-sub">Подтверждено в приложении: '+real.length+' (включая экспрессы). Ручных записей: '+manual.length+'. Без ставки: '+virt.length+'. Это локальный учёт, не выписка букмекерского счёта.</div>'+
     tallyHtml('Прогнозы без ставки:',vt)+
     '<div class="ex-row">'+options.map(([k,t])=>'<button data-report-mode="'+k+'" class="'+(reportMode===k?'active':'')+'">'+t+'</button>').join('')+'</div>'+
     '<div class="ex-row">'+Object.entries(REPORT_STATES).map(([k,t])=>'<button data-report-state="'+k+'" class="'+(reportState===k?'active':'')+'">'+t+'</button>').join('')+'</div>'+
@@ -8916,6 +9001,8 @@ function renderStats(){
     const part = (n, o) => o.n || o.np ? `${n} — итог <b class="${o.profit >= 0 ? 'good' : 'bad'}">${sgnRub(o.profit)}</b> (${pctS(o.roi)})${o.np ? ', в игре ' + rub(o.inPlay) : ''}` : `${n} — ставок с суммой нет`;
     $('stBody').innerHTML = sw + tallyHtml('Все ставки (одиночные + экспрессы):', all) + moneyPanel('💰 Деньги: одиночные + экспрессы', mt) + `<div class="mp-s" style="margin-top:-2px">Из них: ${part('одиночные', ms)}; ${part('экспрессы', me)}. Нажмите «Раздельно», чтобы увидеть всё по отдельности.</div>`;
   }
+  const manualRows=ps.filter(p=>p.src==='manual'&&inPer(p.at,pr));
+  if(manualRows.length)$('stBody').insertAdjacentHTML('beforeend',tallyHtml('Ручные ставки без аналитики:',tally(manualRows.map(historyState)))+moneyPanel('💰 Ручной учёт (отдельно)',moneySum(manualRows.map(predMoney))));
   renderPredictionReport(pr);
 }
 function initStats(){
@@ -9028,7 +9115,7 @@ function manualBtns(p){
 }
 function applyScore(mid, a, b, via){
   const t = { a, b, subs: {} }; let n = 0;
-  preds.filter(p => p.mid === String(mid) && !p.sub).forEach(p => {
+  preds.filter(p => p.src!=='manual'&&p.mid === String(mid) && !p.sub).forEach(p => {
     const st = evalPred(p, t); if (st === 'unknown') return;
     if (!p.sub) histAddPred(p, a, b);
     p.state = st; p.final = `${a}:${b}`; p.via = via; p.early = false; p.note = ''; p.settledAt = Date.now(); delete p.resultVerified;delete p.verifiedAt;n++;
@@ -9044,6 +9131,29 @@ function legHtml(p){
     <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${expressLegWaiting(p)?savedExpressLegButton(p):fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
     ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${!cancelled && p.note && p.note!==outcomeInfo.reason ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${outcomeInfo.reason ? `<div class="why">${esc(outcomeInfo.reason)}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
+function manualHistoryCard(p){
+  const result=pickResult(p),tone=result.tone;
+  const meta='<div class="history-ticket-pick">'+esc((p.sub?p.sub+' · ':'')+p.market+' — '+p.desc)+'</div><div class="history-ticket-meta">'+esc('Ручная ставка · без аналитики · '+(p.league||'')+' · кэф '+reportDecimal(p.odd)+(p.final?' · счёт '+p.final:''))+'</div>'+
+    '<div class="history-ticket-meta">'+esc('Запись: '+fmtDT(p.at)+' · матч: '+fmtDT(evTime(p)))+'</div>'+
+    (['pending','unknown'].includes(tone)?matchClockHtml(p):'')+
+    (manualUnsaved.has(p.pid)?'<div class="bad">Не сохранено в основной базе. Сделайте резервную копию.</div>':'');
+  const body=betConditionHtml(p,p.market,p.sub,p.conditions)+(result.reason?'<div class="why">'+esc(result.reason)+'</div>':'')+
+    (p.note&&p.note!==result.reason?'<div class="why">'+esc(p.note)+'</div>':'')+
+    (p.resultVerified?'<div class="hint">Итог подтверждён Фонбетом.</div>':'')+
+    (['pending','unknown'].includes(tone)?savedExpressLegButton(p):'')+
+    '<div class="cf-row"><button class="cf-btn ghost" data-cact="open" data-mid="'+esc(p.mid)+'">Открыть матч</button>'+(manualUnsaved.has(p.pid)?'<button class="cf-btn ghost" data-cact="manualretry" data-pid="'+esc(p.pid)+'">Повторить сохранение</button>':'')+
+    '<button class="cf-btn ghost" data-hact="delpred" data-pid="'+esc(p.pid)+'">В корзину</button></div>'+
+    (tone!=='pending'?'<details class="man"><summary>Указать фактический расчёт вручную</summary><div class="hx-man">'+[['won','Зашла'],['lost','Не зашла'],['void','Возврат']].map(([st,label])=>'<button data-hact="set" data-pid="'+esc(p.pid)+'" data-st="'+st+'">'+label+'</button>').join('')+'</div></details>':'');
+  return historyTicket('ticket-m-'+p.pid,tone,p.t1+' — '+p.t2,result.label,meta,historyMoney(predMoney(p),tone,p.stake),body);
+}
+function manualHistoryBody(){
+  const rg=hfRange(),rows=activePreds().filter(p=>p.src==='manual'&&evTime(p)>=rg.from&&evTime(p)<=rg.to&&hfMatchQ(hfText(p)+' '+(p.desc||''))&&hfResOk(historyState(p))).sort((a,b)=>Number(b.at)-Number(a.at));
+  return '<div class="top-sec">✍ Ручные ставки ('+rows.length+')</div><div class="hint" style="text-align:left">Локальный учёт без аналитики. Отдельно от прогнозов ИИ и их обучения.</div>'+
+    '<div class="ex-row"><button data-manual-browse="upcoming">Выбрать будущий матч</button><button data-manual-browse="live">Выбрать LIVE</button><button data-sact="fonbet" '+(resBusy?'disabled':'')+'>Проверить итоги Фонбета</button></div>'+
+    (resInfo?'<div class="hint">'+esc(resInfo)+'</div>':'')+
+    (rows.length?tallyHtml('Ручные записи:',tally(rows.map(historyState)))+historyOverview(rows,historyState,predMoney)+historySections(rows,historyState,manualHistoryCard,predMoney,'manual'):'<div class="status-msg">Нет ручных записей по фильтру. Откройте матч и выберите «Ручная ставка».</div>');
+}
+function renderManualHistory(){return hfBar()+trashEntry('manual')+'<div id="hBody">'+manualHistoryBody()+'</div>';}
 function expCard(ex,pm,no){
   const legs=ex.legs.map(id=>pm.get(id)).filter(Boolean),tone=expHistoryState(ex,pm),M=expMoney(ex,pm);
   const odds=ex.recovered?null:Number(ex.total)||legs.reduce((a,l)=>a*(Number(l.odd)||1),1),missing=ex.legs.length-legs.length;

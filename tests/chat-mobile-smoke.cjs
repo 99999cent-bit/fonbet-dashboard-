@@ -209,6 +209,52 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  assert.equal(await page.evaluate(()=>window.handoffs.length),2);
  assert.equal(await page.evaluate(()=>JSON.stringify({p:preds.filter(p=>p.eid==='express-bridge-fixture'),e:exps.find(e=>e.eid==='express-bridge-fixture')})===window.beforeExpress),true);
  console.log('PASS saved express individual Bridge links including pending legs of a lost ticket, exact period, immutable price, stale and offline safety');
+ // Manual record form and history: no prediction, no paid provider, no coupon.
+ await page.evaluate(()=>{
+   const now=Date.now(),start=Math.floor(now/1000)-7200;
+   matchById['905']={id:'905',seg:'100',alias:'football',sportKey:'football',sport:'Футбол',sportIcon:'⚽',sportCategory:'футбол',league:'Fixture',team1:'Manual A',team2:'Manual B',start,status:'live',score:'0:0',scoreKnown:true,feedAt:now,timerAt:now,timerSeconds:300,timerDir:0,blocked:false,odds:{'П1':2,'ТБ(2.5)':1.8,'неизвестный':2},oddsDir:{},prim:[],extra:[],subs:[{id:'950',name:'1-й тайм',score:'0:0',odds:{'ТМ(0.5)':2.2},extra:[],bridgeFactors:{'ТМ(0.5)':[ {factor:'81',line:'0.5',odd:2.2} ]}}],bridgeFactors:{'П1':[ {factor:'80',line:null,odd:2} ]}};
+   openMatchModal('905');
+ });
+ const entry=page.locator('#matchModalBody .manual-entry');
+ await entry.locator('summary').click();
+ const form=entry.locator('[data-manual-form]'),choice=form.locator('[data-manual-choice]'),amount=form.locator('[data-manual-amount]'),save=form.locator('[data-cact="manualsave"]');
+ await form.waitFor();assert.equal(await amount.inputValue(),'500');assert.equal(await save.isDisabled(),true);
+ assert.equal(await choice.locator('option').count(),4,'unsupported market omitted');
+ await choice.selectOption(JSON.stringify(['','П1']));
+ await page.evaluate(()=>{matchById['905'].odds['П1']=2.1;matchById['905'].bridgeFactors['П1'][0].odd=2.1;});
+ await save.click();assert.equal(await page.evaluate(()=>preds.filter(p=>p.src==='manual').length),0,'changed quote requires review');
+ await save.click();
+ await page.waitForFunction(()=>preds.filter(p=>p.src==='manual').length===1&&!manualSaving.size);
+ assert.deepEqual(await page.evaluate(()=>{const p=preds.find(p=>p.src==='manual');return [p.market,p.odd,p.stake,p.prob,p.aiProv,p.virtual,p.state];}),['П1',2.1,500,null,'',false,'pending']);
+ await choice.selectOption(JSON.stringify(['1-й тайм','ТМ(0.5)']));await amount.fill('250');await save.click();
+ await page.waitForFunction(()=>preds.filter(p=>p.src==='manual').length===2&&!manualSaving.size);
+ await page.locator('#btnCloseMatch').click();await page.locator('[data-tab="manual"]').click();
+ const manualTickets=page.locator('#matchesContainer [data-history-fold^="ticket-m-"]');
+ assert.equal(await manualTickets.count(),2);
+ assert.match(await manualTickets.first().innerText(),/Ручная ставка · без аналитики/);
+ assert.equal(await page.evaluate(()=>singleHistoryRows(activeAnalyses(),{from:0,to:Infinity}).some(r=>r.p.src==='manual')),false);
+ const firstManual=await page.evaluate(()=>preds.find(p=>p.src==='manual'&&p.market==='П1').pid);
+ const mTicket=page.locator('[data-history-fold="ticket-m-'+firstManual+'"]');
+ await mTicket.locator('summary').click();
+ const mBridge=mTicket.locator('a[data-pick-pid]');
+ assert.equal(await mBridge.count(),1);
+ assert.match(await mBridge.getAttribute('class'),/bridge-open/);
+ await mBridge.click();assert.equal(await page.evaluate(()=>window.handoffs.at(-1).mid),'905');
+ // Wrong participant and unofficial sources cannot settle manual picks.
+ const settledManual=await page.evaluate(async()=>{
+   const p=preds.find(p=>p.src==='manual'),result={mid:p.mid,ms:p.ms*1000,t1:p.t1,t2:p.t2,finished:true,a:2,b:0,subs:{'1-й тайм':{a:1,b:0}}};
+   applyServerResults({'905':result},'server');const before=preds.filter(p=>p.src==='manual').map(p=>p.state);
+   applyServerResults({'905':{...result,t2:'Wrong'}},'fonbet');const bad=preds.filter(p=>p.src==='manual').map(p=>p.state);
+   applyServerResults({'905':result},'fonbet');await durableTail;
+   const ps=preds.filter(p=>p.src==='manual'),data=await durableReadAll(durableDB);
+   return {before,bad,after:ps.map(p=>[p.market,p.state,p.resultVerified,predMoney(p).profit]),saved:JSON.parse(data.get('fb_preds')).filter(p=>p.src==='manual').length,sample:reportSample(ps.map(p=>({...p,prob:90}))).length,eligible:eligibleUnknown(true).some(p=>p.src==='manual')};
+ });
+ assert.deepEqual(settledManual.before,['pending','pending']);assert.deepEqual(settledManual.bad,['pending','pending']);
+ assert.deepEqual(settledManual.after,[['П1','won',true,550],['ТМ(0.5)','lost',true,-250]]);
+ assert.equal(settledManual.saved,2);assert.equal(settledManual.sample,0);assert.equal(settledManual.eligible,false);
+ assert.equal(await page.locator('#matchesContainer [data-history-fold^="ticket-m-"][data-outcome="won"]').count(),1);
+ assert.equal(await page.locator('#matchesContainer [data-history-fold^="ticket-m-"][data-outcome="lost"]').count(),1);
+ console.log('PASS manual tracking: default and edited sum, quote review, distinct journal, highlighted Bridge, verified settlement and durable save, no learning/AI search');
  assert.deepEqual(errors,[],'no unhandled page errors in fixture');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
