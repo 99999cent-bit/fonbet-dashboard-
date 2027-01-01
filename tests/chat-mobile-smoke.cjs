@@ -242,9 +242,9 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  await mBridge.click();assert.equal(await page.evaluate(()=>window.handoffs.at(-1).mid),'905');
  // Wrong participant and unofficial sources cannot settle manual picks.
  const settledManual=await page.evaluate(async()=>{
-   const p=preds.find(p=>p.src==='manual'),result={mid:p.mid,ms:p.ms*1000,t1:p.t1,t2:p.t2,finished:true,a:2,b:0,subs:{'1-й тайм':{a:1,b:0}}};
+   const p=preds.find(p=>p.src==='manual'),result={identity:{mid:String(p.mid),ms:resultTimeMs(p.ms),t1:p.t1,t2:p.t2,t1id:String(p.t1id||''),t2id:String(p.t2id||'')},finished:true,a:2,b:0,subs:{'1-й тайм':{a:1,b:0}}};
    applyServerResults({'905':result},'server');const before=preds.filter(p=>p.src==='manual').map(p=>p.state);
-   applyServerResults({'905':{...result,t2:'Wrong'}},'fonbet');const bad=preds.filter(p=>p.src==='manual').map(p=>p.state);
+   applyServerResults({'905':{...result,identity:{...result.identity,t2:'Wrong',t2id:'987654321'}}},'fonbet');const bad=preds.filter(p=>p.src==='manual').map(p=>p.state);
    applyServerResults({'905':result},'fonbet');await durableTail;
    const ps=preds.filter(p=>p.src==='manual'),data=await durableReadAll(durableDB);
    return {before,bad,after:ps.map(p=>[p.market,p.state,p.resultVerified,predMoney(p).profit]),saved:JSON.parse(data.get('fb_preds')).filter(p=>p.src==='manual').length,sample:reportSample(ps.map(p=>({...p,prob:90}))).length,eligible:eligibleUnknown(true).some(p=>p.src==='manual')};
