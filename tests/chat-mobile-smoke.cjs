@@ -90,6 +90,16 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  await page.locator('#chatPartnerMain').selectOption('off');
  assert.equal(await page.locator('#modelSelect').isDisabled(),true);
  console.log('PASS mobile hybrid choice, autonomous fallback, relay model selection and retention');
+ const shared=await page.evaluate(()=>{
+   setRiskSel(['low','medium','high']);
+   document.querySelector('#expressPanel [data-risk="high"]').click();
+   document.querySelector('#scanFilters [data-scan-risk="medium"]').click();
+   const active=q=>Array.from(document.querySelectorAll(q)).filter(b=>b.classList.contains('active')).map(b=>b.dataset.risk||b.dataset.scanRisk);
+   const v={single:getRiskSel(),scan:readScan().risks,express:active('#expressPanel [data-risk]'),common:active('#scanFilters [data-scan-risk]'),stored:JSON.parse(localStorage.getItem('fb_risk_sel'))};
+   setRiskSel(['low','medium','high']);return v;
+ });
+ assert.deepEqual(shared,{single:['low'],scan:['low'],express:['low'],common:['low'],stored:['low']});
+ console.log('PASS synchronized risk filters on mobile');
 
  await page.evaluate(()=>{document.getElementById('statsBar').open=true;renderStats();});
  const blind=page.locator('#chatBlindHost');
