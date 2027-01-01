@@ -374,9 +374,29 @@ details.man{font-size:11.5px;color:var(--muted);margin-top:4px}details.man summa
 .manual-entry>summary{cursor:pointer;color:#a8cdfb;font-weight:750;padding:6px 0}
 .manual-form{display:grid;gap:8px;padding:8px 0 2px}
 .manual-form label{display:grid;gap:4px;color:var(--muted);font-size:12px}
-.manual-form select,.manual-form input{width:100%;min-width:0;padding:9px;border-radius:7px;border:1px solid #687c99;background:var(--bg);color:var(--text);font:inherit}
-.manual-form .cf-btn{justify-self:start;min-height:40px}
+ .manual-form input{box-sizing:border-box;width:100%;min-width:0;padding:10px;border-radius:7px;border:1px solid #687c99;background:var(--bg);color:var(--text);font:inherit}
+.manual-market-browser,.manual-market-section,.manual-slip{min-width:0}
+.manual-market-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.manual-market-label{color:var(--muted);font-size:12px;font-weight:650;margin-top:8px}
+.manual-market-tab{cursor:pointer;min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;padding:7px 10px;overflow-wrap:anywhere;max-width:100%}
+.manual-market-tab[aria-pressed="true"]{border-color:#80b5f9;background:#284263;color:#e3efff;font-weight:700}
+.manual-market-section{margin:8px 0;border:1px solid var(--border);border-radius:9px;padding:9px;background:var(--bg)}
+.manual-market-section h4{font-size:13px;font-weight:700;margin:0 0 8px;overflow-wrap:anywhere}
+.manual-market-row{display:grid;grid-template-columns:repeat(var(--cells,2),minmax(0,1fr));gap:5px;margin:5px 0;align-items:stretch}
+.manual-market-row.has-line{grid-template-columns:minmax(30px,.5fr) repeat(2,minmax(0,1fr))}
+.manual-market-line{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;align-self:center;overflow-wrap:anywhere}
+.manual-market-odd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;min-height:44px;padding:7px 8px;border:1px solid #566477;background:#243244;color:#eef6ff;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;text-align:left;overflow-wrap:anywhere}
+.manual-market-odd b{color:#d2e8ff;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.manual-market-odd[aria-pressed="true"]{border-color:#fbce64;box-shadow:inset 0 0 0 1px #fbce64;background:#55431f;color:#fff4d7}
+.manual-market-odd[aria-pressed="true"] b{color:#ffe09b}
+.manual-market-empty{display:flex;align-items:center;justify-content:center;color:var(--muted);border:1px dashed var(--border);border-radius:7px;min-height:44px}
+.manual-slip{padding:10px;border:1px solid #7998c4;border-radius:9px;background:var(--card);display:grid;gap:8px}
+.manual-slip-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}
+.manual-slip-head button{border:1px solid var(--border);background:var(--bg);color:var(--muted);border-radius:7px;min-height:32px;padding:5px 9px;cursor:pointer}
+.manual-selection{overflow-wrap:anywhere;font-size:13px;line-height:1.55}
+.manual-form .cf-btn{width:100%;min-height:44px}
 .manual-quote{min-height:1.5em;color:var(--text);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:360px){.manual-market-odd{flex-direction:column;justify-content:center;padding:5px}.manual-market-row.has-line{grid-template-columns:minmax(25px,.4fr) repeat(2,minmax(0,1fr))}}
 .odd-btn[data-pk].pick-low,.odd-btn[data-pk].pick-medium,.odd-btn[data-pk].pick-high{cursor:pointer;touch-action:manipulation}.q-badge.q-neutral{background:rgba(145,160,180,.12);color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.mc-wait .mc-dot{animation:none}}
 .odd-btn.quick-selected{outline:2px solid #79a9e3;cursor:pointer;touch-action:manipulation}
@@ -1350,7 +1370,7 @@ function buildMatches(data){
       if (!sub.name) return;
       const sm = miscMap[sub.id];
       const sp = parseFactors(factorsMap[sub.id]);
-      subs.push({ id: sub.id, name: sub.name, score: (sm && sm.score1 !== undefined) ? `${sm.score1}:${sm.score2}` : '', odds: sp.main, extra: sp.extra, bridgeFactors:sp.bridgeFactors });
+      subs.push({ id: sub.id, name: sub.name, blocked:blockMap[sub.id] === 'blocked', score: (sm && sm.score1 !== undefined) ? `${sm.score1}:${sm.score2}` : '', odds: sp.main, extra: sp.extra, bridgeFactors:sp.bridgeFactors });
     });
 
     fresh.push({
@@ -6190,14 +6210,25 @@ function myChips(m){
 }
 /* Manual records are local bookkeeping, not model predictions or bookmaker orders. */
 const manualDrafts=new Map(),manualSaving=new Set(),manualUnsaved=new Set();
+const MANUAL_CATEGORIES=[['all','Все'],['result','Исход'],['chance','Двойной шанс'],['total','Тоталы'],['handicap','Форы'],['team','Инд. тоталы'],['both','Обе забьют']];
+function manualCategory(k){
+  if(/^(П1|X|П2)$/.test(k))return 'result';
+  if(/^(1X|12|X2)$/.test(k))return 'chance';
+  if(/^Т[БМ]\(/.test(k))return 'total';
+  if(/^Ф[12]\(/.test(k))return 'handicap';
+  if(/^ИТ[12][БМ]\(/.test(k))return 'team';
+  if(/^ОЗ (да|нет)$/.test(k))return 'both';
+  return '';
+}
 function manualMarketRows(m){
   if(!m||m.synthetic||m.blocked||!['live','upcoming'].includes(m.status))return [];
   const rows=[],subs=m.subs||[];
   const collect=(o,sub='')=>{
+    if(o.blocked)return;
     for(const [key,quote] of Object.entries(o.odds||{})){
-      const odd=Number(quote);
-      if(!Number.isFinite(odd)||odd<=1||evalPred({market:key},{a:1,b:0})==='unknown')continue;
-      rows.push({value:JSON.stringify([sub,key]),key,sub,eid:String(o.id??m.id),odd,desc:sub?describeSub(m,o,key):describeBet(m,key)});
+      const odd=Number(quote),category=manualCategory(key);
+      if(!category||!Number.isFinite(odd)||odd<=1||!betConditions(m,key,sub)||evalPred({market:key},{a:1,b:0})==='unknown')continue;
+      rows.push({value:JSON.stringify([sub,key]),key,category,sub,eid:String(o.id??m.id),odd,desc:sub?describeSub(m,o,key):describeBet(m,key)});
     }
   };
   collect(m);
@@ -6205,33 +6236,85 @@ function manualMarketRows(m){
   return rows;
 }
 function manualDraft(mid){
-  const k=String(mid);if(!manualDrafts.has(k))manualDrafts.set(k,{choice:'',amount:'500',odd:null,eid:'',identity:''});return manualDrafts.get(k);
+  const k=String(mid);if(!manualDrafts.has(k))manualDrafts.set(k,{choice:'',amount:'500',odd:null,eid:'',identity:'',period:'',category:'all'});return manualDrafts.get(k);
 }
 function manualEntry(m){
   if(!m||!['live','upcoming'].includes(m.status)||m.synthetic)return '';
   const mid=String(m.id),key='manual-entry-'+mid,open=historyPanelOpen.has(key);
   return '<details class="manual-entry" data-manual-entry-mid="'+esc(mid)+'" data-history-fold="'+esc(key)+'"'+(open?' open':'')+'><summary>✍ Ручная ставка · без аналитики</summary>'+(open?manualEntryContent(m):'')+'</details>';
 }
+function manualMarketBrowser(m,d,rs){
+  const periods=[...new Set(rs.map(r=>r.sub))];
+  if(!periods.includes(d.period))d.period=periods[0]??'';
+  const local=rs.filter(r=>r.sub===d.period);
+  const cats=MANUAL_CATEGORIES.filter(([k])=>k==='all'||local.some(r=>r.category===k));
+  if(!cats.some(([k])=>k===d.category))d.category='all';
+  const tab=(type,k,label,active)=>'<button type="button" class="manual-market-tab" data-manual-'+type+'="'+esc(k)+'" aria-pressed="'+(k===active)+'">'+esc(label)+'</button>';
+  const filter=periods.length?'<div class="manual-market-label">Период / статистика</div><div class="manual-market-tabs" role="group" aria-label="Период или статистика">'+periods.map(k=>tab('period',k,k||'Матч',d.period)).join('')+'</div><div class="manual-market-label">Категория</div><div class="manual-market-tabs" role="group" aria-label="Категории рынков">'+cats.map(([k,label])=>tab('category',k,label,d.category)).join('')+'</div>':'';
+  const groups=[];
+  const selected=r=>r.value===d.choice&&r.eid===d.eid&&d.identity===chatEventIdentity(m);
+  const cell=(r,label)=>r?'<button type="button" class="manual-market-odd" data-manual-pick="'+esc(r.value)+'" data-manual-odd="'+esc(r.odd)+'" data-manual-eid="'+esc(r.eid)+'" data-manual-identity="'+esc(chatEventIdentity(m))+'" aria-pressed="'+selected(r)+'" aria-label="'+esc(r.key+' · '+r.desc+' · коэффициент '+r.odd)+'"><span>'+esc(label)+'</span><b>'+esc(r.odd.toFixed(2))+'</b></button>':'<span class="manual-market-empty" aria-label="Нет коэффициента">—</span>';
+  const section=(title,body)=>{if(body)groups.push('<section class="manual-market-section"><h4>'+esc(title)+'</h4>'+body+'</section>');};
+  const row=(cells,line=null)=>'<div class="manual-market-row'+(line!==null?' has-line':'')+'" style="--cells:'+cells.length+'">'+(line!==null?'<span class="manual-market-line">'+esc(line)+'</span>':'')+cells.join('')+'</div>';
+  const visible=k=>d.category==='all'||d.category===k;
+  const simple=(cat,title,keys,labels)=>{
+    const entries=keys.map(k=>local.find(r=>r.key===k));
+    if(visible(cat)&&entries.some(Boolean))section(title,row(entries.map((r,i)=>cell(r,labels[i]))));
+  };
+  simple('result','Исход',['П1','X','П2'],['П1','Ничья','П2']);
+  simple('chance','Двойной шанс',['1X','12','X2'],['1X','12','X2']);
+  const pair=(cat,title,first,second,handicap=false)=>{
+    if(!visible(cat))return;
+    const lines=new Map();
+    for(const r of local){
+      const mt=r.key.match(/^(Ф[12]|Т[БМ]|ИТ[12][БМ])\((.*)\)$/);
+      if(!mt||![first,second].includes(mt[1]))continue;
+      const n=Number(mt[2].replace(',','.')),v=handicap&&mt[1]===second?-n:n;
+      const a=lines.get(v)||{n:v};a[mt[1]]=r;lines.set(v,a);
+    }
+    const sign=n=>n>0?'+'+n:String(n);
+    const sorted=[...lines.values()].sort((a,b)=>a.n-b.n);
+    section(title,sorted.map(x=>handicap?row([cell(x[first],'П1 '+sign(x.n)),cell(x[second],'П2 '+sign(-x.n))]):row([cell(x[first],'Больше'),cell(x[second],'Меньше')],String(x.n))).join(''));
+  };
+  pair('total','Общий тотал','ТБ','ТМ');
+  pair('handicap','Фора','Ф1','Ф2',true);
+  pair('team','Инд. тотал — '+m.team1,'ИТ1Б','ИТ1М');
+  pair('team','Инд. тотал — '+m.team2,'ИТ2Б','ИТ2М');
+  simple('both','Обе команды забьют',['ОЗ да','ОЗ нет'],['Да','Нет']);
+  const unrecognized=[m,...(m.subs||[])].reduce((n,o)=>n+(o.extra||[]).length,0);
+  return filter+(groups.join('')||'<div class="hint" style="text-align:left">Нет доступных распознанных рынков.</div>')+(unrecognized?'<div class="hint" style="text-align:left">Другие коэффициенты источника: '+unrecognized+'. Не распознаны, автоматический расчёт не подтверждён.</div>':'');
+}
+function manualSelected(m,d,rs){
+  const r=rs.find(x=>x.value===d.choice);
+  return r&&d.eid===r.eid&&d.identity===chatEventIdentity(m)?r:null;
+}
+function manualQuote(r,d,amount){
+  if(!r)return d.choice?'Исход больше недоступен. Выберите другой.':'Нажмите на коэффициент нужного исхода.';
+  if(d.odd!==r.odd)return 'Коэффициент изменился: '+d.odd+' → '+r.odd+'. Проверьте перед сохранением.';
+  return 'Коэффициент '+r.odd.toFixed(2)+(amount>0&&Number.isFinite(amount*r.odd)?' · возможная выплата '+rub(amount*r.odd)+' · чистый итог '+sgnRub(amount*(r.odd-1)):'');
+}
+function manualSelectionText(r,d){
+  if(!r)return d.choice?'Выбранный исход недоступен':'Исход не выбран';
+  return (r.sub?r.sub+' · ':'Матч · ')+r.key+' — '+r.desc;
+}
 function manualEntryContent(m){
   if(!m)return '<div class="hint">Событие недоступно.</div>';
-  const mid=String(m.id),d=manualDraft(mid),rs=manualMarketRows(m),r=rs.find(x=>x.value===d.choice);
-  const groups=new Map();
-  rs.forEach(x=>{const k=x.sub||'Основной рынок';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
-  const options=[...groups].map(([k,xs])=>'<optgroup label="'+esc(k)+'">'+xs.map(x=>'<option value="'+esc(x.value)+'"'+(x.value===d.choice?' selected':'')+'>'+esc(x.key+' — '+x.desc+' · '+x.odd)+'</option>').join('')+'</optgroup>').join('');
-  const amount=Number(d.amount),changed=r&&d.odd!==null&&r.odd!==d.odd;
-  return '<div class="manual-form" data-manual-form="'+esc(mid)+'"><label>Исход<select data-manual-choice><option value="">Выберите исход вручную</option>'+options+'</select></label>'+
+  const mid=String(m.id),d=manualDraft(mid),rs=manualMarketRows(m),r=manualSelected(m,d,rs);
+  return '<div class="manual-form" data-manual-form="'+esc(mid)+'"><div class="manual-market-browser" data-manual-browser>'+manualMarketBrowser(m,d,rs)+'</div>'+
+    '<div class="manual-slip"><div class="manual-slip-head">Выбранный исход <span><button type="button" data-manual-back>К рынкам</button> <button type="button" data-manual-clear'+(!d.choice?' disabled':'')+'>Сбросить</button></span></div><div class="manual-selection">'+esc(manualSelectionText(r,d))+'</div>'+
     '<label>Сумма, ₽<input type="number" inputmode="decimal" min="1" step="0.01" data-manual-amount value="'+esc(d.amount)+'"></label>'+
-    '<div class="manual-quote" role="status">'+esc(r?(changed?'Коэффициент изменился: '+d.odd+' → '+r.odd+'. Проверьте перед сохранением.':'Коэффициент '+r.odd+(amount>0?' · возможная выплата '+rub(amount*r.odd):'')):rs.length?'Выберите исход.':'Нет доступных распознанных рынков.')+'</div>'+
+    '<div class="manual-quote" role="status">'+esc(manualQuote(r,d,Number(d.amount)))+'</div>'+
     '<button type="button" class="cf-btn" data-cact="manualsave" data-mid="'+esc(mid)+'"'+(!r||manualSaving.has(mid)?' disabled':'')+'>Сохранить ручную ставку</button>'+
-    '<div class="hint" style="text-align:left">Только запись в программе (не оформление у букмекера). Итоги проверяются по доступным данным Фонбета. Нераспознанные рынки не включены.</div></div>';
+    '<div class="hint" style="text-align:left">Только запись в программе (не оформление у букмекера). Итоги проверяются по доступным данным Фонбета.</div></div></div>';
 }
-function paintManualForm(form,selectChanged=false){
+function paintManualForm(form,refreshBrowser=false){
   const mid=form.dataset.manualForm,m=matchById[mid],d=manualDraft(mid);
   d.amount=form.querySelector('[data-manual-amount]').value;
-  const choice=form.querySelector('[data-manual-choice]').value,r=manualMarketRows(m).find(x=>x.value===choice);
-  if(selectChanged||d.choice!==choice){d.choice=choice;d.odd=r?.odd??null;d.eid=r?.eid||'';d.identity=m?chatEventIdentity(m):'';}
-  const quote=form.querySelector('.manual-quote'),amount=Number(d.amount);
-  quote.textContent=r?(d.odd!==r.odd?'Коэффициент изменился: '+d.odd+' → '+r.odd+'. Проверьте перед сохранением.':'Коэффициент '+r.odd+(amount>0&&Number.isFinite(amount*r.odd)?' · возможная выплата '+rub(amount*r.odd):'')):'Выберите доступный исход.';
+  const rs=manualMarketRows(m),r=m?manualSelected(m,d,rs):null,amount=Number(d.amount);
+  if(refreshBrowser&&m)form.querySelector('[data-manual-browser]').innerHTML=manualMarketBrowser(m,d,rs);
+  form.querySelector('.manual-selection').textContent=manualSelectionText(r,d);
+  form.querySelector('.manual-quote').textContent=manualQuote(r,d,amount);
+  form.querySelector('[data-manual-clear]').disabled=!d.choice;
   form.querySelector('[data-cact="manualsave"]').disabled=!r||manualSaving.has(mid);
   return {mid,m,d,r,amount};
 }
@@ -6241,7 +6324,7 @@ async function saveManualBet(button){
   if(manualSaving.has(mid))return;
   if(!r||!m||d.identity!==chatEventIdentity(m)||d.eid!==r.eid){toast('Событие или исход изменились. Выберите снова.');return;}
   if(!Number.isFinite(amount)||amount<1||!Number.isFinite(amount*r.odd)||Math.abs(amount*100-Math.round(amount*100))>1e-6){toast('Укажите корректную сумму в рублях (до двух знаков после запятой).');return;}
-  if(d.odd!==r.odd){d.odd=r.odd;paintManualForm(form);toast('Коэффициент обновлён. Проверьте и нажмите сохранить ещё раз.');return;}
+  if(d.odd!==r.odd){d.odd=r.odd;paintManualForm(form,true);toast('Коэффициент обновлён. Проверьте и нажмите сохранить ещё раз.');return;}
   manualSaving.add(mid);button.disabled=true;
   const p=makePred(m,{src:'manual',market:r.key,key:r.key,sub:r.sub,odd:r.odd,risk:'',desc:r.desc,reason:'Выбрано вручную, без аналитики'});
   p.stake=amount;p.virtual=false;
@@ -6253,7 +6336,24 @@ async function saveManualBet(button){
 }
 function initManualBets(){
   document.addEventListener('toggle',e=>{const el=e.target;if(!el.matches?.('.manual-entry')||!el.isConnected)return;if(el.open){historyPanelOpen.add(el.dataset.historyFold);if(!el.querySelector('[data-manual-form]'))el.insertAdjacentHTML('beforeend',manualEntryContent(matchById[el.dataset.manualEntryMid]));}else historyPanelOpen.delete(el.dataset.historyFold);},true);
-  document.addEventListener('change',e=>{const form=e.target.closest?.('[data-manual-form]');if(form&&e.target.matches('[data-manual-choice]'))paintManualForm(form,true);});
+  document.addEventListener('click',e=>{
+    const button=e.target.closest?.('[data-manual-period],[data-manual-category],[data-manual-pick],[data-manual-clear],[data-manual-back]'),form=button?.closest('[data-manual-form]');
+    if(!form)return;
+    e.preventDefault();e.stopPropagation();
+    const mid=form.dataset.manualForm,m=matchById[mid],d=manualDraft(mid);
+    if(!m||manualSaving.has(mid))return;
+    if(button.hasAttribute('data-manual-back')){form.querySelector('[data-manual-browser]').scrollIntoView({block:'start'});return;}
+    if(button.hasAttribute('data-manual-period')){d.period=button.dataset.manualPeriod;d.category='all';}
+    else if(button.hasAttribute('data-manual-category'))d.category=button.dataset.manualCategory;
+    else if(button.hasAttribute('data-manual-clear'))Object.assign(d,{choice:'',odd:null,eid:'',identity:''});
+    else{
+      const r=manualMarketRows(m).find(x=>x.value===button.dataset.manualPick);
+      if(!r||r.eid!==button.dataset.manualEid||chatEventIdentity(m)!==button.dataset.manualIdentity){paintManualForm(form,true);toast('Рынок изменился. Выберите снова.');return;}
+      Object.assign(d,{choice:r.value,odd:Number(button.dataset.manualOdd),eid:r.eid,identity:button.dataset.manualIdentity});
+    }
+    paintManualForm(form,true);
+    if(button.hasAttribute('data-manual-pick'))form.querySelector('.manual-slip').scrollIntoView({block:'nearest'});
+  },true);
   document.addEventListener('input',e=>{const form=e.target.closest?.('[data-manual-form]');if(form&&e.target.matches('[data-manual-amount]'))paintManualForm(form);});
 }
 function initStakes(){
@@ -6445,7 +6545,7 @@ function liveUpdate(){
     if (el.textContent !== t){ el.textContent = t; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   });
 }
-const inputBusy = root => { const ae = document.activeElement; return !!(ae && root && root.contains(ae) && ((ae.tagName === 'INPUT' && /^(text|number|search|date|tel)$/.test(ae.type))||ae.matches('[data-manual-choice]'))); };
+const inputBusy = root => { const ae = document.activeElement; return !!(ae && root && root.contains(ae) && ((ae.tagName === 'INPUT' && /^(text|number|search|date|tel)$/.test(ae.type)))); };
 
 /* ================= Ссылка на событие в Фонбете ================= */
 function fbUrl(o){
