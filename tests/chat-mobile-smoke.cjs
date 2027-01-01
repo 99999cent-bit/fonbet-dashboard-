@@ -168,6 +168,47 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  assert.match(await blind.textContent(),/Проверено 1 матчей/);
  assert.match(await blind.textContent(),/П1 60%/);
  console.log('PASS mobile blind replay hides scores until reveal, preserves predicted probability');
+ // Saved express: each pending leg must carry its own event, market, period
+ // and original quote; the parent express may already be lost.
+ await page.evaluate(()=>{
+   paused=true;clearTimeout(pollTimer);localStorage.setItem('fb_bridge_enabled','1');
+   const now=Date.now(),start=Math.floor(now/1000)+3600;
+   const mk=(id,t1,t2,odds,subs=[],factors={})=>({id,seg:'100',alias:'football',sportKey:'football',sport:'Футбол',sportIcon:'⚽',league:'Fixture',team1:t1,team2:t2,start,status:'upcoming',score:'0:0',blocked:false,odds,subs,bridgeFactors:factors});
+   matchById['901']=mk('901','Alpha','Beta',{'ИТ2М(0.5)':2.45},[],{'ИТ2М(0.5)':[ {factor:'71',line:'0.5',odd:2.45} ]});
+   matchById['902']=mk('902','Gamma','Delta',{'П1':2},[{id:'920',name:'1-й тайм',odds:{'ТБ(0.5)':1.65},bridgeFactors:{'ТБ(0.5)':[ {factor:'72',line:'0.5',odd:1.65} ]}}]);
+   const leg=(id,mid,t1,t2,market,sub,odd,state='pending')=>({pid:id,eid:'express-bridge-fixture',src:'express',mid,t1,t2,sk:'football',seg:'100',alias:'football',league:'Fixture',ms:start,at:now,market,sub,odd,risk:'low',desc:market,state,final:state==='lost'?'0:1':''});
+   const ps=[leg('leg-alpha','901','Alpha','Beta','ИТ2М(0.5)','',2.30),leg('leg-gamma','902','Gamma','Delta','ТБ(0.5)','1-й тайм',1.60),leg('leg-result','903','Old','Match','П1','',2,'lost'),leg('leg-offline','904','Other','Match','П1','',2)];
+   preds.push(...ps);exps.push({eid:'express-bridge-fixture',at:now,legs:ps.map(p=>p.pid),stake:100,total:ps.reduce((a,p)=>a*p.odd,1)});
+   Object.assign(HF,{per:'all',res:'all',q:''});currentStatusTab='history';historyPanelOpen.add('ticket-e-express-bridge-fixture');renderMatches();
+   window.handoffs=[];window.clears=0;document.addEventListener('chatbridge:handoff',e=>window.handoffs.push(JSON.parse(e.detail)));document.addEventListener('chatbridge:clear',()=>window.clears++);
+   // Inspect the actual delegated click and hyperlink without opening the real site.
+   document.addEventListener('click',e=>{if(e.target.closest('a[data-pick-pid]'))e.preventDefault();},true);
+   window.beforeExpress=JSON.stringify({p:ps,e:exps.find(x=>x.eid==='express-bridge-fixture')});
+ });
+ const ticket=page.locator('[data-history-fold="ticket-e-express-bridge-fixture"]');
+ if(!await ticket.evaluate(e=>e.open))await ticket.locator(':scope > summary').click();
+ const first=ticket.locator('[data-pick-pid="leg-alpha"]'),second=ticket.locator('[data-pick-pid="leg-gamma"]'),missing=ticket.locator('[data-pick-pid="leg-offline"]');
+ await first.waitFor({state:'visible'});await second.waitFor({state:'visible'});
+ assert.match(await first.textContent(),/Chat Bridge/);assert.match(await second.textContent(),/Chat Bridge/);
+ assert.equal(await ticket.locator('[data-pick-pid="leg-result"]').count(),0);
+ await first.click();await second.click();
+ let calls=await page.evaluate(()=>window.handoffs);assert.equal(calls.length,2);
+ assert.deepEqual(calls.map(x=>[x.mid,x.eid,x.market,x.period,x.factor,x.line,x.odd]),[['901','901','ИТ2М(0.5)','','71','0.5',2.3],['902','920','ТБ(0.5)','1-й тайм','72','0.5',1.6]]);
+ assert.equal(new URL(await first.getAttribute('href')).pathname,'/sports/football/100/901');
+ assert.equal(new URL(await second.getAttribute('href')).pathname,'/sports/football/100/902');
+ assert.match(await missing.textContent(),/рынок недоступен/);
+ await missing.click();assert.equal(await page.evaluate(()=>window.clears),1);
+ assert.equal(new URL(await missing.getAttribute('href')).hash,'');
+ // Recheck at tap: a vanished market or mismatched participant must not send
+ // a stale handoff, even if the old link is still displayed.
+ await page.evaluate(()=>{matchById['901'].odds={};});await first.click();
+ assert.equal(await page.evaluate(()=>window.clears),2);
+ assert.equal(new URL(await first.getAttribute('href')).hash,'');
+ await page.evaluate(()=>{matchById['902'].team2='Wrong team';});await second.click();
+ assert.equal(await page.evaluate(()=>window.clears),3);
+ assert.equal(await page.evaluate(()=>window.handoffs.length),2);
+ assert.equal(await page.evaluate(()=>JSON.stringify({p:preds.filter(p=>p.eid==='express-bridge-fixture'),e:exps.find(e=>e.eid==='express-bridge-fixture')})===window.beforeExpress),true);
+ console.log('PASS saved express individual Bridge links including pending legs of a lost ticket, exact period, immutable price, stale and offline safety');
  assert.deepEqual(errors,[],'no unhandled page errors in fixture');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

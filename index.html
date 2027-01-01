@@ -3200,6 +3200,33 @@ function pickDestination(mid,key,sub=''){
   if(!m||!m.seg||!m.alias)return null;
   return {url:fbUrl(m),exact:false,bridge:false};
 }
+// A saved express leg is a separate navigation target. Re-check the current
+// event and market; never substitute a different leg or overwrite its snapshot.
+function expressLegDestination(p){
+  if(!p||p.src!=='express'||!expressLegWaiting(p)||!p.market||!/^\d{1,18}$/.test(String(p.mid)))return null;
+  const m=matchById[String(p.mid)],enabled=localStorage.getItem('fb_bridge_enabled')==='1';
+  if(m){
+    if(!normName(p.t1)||!normName(p.t2)||normName(p.t1)!==normName(m.team1)||normName(p.t2)!==normName(m.team2)||
+       (p.sk&&m.sportKey&&p.sk!==m.sportKey)||['t1id','t2id'].some(k=>p[k]&&m[k]&&String(p[k])!==String(m[k])))return null;
+    const sub=p.sub||'',sb=sub?(m.subs||[]).filter(x=>x.name===sub):[];
+    const odds=sub?(sb.length===1?sb[0].odds:null):m.odds;
+    const keys=odds?Object.keys(odds).filter(k=>normMk(k)===normMk(p.market)):[];
+    const key=keys.length===1?keys[0]:null;
+    const nav=!m.synthetic&&key?pickNavigation(p.mid,key,sub):null;
+    if(nav){
+      // Bridge compares the price shown today with the immutable saved quote.
+      const savedOdd=Number(p.odd),payload={...nav.payload,odd:Number.isFinite(savedOdd)&&savedOdd>1?savedOdd:nav.payload.odd};
+      return {url:enabled?nav.url+'#chatbridge='+encodeURIComponent(JSON.stringify(payload)):nav.url,exact:true,bridge:enabled,payload:enabled?payload:null};
+    }
+  }
+  // With no verified current market, only the saved match URL is offered.
+  const source=m&&m.seg&&m.alias?m:p;
+  return source.seg&&source.alias?{url:fbUrl(source),exact:false,bridge:false}:null;
+}
+function savedExpressLeg(pid){
+  const p=activePreds().find(x=>String(x.pid)===String(pid)&&x.src==='express');
+  return p&&activeExps().some(e=>String(e.eid)===String(p.eid)&&e.legs.some(id=>String(id)===String(p.pid)))?p:null;
+}
 function sendBridge(dest){if(dest?.bridge&&dest.payload)document.dispatchEvent(new CustomEvent('chatbridge:handoff',{detail:JSON.stringify(dest.payload)}));else document.dispatchEvent(new CustomEvent('chatbridge:clear'));}
 function openSelectedMatch(mid,key,subName=''){
   const dest=pickDestination(mid,key,subName);
@@ -3224,7 +3251,7 @@ function handlePickTap(e){
   if(btn){
     const interactive=e.target.closest('button,a,input,select,textarea,summary,label');
     if(interactive&&interactive!==btn)return false;
-    if(btn.tagName==='A'){const dest=pickDestination(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');if(dest){sendBridge(dest);btn.href=dest.url;}else{e.preventDefault();toast('Точная ссылка на матч недоступна.');}return true;}
+    if(btn.tagName==='A'){const saved=btn.hasAttribute('data-pick-pid'),dest=saved?expressLegDestination(savedExpressLeg(btn.dataset.pickPid)):pickDestination(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');if(dest){sendBridge(dest);btn.href=dest.url;if(saved&&!dest.exact)toast('Исход недоступен. Открываю только матч.');}else{e.preventDefault();sendBridge(null);toast('Точная ссылка на матч недоступна.');}return true;}
     const bt=btn.closest('.bet');
     if(btn.hasAttribute('data-quick-table'))quickMarket(btn.dataset.pickMid,btn.dataset.pickKey,btn.dataset.pickSub||'');
     else if(btn.hasAttribute('data-quick-detail')){
@@ -3256,6 +3283,13 @@ function pickNavButton(mid,key,sub=''){
   const dest=pickDestination(mid,key,sub);
   if(!dest)return '<span class="hint">Точная ссылка недоступна</span>';
   return '<a class="cf-btn ghost pick-link" data-pick-nav="1"'+pickNavAttrs(mid,key,sub)+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer">'+(dest.exact&&dest.bridge?'На Фонбет · Chat Bridge':dest.exact?'Открыть на Фонбете':'Открыть матч (рынок недоступен)')+'</a>';
+}
+function savedExpressLegButton(p){
+  if(!expressLegWaiting(p))return '';
+  const dest=expressLegDestination(p);
+  if(!dest)return '<span class="hint">Точная ссылка на событие недоступна</span>';
+  const label=dest.exact?(dest.bridge?'На Фонбет · Chat Bridge':'Открыть матч · Bridge выключен'):'Открыть матч (рынок недоступен)';
+  return '<a class="cf-btn ghost pick-link" data-pick-nav="1" data-pick-pid="'+esc(p.pid)+'"'+pickNavAttrs(p.mid,p.market,p.sub||'')+' href="'+esc(dest.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label+': '+p.t1+' — '+p.t2+' · '+(p.sub?p.sub+' · ':'')+p.market)+'">'+esc(label)+'</a>';
 }
 /* Display only. Never infer a payout or change the stored result from a note. */
 function pickResult(p){
@@ -8823,7 +8857,7 @@ function reportLeg(p,showReason){
   const summary='<div class="report-league">'+esc(label+(p.league?' · '+p.league:''))+'</div><div class="report-dates">'+reportDateCell('Начало матча',reportDate(p.ms,true))+reportDateCell(recordLabel,reportDate(p.at))+'</div><div class="report-pick">'+esc(pick)+'</div><div class="report-quote"><span>Коэффициент: '+esc(reportDecimal(p.odd))+'</span>'+probButton+'</div>'+(score?'<div class="report-score">'+score+'</div>':'')+(why?'<div class="settle-reason">'+esc(why)+'</div>':'')+(!cancelled&&['pending','unknown'].includes(p.state)?matchClockHtml(p):'')+(!p.virtual&&!isLeg?(cancelled?historyMoney(predMoney(p),'cancelled',p.stake):reportFinance(predMoney(p),result.tone)):'');
   const A=p.aid?analyses.find(a=>a.aid===p.aid):null;
   const phase=!cancelled&&['pending','unknown'].includes(p.state)?reportPhase(p):null;
-  const go=phase&&p.market?'<div class="report-go">'+pickNavButton(p.mid,p.market,p.sub||'')+'</div>':'';
+  const go=phase&&p.market?'<div class="report-go">'+(isLeg?savedExpressLegButton(p):pickNavButton(p.mid,p.market,p.sub||''))+'</div>':'';
   const full=(showReason?reportProbabilityHtml(p,A,prob):'')+betConditionHtml(p,p.market,p.sub,p.conditions)+compactFb(p)+(!cancelled&&p.note&&p.note!==why?'<div class="report-sub">'+esc(p.note)+'</div>':'')+
     (p.manual||p.via==='manual'?'<div class="report-sub">Итог введён вручную.</div>':'')+
     (A?savedEvidenceHtml(A):p.snapshot?savedEvidenceHtml(p):'<div class="report-sub">Подробный снимок первоначального анализа не сохранён.</div>')+
@@ -9007,7 +9041,7 @@ function legHtml(p){
   const base=pickResult(p),outcomeInfo=expressLegWaiting(p)&&base.tone==='unknown'?{...base,tone:'pending',label:'Ожидает сведения / начала'}:base,cancelled=outcomeInfo.tone==='cancelled';
   return `<div class="hx-leg ${p.state}" data-outcome="${outcomeInfo.tone}" data-omid="${esc(p.mid)}"><div class="hx-m">${p.icon || ''} ${esc(p.t1)} — ${esc(p.t2)} <span class="open-hint">· открыть ›</span></div>
     <div class="hx-b"><b>${esc((p.sub ? p.sub + ': ' : '') + p.market)}</b> → ${esc(p.desc)} · кэф ${esc(p.odd)} · ${RISK[p.risk] || ''}</div>${p.src !== 'express' ? aiTagHtml(p) : ''}${betConditionHtml(p,p.market,p.sub,p.conditions)}
-    <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
+    <div class="hx-l">${cancelled?'':liveLine(p)} <span class="hx-st ${p.state}">${esc(outcomeInfo.label)}${!cancelled && p.final && p.state !== 'pending' ? ' (' + esc(p.final) + ')' : ''}</span></div><div class="hx-l">${expressLegWaiting(p)?savedExpressLegButton(p):fbBtn(p,true)}</div>${!cancelled && p.src !== 'express' && !p.virtual ? `<div class="hx-l">${moneyLine(p)}</div>` : ''}
     ${p.snapshot?savedEvidenceHtml(p):p.src==='express'?'<div class="hint">Старая запись: подробные источники не сохранились.</div>':''}${!cancelled && p.note && p.note!==outcomeInfo.reason ? `<div class="hx-n">${esc(p.note)}</div>` : ''}${['won','lost','void'].includes(p.state)&&officialResultNeeded(p)?'<div class="hint">Предварительный итог — ожидается официальная сверка.</div>':''}${outcomeInfo.reason ? `<div class="why">${esc(outcomeInfo.reason)}</div>` : ''}${p.state !== 'pending' ? `<details class="man"><summary>Исправить вручную</summary>${manualBtns(p)}</details>` : ''}</div>`;
 }
 function expCard(ex,pm,no){
