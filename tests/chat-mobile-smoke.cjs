@@ -27,12 +27,14 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  const overlay=page.locator('[data-chat-bridge-outline]');
  const green=overlay.locator('.frame:not(.uncertain)'),cell=overlay.locator('.cell');
  await green.waitFor({state:'visible',timeout:6000});await cell.waitFor({state:'visible',timeout:6000});
- assert.ok(await overlay.locator('.heading-mark.other').count()>0,'non-target headings not confirmed');
+ assert.equal(await overlay.locator('.heading-mark.other').count(),0,'unrelated sections not highlighted');
  const targetRect=await page.locator('#pick').boundingBox(),cellRect=await cell.boundingBox();
  assert.ok(targetRect&&cellRect&&Math.abs(targetRect.x-cellRect.x)<8,'yellow highlight follows exact button');
  assert.equal(await page.evaluate(()=>window.testClicks),0,'never clicked a market');
  await page.locator('#pick').evaluate(e=>e.textContent='Больше 2.5 1.95');
- await cell.waitFor({state:'hidden',timeout:4000});
+ await page.locator('[data-chat-bridge] .guide').waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.querySelector('[data-chat-bridge]').shadowRoot.querySelector('.guide').textContent.includes('коэффициент изменился'));
+ await cell.waitFor({state:'visible',timeout:6000});
  await page.locator('#pick').evaluate(e=>e.textContent='Больше 2.5 1.90');
  await cell.waitFor({state:'visible',timeout:6000});
  await page.locator('#pick').evaluate(e=>e.disabled=true);
@@ -49,6 +51,54 @@ const root=path.join(__dirname,'..'),bridge=fs.readFileSync(path.join(root,'chat
  await page.evaluate(()=>{history.pushState({},'', '/sports/football/999');window.dispatchEvent(new PopStateEvent('popstate'));});
  await overlay.waitFor({state:'hidden',timeout:4000});
  console.log('PASS mobile Bridge goal vs corners, exact outcome, coefficient change, removed section, no click');
+ // The screenshot layout: generic goal-total heading, separate team and line
+ // selectors, plus plain More/Less cells. No factor IDs on the bookmaker DOM.
+ const splitFixture=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+ <style>body{font:16px sans-serif;margin:8px}section{margin:12px 0;padding:8px;border:1px solid #ddd}
+ .row{display:flex;gap:4px}.row>div,.row>button{padding:9px;flex:1;background:#eee;color:#666;text-align:center;border:1px solid transparent}
+ .teams .chosen{color:#002a78;background:#fff}.lines .chosen{border:1px solid #002a78;background:#fff}
+ .tabs .chosen{border-bottom:3px solid #119b4d;color:#222}.odds>div{color:#222}</style>
+ <h1>Лидс</h1><h2>Эвертон</h2>
+ <div class="row tabs"><div id="popular" class="chosen">Популярное</div><div id="matchTab">Матч</div><div id="half">1-й тайм</div></div>
+ <section><h3>Исход матча (основное время)</h3><div>1 1.80</div></section>
+ <section><h3>Индивидуальные тоталы угловых</h3><div>Меньше 2.30</div></section>
+ <section id="individual"><h3>Индивидуальные тоталы голов</h3>
+ <div class="row teams"><div id="leeds" class="chosen">Лидс</div><div id="everton">Эвертон</div></div>
+ <div class="row lines"><div id="line05">0.5</div><div id="line1">1</div><div id="line15" class="chosen">1.5</div><div id="line2">2</div></div>
+ <div class="row odds"><div id="over"><span>Больше</span> <span>2.30</span></div><div id="under"><span>Меньше</span> <span>2.30</span></div></div></section>
+ <section><h3>Исход и статистика</h3><div>Меньше 2.30</div></section>
+ <script>document.querySelectorAll('.teams,.lines,.tabs').forEach(row=>row.addEventListener('click',e=>{const el=e.target.closest('.row>div');if(!el)return;row.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));el.classList.add('chosen');}));</script>`;
+ let split={...payload,at:Date.now(),t1:'Лидс',t2:'Эвертон',market:'ИТ2М(0.5)',description:'Эвертон: забьёт меньше 0.5',odd:2.3,factor:'891',line:'0.5'};
+ await page.route('https://fon.bet/sports/football/123',route=>route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:splitFixture}));
+ await page.goto('https://fon.bet/sports/football/123#chatbridge='+encodeURIComponent(JSON.stringify(split)));
+ await page.addScriptTag({content:bridge});
+ const step=async(type,id)=>{
+   const marked=overlay.locator('.cell[data-step="'+type+'"]');
+   await marked.waitFor({state:'visible',timeout:6000});
+   await page.waitForFunction(({type,id})=>{const m=document.querySelector('[data-chat-bridge-outline]').shadowRoot.querySelector('.cell');const a=m.getBoundingClientRect(),b=document.getElementById(id).getBoundingClientRect();return !m.hidden&&m.dataset.step===type&&Math.abs(a.x-Math.max(2,b.x-3))<5&&Math.abs(a.y-Math.max(2,b.y-3))<5;},{type,id});
+ };
+ await step('tab','matchTab');
+ assert.equal(await page.evaluate(()=>window.testClicks),0,'never navigates automatically');
+ await page.locator('#matchTab').click();
+ await step('team','everton');
+ await page.locator('#everton').click();
+ await step('line','line05');
+ await page.locator('#line05').click();
+ await step('outcome','under');
+ assert.equal(await page.evaluate(()=>window.testClicks),3,'only manual navigation actions');
+ assert.equal(await overlay.locator('.heading-mark.other').count(),0);
+ await page.locator('#under span').last().evaluate(e=>e.textContent='2.45');
+ await step('outcome','under');
+ await page.waitForFunction(()=>document.querySelector('[data-chat-bridge]').shadowRoot.querySelector('.guide').textContent.includes('коэффициент изменился'));
+ await page.locator('#line15').click();await step('line','line05');
+ await page.locator('#line05').click();await step('outcome','under');
+ await page.locator('#under').evaluate(e=>e.setAttribute('aria-disabled','true'));
+ await cell.waitFor({state:'hidden',timeout:6000});
+ await page.locator('#under').evaluate(e=>e.removeAttribute('aria-disabled'));await step('outcome','under');
+ await page.locator('#leeds').click();await step('team','everton');
+ await page.locator('#half').click();await step('tab','matchTab');
+ assert.equal(await page.evaluate(()=>window.testClicks),7,'no automatic outcome click');
+ console.log('PASS mobile Bridge split controls, CSS-selected team/line/tab, same-price sides, changed odds, disabled cell and wrong period');
  await page.goto('https://99999cent-bit.github.io/fonbet-dashboard-/?test=1',{waitUntil:'domcontentloaded'});
  await page.locator('.logo').waitFor({state:'visible',timeout:6000});
  assert.match(await page.locator('.logo').textContent(),/V3\.21/);

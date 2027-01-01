@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Chat Bridge — подсказка исхода
 // @namespace    https://github.com/99999cent-bit/fonbet-dashboard-
-// @version      0.11.3
+// @version      0.11.4
 // @description  Показывает переданный исход; выделяет только точно идентифицированный элемент. Не нажимает и не оформляет ставки.
 // @match        https://fon.bet/sports/*
 // @match        https://www.fon.bet/sports/*
@@ -56,7 +56,7 @@ function writePending(raw){
 if(SOURCE){
   document.addEventListener('chatbridge:handoff',e=>{clearPending();writePending(e.detail);});
   document.addEventListener('chatbridge:clear',clearPending);
-  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.3'})));
+  document.addEventListener('chatbridge:probe',()=>document.dispatchEvent(new CustomEvent('chatbridge:ready',{detail:'0.11.4'})));
   return;
 }
 if(!['https://fon.bet','https://www.fon.bet'].includes(location.origin))return;
@@ -215,9 +215,23 @@ let tappedTab='',tappedTabAt=0;
 function tabIsSelected(node){
   for(let e=node,i=0;e&&i<3;e=e.parentElement,i++){
     if(i>0&&smallText(e)!==smallText(node))break;
-    if(e.getAttribute('aria-selected')==='true'||e.getAttribute('aria-current')==='page'||e.getAttribute('aria-current')==='true'||e.getAttribute('data-state')==='active'||e.getAttribute('data-active')==='true')return true;
-    const cls=String(e.getAttribute('class')||'');
-    if(/(?:^|[\s_-])(?:active|selected|current)(?:$|[\s_-])/i.test(cls)&&!/(?:inactive|unselected|not[-_]active)/i.test(cls))return true;
+    if(selectedSignal(e))return true;
+    if(e.matches('[aria-selected="false"],[aria-pressed="false"],[data-active="false"],[data-selected="false"],[data-state="inactive"]'))return false;
+  }
+  // Some mobile navigation bars use a green underline rather than ARIA.
+  // Require a unique underline in the real sibling tab row.
+  const label=t=>/^(?:популярное|матч|[1-9]\s*[- ]?\s*(?:й|я|ый|ая)?\s*(?:тайм|период|четверть|сет))$/.test(t);
+  const accent=c=>{const a=rgb(c);return blue(c)||!!a&&a[1]>=90&&a[1]-a[0]>=30&&a[1]-a[2]>=15;};
+  for(let root=node.parentElement,i=0;root&&i<5;root=root.parentElement,i++){
+    const tabs=[...root.children].filter(e=>visible(e)&&label(smallText(e)));
+    const texts=tabs.map(smallText);
+    if(!texts.includes('популярное')||!texts.includes('матч')||tabs.length<3||new Set(texts).size!==texts.length)continue;
+    const decorated=tabs.filter(e=>[e,...e.querySelectorAll('div,span,button,a')].filter(x=>smallText(x)===smallText(e)).some(x=>{
+      const c=getComputedStyle(x);
+      if(c.borderBottomStyle==='solid'&&parseFloat(c.borderBottomWidth)>=2&&accent(c.borderBottomColor))return true;
+      return ['::before','::after'].some(k=>{const p=getComputedStyle(x,k);return p.content!=='none'&&p.content!=='normal'&&parseFloat(p.height)>=2&&parseFloat(p.height)<=8&&accent(p.backgroundColor);});
+    }));
+    return decorated.length===1&&decorated[0].contains(node);
   }
   return false;
 }
@@ -232,9 +246,12 @@ function headingScope(e,p){
   const scope=scopeOf(smallText(e),p);
   if(scope!=='unknown')return scope;
   const t=normalizeLabel(smallText(e));
-  // Infer full-match scope only for a standalone BTTS market on a confirmed
-  // selected Match tab. Never infer it on Popular or for mixed-market headings.
-  if(!p.period&&targetTabSelected(p)&&(bttsHeading(t)||individualRank(t,p)===2&&!/углов|карточ|удар|офсайд|фол|аут|сейв|точн|четн|нечетн|пенальти|сочетан|комбинир/.test(t)))return 'exact';
+  // Only an actually selected period tab establishes the scope of a plain market.
+  // Popular may mix periods. Never infer scope for statistical/combined markets.
+  const spec=marketSpec(p);
+  if(targetTabSelected(p)&&spec&&groupMatches(t,spec,p)&&
+     (bttsHeading(t)||spec.group==='индивидуальный тотал'||spec.group==='тотал'||
+      spec.group==='исход'||spec.group==='двойной шанс'))return 'exact';
   return scope;
 }
 function matchingHeadings(p){
@@ -250,7 +267,7 @@ function locateSection(p){
   const exact=groups.filter(e=>headingScope(e,p)==='exact');
   const chosen=exact.length===1?exact[0]:exact.length===0&&groups.length===1?groups[0]:null;
   if(!chosen)return null;
-  return {...sectionRegion(chosen),verified:best===2&&headingScope(chosen,p)==='exact',generic:best===1};
+  return {...sectionRegion(chosen),verified:headingScope(chosen,p)==='exact',generic:best===1};
 }
 function wantedTab(p){return normalizeLabel(p.period||'Матч');}
 function findMarketTab(p){
@@ -289,28 +306,109 @@ function marketHeadingNodes(){
   return smallest([...document.querySelectorAll(HEADING_SELECTOR)].filter(e=>available(e)&&e.children.length<=5&&anyMarketHeading(smallText(e)))).slice(0,150);
 }
 function classifyHeadings(all,matches,verified){
-  const matchSet=new Set(matches);
-  return [...new Set([...all,...matches])].map(node=>({node,kind:node===verified?'verified':matchSet.has(node)?'uncertain':'other'}));
+  // Only the uniquely chosen market; unrelated headings are never decorated.
+  return verified?[{node:verified,kind:'verified'}]:matches.length===1?[{node:matches[0],kind:'uncertain'}]:[];
 }
-// A matching price is a final guard, never a way to identify the outcome.
+// Price is reported separately from semantic identity.
 function displayedPrice(e){
   const values=textsOf(e).map(t=>normalizeLabel(t).match(/(?:^|\s)(\d{1,4}(?:\.\d{1,4})?)$/)?.[1]).filter(x=>x!=null).map(Number).filter(x=>Number.isFinite(x)&&x>1);
   const unique=[...new Set(values)];return unique.length===1?unique[0]:null;
 }
-function exactCell(r,p){
-  if(!r?.verified||!r.complete||r.nav)return null;
-  const spec=marketSpec(p);if(!spec)return null;
-  const pool=[...new Set(r.nodes.flatMap(node=>[node,...node.querySelectorAll('button,[role="button"],[data-factor-id],[data-factor],div,span')]))].filter(e=>available(e)&&!e.contains(r.heading)&&!r.heading.contains(e));
-  const compatible=e=>{const d=identity(e);return (d.event===null||d.event===p.eid)&&(d.factor===null||p.factor===null||d.factor===p.factor)&&(d.line===null||p.line===null||sameLine(d.line,p.line));};
-  const ids=smallest(pool.filter(e=>compatible(e)&&exactIdentity(identity(e),p)));
-  // Never use the price to disambiguate multiple matching outcomes.
-  const candidates=ids.length?ids:smallest(pool.filter(e=>compatible(e)&&nodeTextMatch(e,spec)));
-  if(candidates.length!==1)return null;
-  const node=candidates[0],odd=displayedPrice(node);
-  return odd!==null&&Math.abs(odd-p.odd)<1e-8?node:null;
+function regionPool(r){
+  return [...new Set(r.nodes.flatMap(node=>[node,...node.querySelectorAll('button,[role="button"],[role="tab"],[data-factor-id],[data-factor],div,span,label,a')]))].filter(e=>available(e)&&!e.contains(r.heading)&&!r.heading.contains(e));
 }
-let overlay=null,outlineBox=null,cellBox=null,headingLayer=null,headingTargets=[],region=null,targetCell=null,tabButton=null,headingInfo=null,lastRegionKind='';
-function clearHighlight(){region=null;targetCell=null;if(outlineBox)outlineBox.hidden=true;if(cellBox)cellBox.hidden=true;if(overlay)overlay.hidden=!headingTargets.length;}
+function compatibleCell(e,p){
+  const d=identity(e);
+  return (d.event===null||d.event===p.eid)&&(d.factor===null||p.factor===null||d.factor===p.factor)&&(d.line===null||p.line===null||sameLine(d.line,p.line));
+}
+function uniqueNode(pool,predicate){
+  const nodes=smallest(pool.filter(predicate));return nodes.length===1?nodes[0]:null;
+}
+function selectedSignal(e){
+  if(e.matches('input:checked,[aria-selected="true"],[aria-pressed="true"],[aria-current="true"],[aria-current="page"],[data-active="true"],[data-selected="true"],[data-state="active"],[data-state="checked"]'))return true;
+  if(e.matches('[aria-selected="false"],[aria-pressed="false"],[data-active="false"],[data-selected="false"],[data-state="inactive"]'))return false;
+  const cls=String(e.getAttribute('class')||'');
+  return /(?:^|[\s_-])(?:active|selected|current)(?:$|[\s_-])/i.test(cls)&&!/(?:inactive|unselected|not[-_]active)/i.test(cls);
+}
+function rgb(s){const a=String(s).match(/rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)/);return a?a.slice(1).map(Number):null;}
+function blue(s){const c=rgb(s);return !!c&&c[2]>=65&&c[2]-c[0]>=35&&c[2]-c[1]>=20;}
+function white(s){const c=rgb(s);return !!c&&c.every(v=>v>=247)&&!String(s).includes('rgba(');}
+function activeChoice(row,kind){
+  const semantic=row.filter(e=>[e,...e.querySelectorAll('button,[role="tab"],[role="button"],input,div,span')].some(selectedSignal));
+  if(semantic.length)return semantic.length===1?semantic[0]:null;
+  // Do not contradict an explicit inactive state. For custom non-ARIA controls,
+  // recognize only the distinctive styles of a single choice in a sibling row.
+  if(row.some(e=>[e,...e.querySelectorAll('[aria-selected],[aria-pressed],[data-active],[data-selected],[data-state]')].some(x=>x.matches('[aria-selected],[aria-pressed],[data-active],[data-selected],[data-state]'))))return null;
+  const styles=row.map(e=>[e,...e.querySelectorAll('button,div,span')].filter(x=>smallText(x)===smallText(e)).map(x=>getComputedStyle(x)));
+  const marked=styles.map(ss=>kind==='line'?ss.some(x=>x.borderTopStyle==='solid'&&parseFloat(x.borderTopWidth)>=1&&blue(x.borderTopColor)):kind==='team'?ss.some(x=>blue(x.color))&&ss.some(x=>white(x.backgroundColor)):false);
+  return marked.filter(Boolean).length===1?row[marked.indexOf(true)]:null;
+}
+function choiceGroup(pool,kind,p){
+  const names=[norm(p.t1),norm(p.t2)];
+  const all=[];
+  for(const node of pool){
+    const row=[...node.children].filter(e=>visible(e)&&smallText(e));
+    const labels=row.map(smallText);
+    if(kind==='team'){
+      if(row.length!==2||new Set(labels).size!==2||!names.every(x=>labels.includes(x)))continue;
+    }else{
+      // A carousel is a sorted sequence of at least three line values, not an
+      // odds pair. Ignore arbitrary numeric grids elsewhere in the section.
+      const ns=labels.map(normLine);
+      if(ns.length<3||ns.some(x=>x===null||Math.abs(x)>20)||!ns.slice(1).every((x,i)=>x>ns[i]&&x-ns[i]<=1&&Number.isInteger(4*(x-ns[i]))))continue;
+    }
+    all.push({node,row,labels});
+  }
+  const inner=all.filter(a=>!all.some(b=>a!==b&&a.node.contains(b.node)));
+  return inner.length===1?inner[0]:null;
+}
+function splitSide(pool,spec,p,lineRow){
+  const side=s=>uniqueNode(pool,e=>compatibleCell(e,p)&&textsOf(e).some(t=>new RegExp('^'+s+'\\s+\\d{1,4}[.,]\\d{1,4}$').test(normalizeLabel(t)))&&displayedPrice(e)!==null);
+  const first=side('больше'),second=side('меньше');
+  if(!first||!second||first===second)return null;
+  let common=first.parentElement;
+  while(common&&!common.contains(second))common=common.parentElement;
+  if(!common||!pool.includes(common)||common.contains(lineRow.node)||!(lineRow.node.compareDocumentPosition(common)&Node.DOCUMENT_POSITION_FOLLOWING))return null;
+  return spec.side==='больше'?first:second;
+}
+function guidance(r,p){
+  const spec=marketSpec(p),none=(text,node=null,step='wait')=>({text,node,step});
+  if(!r||!spec)return none('Точный рынок не найден.');
+  if(spec.line!==null&&p.line!==null&&!sameLine(spec.line,p.line))return none('Линия в переданных данных не совпадает.');
+  if(r.nav)return none('Откройте вкладку «'+(p.period||'Матч')+'».',r.heading,'tab');
+  if(!r.complete)return none('Раскройте нужный раздел.',r.heading,'expand');
+  if(!r.verified){
+    const tab=findMarketTab(p);
+    if(tab&&!targetTabSelected(p))return none('Откройте вкладку «'+(p.period||'Матч')+'», чтобы подтвердить период.',tab,'tab');
+    return none('Проверьте игровой период: точное совпадение не подтверждено.');
+  }
+  const pool=regionPool(r);
+  const teamGroup=spec.team?choiceGroup(pool,'team',p):null;
+  if(spec.team&&(r.generic||teamGroup)){
+    if(!teamGroup)return none('Не удалось однозначно определить переключатель команды «'+spec.team+'».');
+    const target=teamGroup.row[teamGroup.labels.indexOf(norm(spec.team))];
+    if(!target||!available(target))return none('Команда «'+spec.team+'» недоступна.');
+    if(activeChoice(teamGroup.row,'team')!==target)return none('Выберите команду «'+spec.team+'».',target,'team');
+  }
+  const lineGroup=spec.line!==null&&spec.group!=='фора'?choiceGroup(pool,'line',p):null;
+  if(lineGroup){
+    const target=lineGroup.row.find(e=>sameLine(smallText(e),spec.line));
+    if(!target||!available(target))return none('Линия '+spec.line+' не найдена. Проверьте список значений.');
+    if(activeChoice(lineGroup.row,'line')!==target)return none('Выберите линию '+spec.line+'.',target,'line');
+  }
+  const ids=pool.filter(e=>compatibleCell(e,p)&&exactIdentity(identity(e),p));
+  const candidates=ids.length?smallest(ids):smallest(pool.filter(e=>compatibleCell(e,p)&&nodeTextMatch(e,spec)));
+  let node=candidates.length===1?candidates[0]:null;
+  if(!node&&!candidates.length&&lineGroup&&spec.side)node=splitSide(pool,spec,p,lineGroup);
+  if(!node)return none('Точная ячейка исхода не подтверждена.');
+  const odd=displayedPrice(node);
+  if(odd===null)return none('Коэффициент недоступен.');
+  const changed=Math.abs(odd-p.odd)>1e-8;
+  return none('Найден нужный исход: '+p.market+' · '+odd+(changed?' (коэффициент изменился, был '+p.odd+').':'.'),node,'outcome');
+}
+function exactCell(r,p){const g=guidance(r,p);return g.step==='outcome'?g.node:null;}
+let overlay=null,outlineBox=null,cellBox=null,headingLayer=null,headingTargets=[],region=null,targetCell=null,tabButton=null,headingInfo=null,guideText=null,lastRegionKind='',lastStep='';
+function clearHighlight(){region=null;targetCell=null;lastStep='';if(outlineBox)outlineBox.hidden=true;if(cellBox)cellBox.hidden=true;if(overlay)overlay.hidden=!headingTargets.length;}
 function regionRect(nodes,w,h){
   const rs=nodes.filter(e=>e.isConnected&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   if(!rs.length)return null;
@@ -323,7 +421,7 @@ function makeOverlay(){
   overlay=document.createElement('div');overlay.setAttribute('data-chat-bridge-outline','1');
   overlay.style.cssText='all:initial;position:fixed;inset:0;pointer-events:none!important;z-index:2147483646!important';
   const sh=overlay.attachShadow({mode:'closed'}),style=document.createElement('style');
-  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell,.heading-mark{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.frame[hidden],.cell[hidden]{display:none!important}.heading-mark{border:3px solid #00a84a;border-radius:7px;box-shadow:0 0 0 1px #fff,0 0 8px #00a84a88}.heading-mark.uncertain{border-color:#e4a300;box-shadow:0 0 0 1px #fff,0 0 6px #b17a00}.heading-mark.other{border:2px solid #65a6d9;box-shadow:none;background:#65a6d910}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
+  style.textContent=':host{pointer-events:none!important}:host([hidden]){display:none!important}.frame,.cell,.heading-mark{position:absolute;box-sizing:border-box;pointer-events:none!important}.frame{border:5px solid #00b84c;border-radius:12px;box-shadow:0 0 0 2px #fff,0 0 0 5px #007b32,0 0 18px #00b84c99}.frame.uncertain{border-color:#e4a300;box-shadow:0 0 0 2px #fff,0 0 0 5px #8f6200}.cell{border:4px solid #ffd400;border-radius:8px;box-shadow:0 0 0 1px #684e00,0 0 12px #ffd400;animation:cbPulse 1.4s ease-in-out infinite}.frame[hidden],.cell[hidden]{display:none!important}.heading-mark{border:3px solid #00a84a;border-radius:7px;box-shadow:0 0 0 1px #fff,0 0 8px #00a84a88}.heading-mark.uncertain{border-color:#e4a300;box-shadow:0 0 0 1px #fff,0 0 6px #b17a00}@keyframes cbPulse{0%,100%{opacity:1}50%{opacity:.42}}@media(prefers-reduced-motion:reduce){.cell{animation:none}}';
   outlineBox=document.createElement('div');outlineBox.className='frame';
   cellBox=document.createElement('div');cellBox.className='cell';cellBox.hidden=true;
   headingLayer=document.createElement('div');sh.append(style,outlineBox,headingLayer,cellBox);outlineBox.hidden=true;
@@ -343,17 +441,28 @@ function drawRegion(){
   for(const item of headingTargets){const hr=regionRect([item.node],window.innerWidth,window.innerHeight);if(!hr)continue;const box=document.createElement('div');box.className='heading-mark'+(item.kind==='verified'?'':' '+item.kind);Object.assign(box.style,{left:hr.left+'px',top:hr.top+'px',width:hr.width+'px',height:hr.height+'px'});headingLayer.append(box);visibleHeads++;}
   overlay.hidden=!rect&&!visibleHeads;
   if(rect)Object.assign(outlineBox.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
-  const valid=rect&&targetCell&&targetCell.isConnected&&available(targetCell)&&exactCell(region,payload)===targetCell;
+  const current=region?guidance(region,payload):null;
+  const valid=targetCell&&targetCell.isConnected&&available(targetCell)&&current?.node===targetCell&&current.step===lastStep;
   const cr=valid?regionRect([targetCell],window.innerWidth,window.innerHeight):null;
   cellBox.hidden=!cr;
+  overlay.hidden=!rect&&!visibleHeads&&!cr;
   if(cr)Object.assign(cellBox.style,{left:cr.left+'px',top:cr.top+'px',width:cr.width+'px',height:cr.height+'px'});
+}
+function showStatus(message){
+  if(status&&status.textContent!==message)status.textContent=message;
+  if(guideText&&guideText.textContent!==message)guideText.textContent=message;
 }
 function markRegion(r){
   makeOverlay();region=r;
   outlineBox.className='frame'+(r.verified?'':' uncertain');
-  targetCell=exactCell(r,payload);
+  const g=guidance(r,payload);
+  const next=g.node||r.heading;
+  const changed=lastStep!==g.step;
+  targetCell=g.node;lastStep=g.step;cellBox.dataset.step=g.step;
+  showStatus(g.text);
   drawRegion();
-  if(!scrolled){scrolled=true;r.heading.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
+  // Scroll to the next control on step change, not on every scan.
+  if(!scrolled||changed){scrolled=true;next.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});}
 }
 function bridgeResume(){
   if(closed||!payload)return;
@@ -362,41 +471,33 @@ function bridgeResume(){
   scrolled=true;scan();
 }
 function stop(message){
-  headingTargets=[];if(headingLayer)headingLayer.replaceChildren();clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',scheduleDraw,true);window.removeEventListener('resize',scheduleDraw);document.removeEventListener('visibilitychange',bridgeResume);window.removeEventListener('pageshow',bridgeResume);window.removeEventListener('popstate',bridgeResume);window.visualViewport?.removeEventListener('resize',scheduleDraw);closed=true;if(status)status.textContent=message;
+  headingTargets=[];if(headingLayer)headingLayer.replaceChildren();clearHighlight();observer?.disconnect();document.removeEventListener('click',recordTabTap,true);clearInterval(timer);window.removeEventListener('scroll',scheduleDraw,true);window.removeEventListener('resize',scheduleDraw);document.removeEventListener('visibilitychange',bridgeResume);window.removeEventListener('pageshow',bridgeResume);window.removeEventListener('popstate',bridgeResume);window.visualViewport?.removeEventListener('resize',scheduleDraw);closed=true;showStatus(message);
 }
 function scan(){
   if(closed||!payload||document.hidden)return;
   if(Date.now()-payload.at>TTL){stop('Подсказка устарела. Вернитесь в программу и откройте матч заново.');return;}
   if(!routeMatches(location.pathname,payload)){stop('Открыт другой матч. Подсветка отключена.');return;}
   const r=locateSection(payload);
-  const matches=matchingHeadings(payload),all=hasTeams()?marketHeadingNodes():[];
-  headingTargets=classifyHeadings(all,matches,r?.verified?r.heading:null);
-  if(headingTargets.length)makeOverlay();
+  const all=hasTeams()?marketHeadingNodes():[];
+  // A single outline only; do not mark unrelated or ambiguous headings.
+  headingTargets=[];
   const headings=[...new Set(all.map(smallText))].slice(0,30);
   if(headingInfo)headingInfo.textContent=headings.length?'Видимые заголовки рынков: '+headings.join(' · '):'Видимые заголовки рынков пока не распознаны.';
   if(!r){
-    if(matches.length){lastRegionKind='';clearHighlight();drawRegion();if(tabButton)tabButton.hidden=true;status.textContent='Выделены возможные заголовки рынка. Проверьте команду и период; точный исход пока не подтверждён.';return;}
-    clearHighlight();drawRegion();
-    const tab=findMarketTab(payload);
+    const tab=hasTeams()?findMarketTab(payload):null;
     const selected=tab&&targetTabSelected(payload),recentTap=tappedTab===wantedTab(payload)&&Date.now()-tappedTabAt<60000;
     if(tabButton)tabButton.hidden=!tab||selected||recentTap;
-    if(tab&&(selected||recentTap)){
-      lastRegionKind='';clearHighlight();
-      status.textContent='Вкладка «'+(payload.period||'Матч')+'» '+(selected?'уже открыта.':'была нажата. ')+' Прокрутите список рынков ниже. Поиск продолжается автоматически; если рынок закрыт, раскройте его. Не выделяю другой раздел вместо нужного.';
-    }else if(tab){
+    if(tab&&!selected&&!recentTap){
       if(lastRegionKind!=='nav')scrolled=false;
-      lastRegionKind='nav';markRegion({heading:tab,nodes:[tab],verified:false,nav:true});
-      status.textContent='Нужный рынок пока не виден. Жёлтой рамкой выделена вкладка «'+(payload.period||'Матч')+'». Откройте её; поиск продолжится автоматически.';
-    }else{
-      lastRegionKind='';clearHighlight();
-      status.textContent='Нужный рынок пока не виден. Откройте вкладку «'+(payload.period||'Матч')+'», раскройте рынок. Поиск продолжится автоматически.';
+      lastRegionKind='nav';markRegion({heading:tab,nodes:[tab],verified:false,nav:true});return;
     }
+    lastRegionKind='';clearHighlight();drawRegion();
+    showStatus('Точный рынок пока не найден. Проверьте вкладку «'+(payload.period||'Матч')+'» и раскройте нужный раздел.');
     return;
   }
   if(tabButton)tabButton.hidden=true;
   if(lastRegionKind!=='market')scrolled=false;
   lastRegionKind='market';markRegion(r);
-  status.textContent=(r.verified?'Найден раздел рынка. ':r.generic?'Найден общий раздел индивидуальных тоталов; проверьте команду и период. ':'Найден возможный раздел; проверьте игровой период. ')+(r.complete?'Рамкой выделен блок. ':'Выделен заголовок; раскройте раздел вручную. ')+(targetCell?'Жёлтая пульсирующая рамка: совпали исход и коэффициент. ':'Точная ячейка не подтверждена или коэффициент изменился. Остаётся рамка раздела. ')+'Сверьте '+payload.market+' и условия.';
 }
 // The panel's visibility is independent of the locator and its overlays.
 function setPanelCollapsed(section,content,toggle,collapsed){
@@ -410,21 +511,22 @@ function mount(){
   panel=document.createElement('div');panel.setAttribute('data-chat-bridge','1');
   panel.style.cssText='position:fixed;bottom:12px;left:8px;right:8px;max-width:480px;margin:auto;z-index:2147483647;pointer-events:none';
   shadow=panel.attachShadow({mode:'closed'});
-  const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}';
+  const style=document.createElement('style');style.textContent=':host{all:initial}section{pointer-events:auto;background:#182129;color:#fff;border:1px solid #68b7c8;border-radius:12px;padding:12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0007;max-height:32vh;overflow:auto} header{display:flex;align-items:center;justify-content:space-between;gap:8px}button{font:inherit;background:#303e49;color:white;border:1px solid #718795;border-radius:5px;padding:5px 9px;cursor:pointer}p{margin:6px 0;overflow-wrap:anywhere} .muted{color:#c6d5db;font-size:12px} .market{font-weight:bold;font-size:15px} [hidden]{display:none!important} section.collapsed{padding:7px 9px} header{flex-wrap:wrap} header b{flex:1;min-width:80px} header button{white-space:nowrap}.guide{color:#ffe28a;font-weight:600;margin:5px 0 0}';
   shadow.append(style);
   const section=document.createElement('section'),header=document.createElement('header'),title=document.createElement('b'),close=document.createElement('button'),content=document.createElement('div'),toggle=document.createElement('button');
-  title.textContent='Chat Bridge 0.11.3';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  title.textContent='Chat Bridge 0.11.4';close.textContent='Закрыть';close.type='button';close.addEventListener('click',()=>{stop('');overlay?.remove();panel.remove();});toggle.type='button';toggle.setAttribute('aria-controls','cb-panel-content');content.id='cb-panel-content';header.append(title,toggle,close);section.append(header,content);
+  guideText=document.createElement('p');guideText.className='guide';guideText.setAttribute('role','status');section.insertBefore(guideText,content);
   toggle.addEventListener('click',()=>setPanelCollapsed(section,content,toggle,!content.hidden));
   setPanelCollapsed(section,content,toggle,true);
   const add=(value,cls='')=>{const el=document.createElement('p');el.className=cls;el.textContent=value;content.append(el);return el;};
   if(!payload){
-    status=add('Модуль 0.11.3 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
+    status=add('Модуль 0.11.4 установлен, но исход не получен. Вернитесь в программу, включите Chat Bridge и откройте матч через кнопку исхода.','muted');
     shadow.append(section);document.body.append(panel);return;
   }
   add((payload.period||'Матч')+' · '+payload.market,'market');add(payload.description);
   const detail=document.createElement('details'),ds=document.createElement('summary');ds.textContent='Диагностика и условия';detail.append(ds);
   const info=(v)=>{const el=document.createElement('p');el.textContent=v;detail.append(el);};
-  info('Синие рамки — распознанные заголовки рынков, жёлтые — возможное совпадение, зелёная — подтверждённый раздел.');info('Данные получены: '+transport);info(payload.t1+' — '+payload.t2);if(payload.condition)info(payload.condition);info('Исходный коэффициент: '+payload.odd+'. Текущий может отличаться.');
+  info('Зелёная рамка — нужный раздел; жёлтая пульсирующая рамка — следующий элемент для ручного выбора. Если раздел не подтверждён, его рамка жёлтая. Другие рынки не выделяются.');info('Данные получены: '+transport);info(payload.t1+' — '+payload.t2);if(payload.condition)info(payload.condition);info('Исходный коэффициент: '+payload.odd+'. Текущий может отличаться.');
   status=add('Проверяю страницу…','muted');headingInfo=document.createElement('p');headingInfo.className='muted';detail.append(headingInfo);content.append(detail);
   tabButton=document.createElement('button');tabButton.type='button';tabButton.textContent='Показать вкладку «'+(payload.period||'Матч')+'»';tabButton.hidden=true;
   tabButton.addEventListener('click',()=>{scrolled=false;scan();const tab=findMarketTab(payload);if(tab)tab.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});});
@@ -432,7 +534,7 @@ function mount(){
   const retry=document.createElement('button');retry.type='button';retry.textContent='Найти';retry.addEventListener('click',()=>{scrolled=false;scan();});content.append(retry);shadow.append(section);document.body.append(panel);
   document.addEventListener('click',recordTabTap,true);
   const schedule=()=>{if(scheduled||closed)return;scheduled=true;setTimeout(()=>{scheduled=false;scan();},250);};
-  observer=new MutationObserver(records=>{if(records.every(record=>bridgeOwnMutation(record,[panel,overlay])))return;if(cellBox)cellBox.hidden=true;targetCell=null;schedule();});observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-event-id','data-factor-id','data-factor','data-line','data-param','data-pt','disabled','aria-disabled','aria-selected','aria-current','data-state','data-active','aria-expanded','class','hidden']});
+  observer=new MutationObserver(records=>{if(records.every(record=>bridgeOwnMutation(record,[panel,overlay])))return;if(cellBox)cellBox.hidden=true;targetCell=null;schedule();});observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-event-id','data-factor-id','data-factor','data-line','data-param','data-pt','disabled','aria-disabled','aria-selected','aria-current','data-state','data-active','data-selected','aria-pressed','aria-expanded','style','class','hidden']});
   window.addEventListener('scroll',scheduleDraw,{capture:true,passive:true});window.addEventListener('resize',scheduleDraw,{passive:true});window.visualViewport?.addEventListener('resize',scheduleDraw,{passive:true});document.addEventListener('visibilitychange',bridgeResume);window.addEventListener('pageshow',bridgeResume);window.addEventListener('popstate',bridgeResume);timer=setInterval(scan,1500);scan();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();

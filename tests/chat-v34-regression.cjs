@@ -22,12 +22,12 @@ function run(index,bridge){
  check(f.chatArchiveMatches(cup,{...O,cupPreview:true},now),'cup preview valid');
  check(!f.chatArchiveMatches(m,{...O,cupPreview:true},now),'cup preview cannot become league model');
  check(f.chatOpenLeague({...m,league:'Spain La Liga Copa'})===null,'copa excluded from league');
- const g=new Function(cut(bridge,'function classifyHeadings(','// A matching price')+'return classifyHeadings;')();
+ const g=new Function(cut(bridge,'function classifyHeadings(','// Price is reported')+'return classifyHeadings;')();
  const a={},b={},c={};
  const x=g([a,b],[b,c],b);
- check(x.length===3&&x[0].kind==='other'&&x[1].kind==='verified'&&x[2].kind==='uncertain','heading classifications');
- check(g([a],[],null)[0].kind==='other','unrelated heading not confirmed');
- check(g([a,a],[a],null).length===1,'heading deduplication');
+ check(x.length===1&&x[0].node===b&&x[0].kind==='verified','only chosen heading classified');
+ check(g([a],[],null).length===0,'unrelated heading not marked');
+ check(g([a,a],[a],null).length===1&&g([a,b],[a,b],null).length===0,'only unique uncertain heading');
  check(index.includes("const old = r?.prov==='chat'?[]:analyses.filter"),'Chat does not delete other analyst history');
  return passed;
 }
