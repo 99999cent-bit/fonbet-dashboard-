@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "chat-ensemble-180-360-v1",
-  "updatedAt": 1798746929388,
+  "updatedAt": 1798787013449,
   "marketV1": {
     "id": "grid1-feaebf1642c1-cff0fd6796e9",
     "recorded": 0,
@@ -293,39 +293,39 @@
   },
   "sources": {
     "en.1": {
-      "at": 1798746920985,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 8
+      "scheduled": 9
     },
     "de.1": {
-      "at": 1798746920985,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "status": "stale",
       "scheduled": 0
     },
     "fr.1": {
-      "at": 1798746920985,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 8
+      "scheduled": 9
     },
     "it.1": {
-      "at": 1798746920985,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 0
+      "scheduled": 10
     },
     "es.1": {
-      "at": 1798746920985,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "status": "stale",
-      "scheduled": 0
+      "scheduled": 10
     }
   },
   "retro": {
     "en.1": {
-      "at": 1798179218630,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "metrics": {
         "n": 29,
@@ -348,7 +348,7 @@
       "requested": 40
     },
     "de.1": {
-      "at": 1798179218630,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "metrics": {
         "n": 19,
@@ -371,7 +371,7 @@
       "requested": 36
     },
     "fr.1": {
-      "at": 1798179218630,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "metrics": {
         "n": 28,
@@ -394,7 +394,7 @@
       "requested": 40
     },
     "it.1": {
-      "at": 1798179218630,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "metrics": {
         "n": 29,
@@ -417,7 +417,7 @@
       "requested": 40
     },
     "es.1": {
-      "at": 1798179218630,
+      "at": 1798787005135,
       "last": "2026-09-20",
       "metrics": {
         "n": 28,
@@ -447,7 +447,7 @@
     "openligadb": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798746920985,
+      "updatedAt": 1798787005135,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
         "recorded": 0,
@@ -707,7 +707,7 @@
       },
       "sources": {
         "de.1": {
-          "at": 1798746920985,
+          "at": 1798787005135,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0
@@ -715,7 +715,7 @@
       },
       "retro": {
         "de.1": {
-          "at": 1798179218630,
+          "at": 1798787005135,
           "last": "2026-12-20",
           "metrics": {
             "n": 40,
@@ -769,8 +769,8 @@
       "provenance": {
         "v": "git-provenance-v1",
         "status": "ok",
-        "head": "fd759dc3428cb0a013fb3e78a88b556be91de958",
-        "commits": 57,
+        "head": "7fc99af472a5eaa527809a3ede5887ba78411d9a",
+        "commits": 58,
         "recorded": 8,
         "proved": 8,
         "settled": 8,
@@ -787,10 +787,10 @@
     "footballDataCsv": {
       "version": 1,
       "model": "chat-ensemble-180-360-v1",
-      "updatedAt": 1798746929336,
+      "updatedAt": 1798787013415,
       "marketV1": {
         "id": "grid1-feaebf1642c1-cff0fd6796e9",
-        "recorded": 17,
+        "recorded": 54,
         "settled": 53,
         "matched": 7,
         "n": 17,
@@ -4002,9 +4002,9 @@
           "active": false
         }
       },
-      "total": 53,
+      "total": 90,
       "settled": 53,
-      "pending": 0,
+      "pending": 37,
       "conflicts": 0,
       "metrics": {
         "n": 53,
@@ -4066,58 +4066,58 @@
       },
       "sources": {
         "en.1": {
-          "at": 1798746926458,
+          "at": 1798787010277,
           "last": "2026-12-30",
           "status": "ok",
-          "scheduled": 0,
-          "resultAgeDays": 1,
+          "scheduled": 9,
+          "resultAgeDays": 2,
           "fixtures": "ok",
           "fixtureError": null,
-          "fixtureThrough": "2026-12-30",
+          "fixtureThrough": "2027-01-03",
           "prior": 380
         },
         "de.1": {
-          "at": 1798746927172,
+          "at": 1798787011097,
           "last": "2026-12-20",
           "status": "ok",
           "scheduled": 0,
-          "resultAgeDays": 11,
+          "resultAgeDays": 12,
           "fixtures": "ok",
           "fixtureError": null,
           "fixtureThrough": null,
           "prior": 306
         },
         "fr.1": {
-          "at": 1798746927876,
+          "at": 1798787011706,
           "last": "2026-12-13",
           "status": "ok",
-          "scheduled": 0,
-          "resultAgeDays": 18,
+          "scheduled": 9,
+          "resultAgeDays": 19,
           "fixtures": "ok",
           "fixtureError": null,
-          "fixtureThrough": null,
+          "fixtureThrough": "2027-01-03",
           "prior": 306
         },
         "es.1": {
-          "at": 1798746928601,
+          "at": 1798787012460,
           "last": "2026-12-21",
           "status": "ok",
-          "scheduled": 0,
-          "resultAgeDays": 10,
-          "fixtures": "ok",
-          "fixtureError": null,
-          "fixtureThrough": null,
-          "prior": 380
-        },
-        "it.1": {
-          "at": 1798746929332,
-          "last": "2026-12-20",
-          "status": "ok",
-          "scheduled": 0,
+          "scheduled": 9,
           "resultAgeDays": 11,
           "fixtures": "ok",
           "fixtureError": null,
-          "fixtureThrough": null,
+          "fixtureThrough": "2027-01-04",
+          "prior": 380
+        },
+        "it.1": {
+          "at": 1798787013240,
+          "last": "2026-12-20",
+          "status": "ok",
+          "scheduled": 10,
+          "resultAgeDays": 12,
+          "fixtures": "ok",
+          "fixtureError": null,
+          "fixtureThrough": "2027-01-03",
           "prior": 380
         }
       },
@@ -4162,31 +4162,31 @@
         }
       },
       "source": "football-data-csv",
-      "observed": 53,
-      "recordedObserved": 53,
+      "observed": 90,
+      "recordedObserved": 90,
       "unobservedRecords": 0,
       "scheduleAvailable": true,
       "fixtureFeed": {
-        "state": "no-future-dates",
-        "first": "2026-12-29",
-        "through": "2026-12-30",
-        "futureRows": 0,
-        "rows": 10
+        "state": "future-listed",
+        "first": "2027-01-01",
+        "through": "2027-01-04",
+        "futureRows": 38,
+        "rows": 39
       },
       "backlog": {
         "pastDate": 0,
         "today": 0,
-        "future": 0,
+        "future": 37,
         "oldestPast": null
       },
-      "newVerified": 7,
+      "newVerified": 0,
       "attempts": 1,
-      "learningReady": false,
+      "learningReady": true,
       "coverage": 1,
       "resultCoverage": {
         "kind": "published-results-current-season-v1",
         "since": "2026-12-19",
-        "through": "2026-12-30",
+        "through": "2026-12-31",
         "complete": true,
         "byLeague": {
           "en.1": {
@@ -4264,18 +4264,18 @@
       "provenance": {
         "v": "git-provenance-v1",
         "status": "ok",
-        "head": "fd759dc3428cb0a013fb3e78a88b556be91de958",
-        "commits": 57,
-        "recorded": 53,
+        "head": "7fc99af472a5eaa527809a3ede5887ba78411d9a",
+        "commits": 58,
+        "recorded": 90,
         "proved": 53,
         "settled": 53,
         "settledProved": 53,
-        "unpublishedPending": 0,
+        "unpublishedPending": 37,
         "issues": {},
         "examples": [],
-        "evidenceDigest": "00d5e843c7826202d51b537a1aacdf604be4802c6efb4bc1131755e976735a8a",
+        "evidenceDigest": "473c903fdcfb6e0f059802d6a6f536d8184552a43652014d809fc258aec2ebda",
         "proofPassed": true,
-        "readyForLearning": true,
+        "readyForLearning": false,
         "limitation": "First-parent Git snapshots and committer UTC clock; not a cryptographically trusted publication timestamp. New pending records are checked after the next commit."
       }
     }
@@ -4283,8 +4283,8 @@
   "provenance": {
     "v": "git-provenance-v1",
     "status": "ok",
-    "head": "fd759dc3428cb0a013fb3e78a88b556be91de958",
-    "commits": 57,
+    "head": "7fc99af472a5eaa527809a3ede5887ba78411d9a",
+    "commits": 58,
     "recorded": 0,
     "proved": 0,
     "settled": 0,
